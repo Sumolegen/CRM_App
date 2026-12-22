@@ -1844,3 +1844,239 @@ html.dark .hrm-status-pill.is-active,
   background: rgba(16, 185, 129, 0.2);
   color: #34d399;
 }
+
+/* ==========================================================================
+   HRM DEPARTMENT MANAGEMENT CARDS GRID
+   ========================================================================== */
+
+.hrm-dept-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 18px;
+  align-items: stretch;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+@media (max-width: 1120px) {
+  .hrm-dept-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 680px) {
+  .hrm-dept-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.hrm-dept-card {
+  background: #ffffff;
+  border: 1px solid rgba(16, 185, 129, 0.18);
+  border-radius: 16px;
+  padding: 20px;
+  box-shadow: 0 4px 16px -4px rgba(6, 46, 3, 0.06);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  height: 100%;
+  box-sizing: border-box;
+  position: relative;
+  overflow: hidden;
+  transition: box-shadow 0.18s ease, border-color 0.18s ease;
+}
+
+.hrm-dept-card::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 3px;
+  background: linear-gradient(90deg, #059669 0%, #10b981 100%);
+}
+
+.hrm-dept-card:hover {
+  box-shadow: 0 10px 24px -6px rgba(6, 46, 3, 0.12);
+  border-color: rgba(16, 185, 129, 0.42);
+}
+
+.hrm-dept-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.hrm-dept-badge-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.hrm-dept-icon {
+  width: 36px;
+  height: 36px;
+  min-width: 36px;
+  border-radius: 10px;
+  background: rgba(16, 185, 129, 0.12);
+  color: #059669 !important;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.hrm-dept-icon svg {
+  color: #059669 !important;
+  stroke: #059669 !important;
+}
+
+.hrm-dept-body {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  flex: 1;
+}
+
+.hrm-dept-name {
+  font-size: 17px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  color: #062e03;
+  margin: 0;
+  line-height: 1.25;
+}
+
+.hrm-dept-desc {
+  font-size: 13px;
+  line-height: 1.5;
+  color: #64748b;
+  margin: 0;
+  min-height: 39px;
+}
+
+.hrm-dept-meta-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.hrm-dept-staff-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: 9999px;
+  background: #f4faf6;
+  border: 1px solid rgba(16, 185, 129, 0.2);
+  color: #065f46;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.hrm-dept-footer {
+  border-top: 1px solid #eef4f0;
+  padding-top: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 12.5px;
+}
+
+.hrm-dept-head-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: #64748b;
+  font-weight: 500;
+}
+
+.hrm-dept-head-val {
+  color: #062e03;
+  font-weight: 700;
+  text-align: right;
+}
+
+.hrm-dept-head-val.is-unassigned {
+  color: #94a3b8;
+  font-weight: 600;
+}
+
+.hrm-empty-card {
+  background: #ffffff;
+  border: 1px dashed rgba(16, 185, 129, 0.35);
+  border-radius: 16px;
+  padding: 44px 24px;
+  text-align: center;
+  color: #64748b;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+
+.hrm-empty-title {
+  font-size: 15px;
+  font-weight: 700;
+  color: #062e03;
+}
+
+.hrm-empty-sub {
+  font-size: 13px;
+  color: #64748b;
+  margin: 0;
+}
+
+/* Dark Mode for Department Cards */
+html.dark .hrm-dept-card,
+html.dark .hrm-empty-card,
+[data-theme="dark"] .hrm-dept-card,
+[data-theme="dark"] .hrm-empty-card {
+  background: #0d1a10;
+  border-color: rgba(16, 185, 129, 0.24);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+}
+
+html.dark .hrm-dept-name,
+html.dark .hrm-dept-head-val,
+html.dark .hrm-empty-title,
+[data-theme="dark"] .hrm-dept-name,
+[data-theme="dark"] .hrm-dept-head-val,
+[data-theme="dark"] .hrm-empty-title {
+  color: #f8fafc;
+}
+
+html.dark .hrm-dept-desc,
+html.dark .hrm-dept-head-label,
+html.dark .hrm-empty-sub,
+[data-theme="dark"] .hrm-dept-desc,
+[data-theme="dark"] .hrm-dept-head-label,
+[data-theme="dark"] .hrm-empty-sub {
+  color: #94a3b8;
+}
+
+html.dark .hrm-dept-icon,
+[data-theme="dark"] .hrm-dept-icon {
+  background: rgba(16, 185, 129, 0.18);
+  color: #34d399 !important;
+}
+
+html.dark .hrm-dept-icon svg,
+[data-theme="dark"] .hrm-dept-icon svg {
+  color: #34d399 !important;
+  stroke: #34d399 !important;
+}
+
+html.dark .hrm-dept-staff-pill,
+[data-theme="dark"] .hrm-dept-staff-pill {
+  background: #122217;
+  border-color: rgba(52, 211, 153, 0.25);
+  color: #34d399;
+}
+
+html.dark .hrm-dept-footer,
+[data-theme="dark"] .hrm-dept-footer {
+  border-top-color: rgba(16, 185, 129, 0.14);
+}
