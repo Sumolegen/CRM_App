@@ -1690,48 +1690,48 @@ html.dark .switch-toggle-label input:checked + .switch-toggle-slider,
    ========================================================================== */
 
 /* 1. Universal Typography & Core Text Elements in Dark Mode */
-html.dark p,
-html.dark span:not(.sidebar-notif-badge):not(.notif-counter-badge):not(.badge-count):not(.avatar-text):not(.crm-btn-primary *),
-html.dark label,
-html.dark a:not(.crm-btn-primary),
-html.dark li,
-html.dark ul,
-html.dark ol,
-html.dark th,
-html.dark td,
-html.dark b,
-html.dark strong:not(.crm-btn-primary *),
-html.dark small,
-html.dark em,
-html.dark sub,
-html.dark sup,
-html.dark legend,
-html.dark caption,
-[data-theme="dark"] p,
-[data-theme="dark"] span:not(.sidebar-notif-badge):not(.notif-counter-badge):not(.badge-count):not(.avatar-text):not(.crm-btn-primary *),
-[data-theme="dark"] label,
-[data-theme="dark"] a:not(.crm-btn-primary),
-[data-theme="dark"] li,
-[data-theme="dark"] ul,
-[data-theme="dark"] ol,
-[data-theme="dark"] th,
-[data-theme="dark"] td,
-[data-theme="dark"] b,
-[data-theme="dark"] strong:not(.crm-btn-primary *),
-[data-theme="dark"] small,
-[data-theme="dark"] em,
-[data-theme="dark"] sub,
-[data-theme="dark"] sup,
-[data-theme="dark"] legend,
-[data-theme="dark"] caption,
-body.dark p,
-body.dark span:not(.sidebar-notif-badge):not(.notif-counter-badge):not(.badge-count):not(.avatar-text):not(.crm-btn-primary *),
-body.dark label,
-body.dark li,
-body.dark th,
-body.dark td,
-body.dark strong:not(.crm-btn-primary *),
-body.dark small {
+html.dark p:not(.agent-login-page-root *),
+html.dark span:not(.sidebar-notif-badge):not(.notif-counter-badge):not(.badge-count):not(.avatar-text):not(.crm-btn-primary *):not(.agent-login-page-root *),
+html.dark label:not(.agent-login-page-root *),
+html.dark a:not(.crm-btn-primary):not(.agent-login-page-root *),
+html.dark li:not(.agent-login-page-root *),
+html.dark ul:not(.agent-login-page-root *),
+html.dark ol:not(.agent-login-page-root *),
+html.dark th:not(.agent-login-page-root *),
+html.dark td:not(.agent-login-page-root *),
+html.dark b:not(.agent-login-page-root *),
+html.dark strong:not(.crm-btn-primary *):not(.agent-login-page-root *),
+html.dark small:not(.agent-login-page-root *),
+html.dark em:not(.agent-login-page-root *),
+html.dark sub:not(.agent-login-page-root *),
+html.dark sup:not(.agent-login-page-root *),
+html.dark legend:not(.agent-login-page-root *),
+html.dark caption:not(.agent-login-page-root *),
+[data-theme="dark"] p:not(.agent-login-page-root *),
+[data-theme="dark"] span:not(.sidebar-notif-badge):not(.notif-counter-badge):not(.badge-count):not(.avatar-text):not(.crm-btn-primary *):not(.agent-login-page-root *),
+[data-theme="dark"] label:not(.agent-login-page-root *),
+[data-theme="dark"] a:not(.crm-btn-primary):not(.agent-login-page-root *),
+[data-theme="dark"] li:not(.agent-login-page-root *),
+[data-theme="dark"] ul:not(.agent-login-page-root *),
+[data-theme="dark"] ol:not(.agent-login-page-root *),
+[data-theme="dark"] th:not(.agent-login-page-root *),
+[data-theme="dark"] td:not(.agent-login-page-root *),
+[data-theme="dark"] b:not(.agent-login-page-root *),
+[data-theme="dark"] strong:not(.crm-btn-primary *):not(.agent-login-page-root *),
+[data-theme="dark"] small:not(.agent-login-page-root *),
+[data-theme="dark"] em:not(.agent-login-page-root *),
+[data-theme="dark"] sub:not(.agent-login-page-root *),
+[data-theme="dark"] sup:not(.agent-login-page-root *),
+[data-theme="dark"] legend:not(.agent-login-page-root *),
+[data-theme="dark"] caption:not(.agent-login-page-root *),
+body.dark p:not(.agent-login-page-root *),
+body.dark span:not(.sidebar-notif-badge):not(.notif-counter-badge):not(.badge-count):not(.avatar-text):not(.crm-btn-primary *):not(.agent-login-page-root *),
+body.dark label:not(.agent-login-page-root *),
+body.dark li:not(.agent-login-page-root *),
+body.dark th:not(.agent-login-page-root *),
+body.dark td:not(.agent-login-page-root *),
+body.dark strong:not(.crm-btn-primary *):not(.agent-login-page-root *),
+body.dark small:not(.agent-login-page-root *) {
   color: #F8FAFC !important;
 }
 
@@ -2109,16 +2109,16 @@ html.dark tr:hover td,
 }
 
 /* 9. Buttons & Interactive Controls in Dark Mode */
-html.dark button:not(.crm-btn-primary):not(.auth-btn.btn-primary),
-html.dark [role="button"]:not(.crm-btn-primary),
-html.dark .crm-btn:not(.crm-btn-primary),
-html.dark .lg-btn:not(.crm-btn-primary),
-html.dark .btn:not(.crm-btn-primary),
-[data-theme="dark"] button:not(.crm-btn-primary):not(.auth-btn.btn-primary),
-[data-theme="dark"] [role="button"]:not(.crm-btn-primary),
-[data-theme="dark"] .crm-btn:not(.crm-btn-primary),
-[data-theme="dark"] .lg-btn:not(.crm-btn-primary),
-[data-theme="dark"] .btn:not(.crm-btn-primary) {
+html.dark button:not(.crm-btn-primary):not(.auth-btn.btn-primary):not(.agent-login-page-root *),
+html.dark [role="button"]:not(.crm-btn-primary):not(.agent-login-page-root *),
+html.dark .crm-btn:not(.crm-btn-primary):not(.agent-login-page-root *),
+html.dark .lg-btn:not(.crm-btn-primary):not(.agent-login-page-root *),
+html.dark .btn:not(.crm-btn-primary):not(.agent-login-page-root *),
+[data-theme="dark"] button:not(.crm-btn-primary):not(.auth-btn.btn-primary):not(.agent-login-page-root *),
+[data-theme="dark"] [role="button"]:not(.crm-btn-primary):not(.agent-login-page-root *),
+[data-theme="dark"] .crm-btn:not(.crm-btn-primary):not(.agent-login-page-root *),
+[data-theme="dark"] .lg-btn:not(.crm-btn-primary):not(.agent-login-page-root *),
+[data-theme="dark"] .btn:not(.crm-btn-primary):not(.agent-login-page-root *) {
   color: #FFFFFF !important;
 }
 
@@ -3659,6 +3659,358 @@ button .ws-pill-icon span,
   display: inline-flex !important;
   align-items: center !important;
   justify-content: center !important;
+}
+
+/* --------------------------------------------------------------------------
+   23. LOGIN & SIGN UP PAGES (ALWAYS CRISP LIGHT MINT & WHITE CONTRAST)
+   Protects .agent-login-page-root (LoginPage & RegisterPage) from global
+   dark-mode text, input, and button overrides when OS or app is in dark mode.
+   -------------------------------------------------------------------------- */
+
+html.dark .agent-login-page-root,
+[data-theme="dark"] .agent-login-page-root,
+body.dark .agent-login-page-root {
+  background-color: #EAF4ED !important;
+  color: #111827 !important;
+}
+
+/* Top navbar logo, contact link, globe icon & Sign Up / Sign In link */
+html.dark .agent-login-page-root .brand-name,
+html.dark .agent-login-page-root #app-logo .brand-name,
+[data-theme="dark"] .agent-login-page-root .brand-name,
+[data-theme="dark"] .agent-login-page-root #app-logo .brand-name,
+body.dark .agent-login-page-root .brand-name,
+body.dark .agent-login-page-root #app-logo .brand-name {
+  color: #062E03 !important;
+}
+
+html.dark .agent-login-page-root .brand-badge,
+html.dark .agent-login-page-root #app-logo .brand-badge,
+[data-theme="dark"] .agent-login-page-root .brand-badge,
+[data-theme="dark"] .agent-login-page-root #app-logo .brand-badge,
+body.dark .agent-login-page-root .brand-badge,
+body.dark .agent-login-page-root #app-logo .brand-badge {
+  color: #042102 !important;
+  background: linear-gradient(135deg, #10B981 0%, #059669 100%) !important;
+}
+
+html.dark .agent-login-page-root .agent-brand-contact-link,
+html.dark .agent-login-page-root .agent-brand-contact-link span,
+[data-theme="dark"] .agent-login-page-root .agent-brand-contact-link,
+[data-theme="dark"] .agent-login-page-root .agent-brand-contact-link span,
+body.dark .agent-login-page-root .agent-brand-contact-link,
+body.dark .agent-login-page-root .agent-brand-contact-link span {
+  color: #374151 !important;
+}
+
+html.dark .agent-login-page-root .agent-brand-contact-link:hover,
+html.dark .agent-login-page-root .agent-brand-contact-link:hover span,
+[data-theme="dark"] .agent-login-page-root .agent-brand-contact-link:hover,
+[data-theme="dark"] .agent-login-page-root .agent-brand-contact-link:hover span,
+body.dark .agent-login-page-root .agent-brand-contact-link:hover,
+body.dark .agent-login-page-root .agent-brand-contact-link:hover span {
+  color: #062E03 !important;
+}
+
+html.dark .agent-login-page-root .agent-globe-btn,
+[data-theme="dark"] .agent-login-page-root .agent-globe-btn,
+body.dark .agent-login-page-root .agent-globe-btn {
+  color: #374151 !important;
+  background: rgba(255, 255, 255, 0.78) !important;
+  border: 1.5px solid rgba(6, 46, 3, 0.14) !important;
+}
+
+html.dark .agent-login-page-root .agent-globe-btn:hover,
+[data-theme="dark"] .agent-login-page-root .agent-globe-btn:hover,
+body.dark .agent-login-page-root .agent-globe-btn:hover {
+  color: #062E03 !important;
+  background: #FFFFFF !important;
+  border-color: #062E03 !important;
+}
+
+html.dark .agent-login-page-root .agent-nav-signup-link,
+[data-theme="dark"] .agent-login-page-root .agent-nav-signup-link,
+body.dark .agent-login-page-root .agent-nav-signup-link {
+  color: #062E03 !important;
+}
+
+html.dark .agent-login-page-root .agent-nav-signup-link:hover,
+[data-theme="dark"] .agent-login-page-root .agent-nav-signup-link:hover,
+body.dark .agent-login-page-root .agent-nav-signup-link:hover {
+  color: #059669 !important;
+}
+
+html.dark .agent-login-page-root .agent-request-demo-btn,
+html.dark .agent-login-page-root .agent-request-demo-btn span,
+[data-theme="dark"] .agent-login-page-root .agent-request-demo-btn,
+[data-theme="dark"] .agent-login-page-root .agent-request-demo-btn span,
+body.dark .agent-login-page-root .agent-request-demo-btn,
+body.dark .agent-login-page-root .agent-request-demo-btn span {
+  color: #FFFFFF !important;
+}
+
+/* Central white card heading, subtitle & labels */
+html.dark .agent-login-page-root .agent-card-title,
+[data-theme="dark"] .agent-login-page-root .agent-card-title,
+body.dark .agent-login-page-root .agent-card-title {
+  color: #062E03 !important;
+  -webkit-text-fill-color: #062E03 !important;
+}
+
+html.dark .agent-login-page-root .agent-card-subtitle,
+[data-theme="dark"] .agent-login-page-root .agent-card-subtitle,
+body.dark .agent-login-page-root .agent-card-subtitle {
+  color: #4B5563 !important;
+}
+
+html.dark .agent-login-page-root .agent-field-label,
+[data-theme="dark"] .agent-login-page-root .agent-field-label,
+body.dark .agent-login-page-root .agent-field-label {
+  color: #1F2937 !important;
+  font-weight: 600 !important;
+}
+
+html.dark .agent-login-page-root .agent-field-label span,
+[data-theme="dark"] .agent-login-page-root .agent-field-label span,
+body.dark .agent-login-page-root .agent-field-label span {
+  color: #4B5563 !important;
+}
+
+/* Alerts & field errors */
+html.dark .agent-login-page-root .agent-alert-box.error,
+html.dark .agent-login-page-root .agent-alert-box.error span,
+html.dark .agent-login-page-root .agent-field-error-text,
+[data-theme="dark"] .agent-login-page-root .agent-alert-box.error,
+[data-theme="dark"] .agent-login-page-root .agent-alert-box.error span,
+[data-theme="dark"] .agent-login-page-root .agent-field-error-text,
+body.dark .agent-login-page-root .agent-alert-box.error,
+body.dark .agent-login-page-root .agent-alert-box.error span,
+body.dark .agent-login-page-root .agent-field-error-text {
+  color: #DC2626 !important;
+}
+
+html.dark .agent-login-page-root .agent-alert-box.success,
+html.dark .agent-login-page-root .agent-alert-box.success span,
+[data-theme="dark"] .agent-login-page-root .agent-alert-box.success,
+[data-theme="dark"] .agent-login-page-root .agent-alert-box.success span,
+body.dark .agent-login-page-root .agent-alert-box.success,
+body.dark .agent-login-page-root .agent-alert-box.success span {
+  color: #062E03 !important;
+}
+
+/* Form inputs, placeholders & icons */
+html.dark .agent-login-page-root .agent-form-input,
+[data-theme="dark"] .agent-login-page-root .agent-form-input,
+body.dark .agent-login-page-root .agent-form-input {
+  background: #F2F8F4 !important;
+  background-color: #F2F8F4 !important;
+  color: #062E03 !important;
+  border: 1.5px solid #D1E5D7 !important;
+}
+
+html.dark .agent-login-page-root .agent-form-input:hover,
+[data-theme="dark"] .agent-login-page-root .agent-form-input:hover,
+body.dark .agent-login-page-root .agent-form-input:hover {
+  background: #EAF4ED !important;
+  background-color: #EAF4ED !important;
+  border-color: #B4D7C0 !important;
+}
+
+html.dark .agent-login-page-root .agent-form-input:focus,
+[data-theme="dark"] .agent-login-page-root .agent-form-input:focus,
+body.dark .agent-login-page-root .agent-form-input:focus {
+  background: #FFFFFF !important;
+  background-color: #FFFFFF !important;
+  border-color: #10B981 !important;
+  box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.18) !important;
+}
+
+html.dark .agent-login-page-root .agent-form-input::placeholder,
+[data-theme="dark"] .agent-login-page-root .agent-form-input::placeholder,
+body.dark .agent-login-page-root .agent-form-input::placeholder {
+  color: #6B8F74 !important;
+  opacity: 1 !important;
+}
+
+html.dark .agent-login-page-root .agent-input-leading-icon,
+[data-theme="dark"] .agent-login-page-root .agent-input-leading-icon,
+body.dark .agent-login-page-root .agent-input-leading-icon {
+  color: #6B8F74 !important;
+}
+
+html.dark .agent-login-page-root .agent-input-container:focus-within .agent-input-leading-icon,
+[data-theme="dark"] .agent-login-page-root .agent-input-container:focus-within .agent-input-leading-icon,
+body.dark .agent-login-page-root .agent-input-container:focus-within .agent-input-leading-icon {
+  color: #10B981 !important;
+}
+
+html.dark .agent-login-page-root .agent-pw-toggle-btn,
+[data-theme="dark"] .agent-login-page-root .agent-pw-toggle-btn,
+body.dark .agent-login-page-root .agent-pw-toggle-btn {
+  color: #6B8F74 !important;
+  background: transparent !important;
+  border: none !important;
+}
+
+html.dark .agent-login-page-root .agent-pw-toggle-btn:hover,
+[data-theme="dark"] .agent-login-page-root .agent-pw-toggle-btn:hover,
+body.dark .agent-login-page-root .agent-pw-toggle-btn:hover {
+  color: #062E03 !important;
+}
+
+/* Remember me, checkbox & forgot password */
+html.dark .agent-login-page-root .agent-remember-label,
+html.dark .agent-login-page-root .agent-remember-label span,
+[data-theme="dark"] .agent-login-page-root .agent-remember-label,
+[data-theme="dark"] .agent-login-page-root .agent-remember-label span,
+body.dark .agent-login-page-root .agent-remember-label,
+body.dark .agent-login-page-root .agent-remember-label span {
+  color: #4B5563 !important;
+  font-weight: 500 !important;
+}
+
+html.dark .agent-login-page-root .agent-remember-checkbox,
+[data-theme="dark"] .agent-login-page-root .agent-remember-checkbox,
+body.dark .agent-login-page-root .agent-remember-checkbox {
+  background: #FFFFFF !important;
+  background-color: #FFFFFF !important;
+  border: 1.5px solid #9CA3AF !important;
+  accent-color: #062E03 !important;
+}
+
+html.dark .agent-login-page-root .agent-trouble-link,
+[data-theme="dark"] .agent-login-page-root .agent-trouble-link,
+body.dark .agent-login-page-root .agent-trouble-link {
+  color: #062E03 !important;
+}
+
+html.dark .agent-login-page-root .agent-trouble-link:hover,
+[data-theme="dark"] .agent-login-page-root .agent-trouble-link:hover,
+body.dark .agent-login-page-root .agent-trouble-link:hover {
+  color: #059669 !important;
+}
+
+/* Primary sign-in button & spinner */
+html.dark .agent-login-page-root .agent-signin-btn,
+html.dark .agent-login-page-root .agent-signin-btn span:not(.agent-btn-spinner),
+[data-theme="dark"] .agent-login-page-root .agent-signin-btn,
+[data-theme="dark"] .agent-login-page-root .agent-signin-btn span:not(.agent-btn-spinner),
+body.dark .agent-login-page-root .agent-signin-btn,
+body.dark .agent-login-page-root .agent-signin-btn span:not(.agent-btn-spinner) {
+  color: #FFFFFF !important;
+}
+
+html.dark .agent-login-page-root .agent-btn-spinner,
+[data-theme="dark"] .agent-login-page-root .agent-btn-spinner,
+body.dark .agent-login-page-root .agent-btn-spinner {
+  border: 2px solid rgba(255, 255, 255, 0.3) !important;
+  border-top-color: #FFFFFF !important;
+}
+
+/* Divider & social login buttons */
+html.dark .agent-login-page-root .agent-or-divider span,
+[data-theme="dark"] .agent-login-page-root .agent-or-divider span,
+body.dark .agent-login-page-root .agent-or-divider span {
+  background: #FFFFFF !important;
+  color: #4B5563 !important;
+}
+
+html.dark .agent-login-page-root .agent-social-pill,
+html.dark .agent-login-page-root .agent-social-pill span,
+[data-theme="dark"] .agent-login-page-root .agent-social-pill,
+[data-theme="dark"] .agent-login-page-root .agent-social-pill span,
+body.dark .agent-login-page-root .agent-social-pill,
+body.dark .agent-login-page-root .agent-social-pill span {
+  color: #111827 !important;
+}
+
+html.dark .agent-login-page-root .agent-social-pill,
+[data-theme="dark"] .agent-login-page-root .agent-social-pill,
+body.dark .agent-login-page-root .agent-social-pill {
+  background: #F2F8F4 !important;
+  border: 1.5px solid #D1E5D7 !important;
+}
+
+html.dark .agent-login-page-root .agent-social-pill:hover,
+[data-theme="dark"] .agent-login-page-root .agent-social-pill:hover,
+body.dark .agent-login-page-root .agent-social-pill:hover {
+  background: #EAF4ED !important;
+  border-color: #10B981 !important;
+}
+
+/* Quick demo box & pills */
+html.dark .agent-login-page-root .agent-quick-demo-title,
+[data-theme="dark"] .agent-login-page-root .agent-quick-demo-title,
+body.dark .agent-login-page-root .agent-quick-demo-title {
+  color: #062E03 !important;
+}
+
+html.dark .agent-login-page-root .agent-demo-click-pill,
+[data-theme="dark"] .agent-login-page-root .agent-demo-click-pill,
+body.dark .agent-login-page-root .agent-demo-click-pill {
+  background: #FFFFFF !important;
+  border: 1px solid rgba(6, 46, 3, 0.25) !important;
+  color: #062E03 !important;
+}
+
+html.dark .agent-login-page-root .agent-demo-click-pill:hover,
+[data-theme="dark"] .agent-login-page-root .agent-demo-click-pill:hover,
+body.dark .agent-login-page-root .agent-demo-click-pill:hover {
+  border-color: #10B981 !important;
+  color: #059669 !important;
+}
+
+/* Bottom prompt & registration/sign-in link */
+html.dark .agent-login-page-root .agent-request-now-row,
+html.dark .agent-login-page-root .agent-request-now-row span,
+html.dark .agent-login-page-root .agent-card-bottom-row,
+html.dark .agent-login-page-root .agent-bottom-prompt,
+[data-theme="dark"] .agent-login-page-root .agent-request-now-row,
+[data-theme="dark"] .agent-login-page-root .agent-request-now-row span,
+[data-theme="dark"] .agent-login-page-root .agent-card-bottom-row,
+[data-theme="dark"] .agent-login-page-root .agent-bottom-prompt,
+body.dark .agent-login-page-root .agent-request-now-row,
+body.dark .agent-login-page-root .agent-request-now-row span,
+body.dark .agent-login-page-root .agent-card-bottom-row,
+body.dark .agent-login-page-root .agent-bottom-prompt {
+  color: #4B5563 !important;
+}
+
+html.dark .agent-login-page-root .agent-request-now-link,
+[data-theme="dark"] .agent-login-page-root .agent-request-now-link,
+body.dark .agent-login-page-root .agent-request-now-link {
+  color: #062E03 !important;
+}
+
+html.dark .agent-login-page-root .agent-request-now-link:hover,
+[data-theme="dark"] .agent-login-page-root .agent-request-now-link:hover,
+body.dark .agent-login-page-root .agent-request-now-link:hover {
+  color: #059669 !important;
+}
+
+/* Page footer */
+html.dark .agent-login-page-root .agent-page-footer,
+html.dark .agent-login-page-root .agent-footer-copyright,
+html.dark .agent-login-page-root .agent-footer-link,
+[data-theme="dark"] .agent-login-page-root .agent-page-footer,
+[data-theme="dark"] .agent-login-page-root .agent-footer-copyright,
+[data-theme="dark"] .agent-login-page-root .agent-footer-link,
+body.dark .agent-login-page-root .agent-page-footer,
+body.dark .agent-login-page-root .agent-footer-copyright,
+body.dark .agent-login-page-root .agent-footer-link {
+  color: #374151 !important;
+}
+
+html.dark .agent-login-page-root .agent-footer-divider,
+[data-theme="dark"] .agent-login-page-root .agent-footer-divider,
+body.dark .agent-login-page-root .agent-footer-divider {
+  color: #6B7280 !important;
+}
+
+html.dark .agent-login-page-root .agent-footer-link:hover,
+[data-theme="dark"] .agent-login-page-root .agent-footer-link:hover,
+body.dark .agent-login-page-root .agent-footer-link:hover {
+  color: #062E03 !important;
 }
 
 
