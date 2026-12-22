@@ -18,6 +18,12 @@ export class HrmReportingController {
     return this.service.getOrgChart();
   }
 
+  @Get('hierarchy')
+  @ApiOperation({ summary: 'Get full corporate organizational hierarchy' })
+  async getAllHierarchy() {
+    return this.service.getOrgChart();
+  }
+
   @Get('hierarchy/:employeeId')
   @ApiOperation({ summary: 'Get management hierarchy chain for an employee' })
   @ApiParam({ name: 'employeeId', description: 'Employee ID' })

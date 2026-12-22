@@ -48,6 +48,7 @@ model User {
   communicationComments CommunicationComment[]
   emailIntegrations     EmailIntegration[]
   searchHistory         SearchHistory[]
+  hrmEmployee           HrmEmployee?
 }
 
 model Role {
@@ -1565,29 +1566,137 @@ model ErpAnalyticsSnapshot {
 }
 
 // ============================================================================
-// HRM (HUMAN RESOURCE MANAGEMENT) ENTERPRISE SUITE MODELS
+// HRM (INDIAN HUMAN RESOURCE MANAGEMENT SYSTEM) ENTERPRISE SUITE MODELS
 // ============================================================================
 
-// 1. ORGANIZATIONAL STRUCTURE
+// 1. ORGANIZATIONAL STRUCTURE & BRANCHES / ESTABLISHMENTS
+model HrmBranch {
+  id                    String    @id @default(uuid())
+  name                  String
+  code                  String    @unique
+  state                 String // e.g. "Tamil Nadu", "Maharashtra", "Karnataka"
+  city                  String?
+  address               String?
+  pinCode               String?
+  establishmentType     String    @default("SHOPS_AND_ESTABLISHMENT") // SHOPS_AND_ESTABLISHMENT, IT_ITES, FACTORY, CONTRACT_LABOUR, COMMERCIAL
+  industry              String    @default("Information Technology")
+  tanNumber             String?
+  panNumber             String?
+  gstin                 String?
+  epfEstablishmentCode  String?
+  esicEmployerCode      String?
+  ptRegistrationNumber  String?
+  lwfRegistrationNumber String?
+  linNumber             String? // Shram Suvidha Labour Identification Number
+  weeklyOffPattern      Json?     @default("{\"sunday\": true, \"alternateSaturday\": false}")
+  standardWorkHours     Float     @default(8.0)
+  workingDaysPerWeek    Int       @default(6)
+  isHeadquarters        Boolean   @default(false)
+  status                String    @default("ACTIVE") // ACTIVE, INACTIVE
+  isDeleted             Boolean   @default(false)
+  deletedAt             DateTime?
+  workspaceId           String?
+  createdAt             DateTime  @default(now())
+  updatedAt             DateTime  @updatedAt
+
+  locations         HrmLocation[]
+  departments       HrmDepartment[]
+  costCenters       HrmCostCenter[]
+  employees         HrmEmployee[]
+  holidays          HrmHoliday[]
+  payrollRuns       HrmPayrollRun[]
+  ptRecords         HrmPtRecord[]
+  lwfRecords        HrmLwfRecord[]
+  minWageChecks     HrmMinimumWageCheck[]
+  challans          HrmStatutoryChallan[]
+  complianceRecords HrmComplianceRecord[]
+  poshCommittee     HrmPoshCommitteeMember[]
+
+  @@index([workspaceId])
+  @@index([state])
+  @@index([establishmentType])
+  @@index([status])
+  @@index([isDeleted])
+}
+
+model HrmCostCenter {
+  id           String         @id @default(uuid())
+  code         String
+  name         String
+  branchId     String?
+  branch       HrmBranch?     @relation(fields: [branchId], references: [id], onDelete: SetNull)
+  departmentId String?
+  department   HrmDepartment? @relation(fields: [departmentId], references: [id], onDelete: SetNull)
+  budgetAmount Float?         @default(0)
+  status       String         @default("ACTIVE")
+  isDeleted    Boolean        @default(false)
+  deletedAt    DateTime?
+  workspaceId  String?
+  createdAt    DateTime       @default(now())
+  updatedAt    DateTime       @updatedAt
+
+  employees HrmEmployee[]
+
+  @@index([workspaceId])
+  @@index([branchId])
+  @@index([departmentId])
+  @@index([status])
+}
+
+model HrmJobRole {
+  id           String         @id @default(uuid())
+  code         String?
+  title        String
+  departmentId String?
+  department   HrmDepartment? @relation(fields: [departmentId], references: [id], onDelete: SetNull)
+  description  String?
+  status       String         @default("ACTIVE")
+  isDeleted    Boolean        @default(false)
+  deletedAt    DateTime?
+  workspaceId  String?
+  createdAt    DateTime       @default(now())
+  updatedAt    DateTime       @updatedAt
+
+  designations HrmDesignation[]
+  employees    HrmEmployee[]
+
+  @@index([workspaceId])
+  @@index([departmentId])
+  @@index([status])
+}
+
 model HrmDepartment {
-  id                 String   @id @default(uuid())
+  id                 String          @id @default(uuid())
   name               String
   code               String?
   headOfDepartment   String?
   parentDepartmentId String?
+  parentDepartment   HrmDepartment?  @relation("DepartmentHierarchy", fields: [parentDepartmentId], references: [id], onDelete: SetNull)
+  childDepartments   HrmDepartment[] @relation("DepartmentHierarchy")
+  branchId           String?
+  branch             HrmBranch?      @relation(fields: [branchId], references: [id], onDelete: SetNull)
+  costCenterCode     String?
+  costCenterName     String?
+  annualBudget       Float?          @default(0)
   description        String?
-  status             String   @default("ACTIVE") // ACTIVE, INACTIVE
+  status             String          @default("ACTIVE") // ACTIVE, INACTIVE
+  isDeleted          Boolean         @default(false)
+  deletedAt          DateTime?
   workspaceId        String?
-  createdAt          DateTime @default(now())
-  updatedAt          DateTime @updatedAt
+  createdAt          DateTime        @default(now())
+  updatedAt          DateTime        @updatedAt
 
   employees    HrmEmployee[]
   designations HrmDesignation[]
   jobPostings  HrmJobPosting[]
+  costCenters  HrmCostCenter[]
+  jobRoles     HrmJobRole[]
 
   @@index([workspaceId])
+  @@index([branchId])
   @@index([status])
   @@index([name])
+  @@index([isDeleted])
 }
 
 model HrmDesignation {
@@ -1596,9 +1705,14 @@ model HrmDesignation {
   code         String?
   departmentId String?
   department   HrmDepartment? @relation(fields: [departmentId], references: [id], onDelete: SetNull)
+  jobRoleId    String?
+  jobRole      HrmJobRole?    @relation(fields: [jobRoleId], references: [id], onDelete: SetNull)
   jobGrade     String?
+  rank         Int?           @default(1)
   description  String?
   status       String         @default("ACTIVE") // ACTIVE, INACTIVE
+  isDeleted    Boolean        @default(false)
+  deletedAt    DateTime?
   workspaceId  String?
   createdAt    DateTime       @default(now())
   updatedAt    DateTime       @updatedAt
@@ -1607,113 +1721,280 @@ model HrmDesignation {
 
   @@index([workspaceId])
   @@index([departmentId])
+  @@index([jobRoleId])
   @@index([status])
+  @@index([isDeleted])
 }
 
 model HrmLocation {
-  id             String   @id @default(uuid())
+  id             String     @id @default(uuid())
   name           String
   code           String?
+  branchId       String?
+  branch         HrmBranch? @relation(fields: [branchId], references: [id], onDelete: SetNull)
   address        String?
   city           String?
   state          String?
-  country        String?
-  isHeadquarters Boolean  @default(false)
-  status         String   @default("ACTIVE") // ACTIVE, INACTIVE
+  pinCode        String?
+  country        String?    @default("India")
+  timezone       String?    @default("Asia/Kolkata")
+  isHeadquarters Boolean    @default(false)
+  status         String     @default("ACTIVE") // ACTIVE, INACTIVE
+  isDeleted      Boolean    @default(false)
+  deletedAt      DateTime?
   workspaceId    String?
-  createdAt      DateTime @default(now())
-  updatedAt      DateTime @updatedAt
+  createdAt      DateTime   @default(now())
+  updatedAt      DateTime   @updatedAt
 
   employees HrmEmployee[]
 
   @@index([workspaceId])
+  @@index([branchId])
+  @@index([state])
   @@index([status])
+  @@index([isDeleted])
 }
 
 model HrmJobGrade {
-  id          String   @id @default(uuid())
+  id          String    @id @default(uuid())
   gradeName   String
   gradeLevel  String?
   minSalary   Float?
   maxSalary   Float?
-  currency    String   @default("USD")
+  currency    String    @default("INR")
   description String?
+  status      String    @default("ACTIVE")
+  isDeleted   Boolean   @default(false)
+  deletedAt   DateTime?
   workspaceId String?
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
 
   employees HrmEmployee[]
 
   @@index([workspaceId])
+  @@index([isDeleted])
 }
 
 model HrmEmploymentType {
-  id          String   @id @default(uuid())
-  name        String
-  code        String?
-  description String?
-  isPermanent Boolean  @default(true)
-  workspaceId String?
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
+  id                      String    @id @default(uuid())
+  name                    String
+  code                    String?
+  category                String    @default("PERMANENT") // PERMANENT, FIXED_TERM, CONTRACT, PROBATIONER, INTERN, APPRENTICE, CONSULTANT
+  description             String?
+  isPermanent             Boolean   @default(true)
+  defaultNoticePeriodDays Int       @default(30)
+  defaultProbationMonths  Int       @default(6)
+  gratuityEligibleRule    String    @default("5_YEARS") // 5_YEARS, 1_YEAR_FTE, NOT_APPLICABLE
+  isDeleted               Boolean   @default(false)
+  deletedAt               DateTime?
+  workspaceId             String?
+  createdAt               DateTime  @default(now())
+  updatedAt               DateTime  @updatedAt
 
   employees HrmEmployee[]
 
   @@index([workspaceId])
+  @@index([category])
+  @@index([isDeleted])
 }
 
 // 2. EMPLOYEE CORE & LIFECYCLE
 model HrmEmployee {
-  id               String             @id @default(uuid())
-  employeeNumber   String             @unique
-  firstName        String
-  lastName         String
-  email            String
-  phone            String?
-  avatar           String?
-  gender           String?
-  dateOfBirth      DateTime?
-  departmentId     String?
-  department       HrmDepartment?     @relation(fields: [departmentId], references: [id], onDelete: SetNull)
-  designationId    String?
-  designation      HrmDesignation?    @relation(fields: [designationId], references: [id], onDelete: SetNull)
-  locationId       String?
-  location         HrmLocation?       @relation(fields: [locationId], references: [id], onDelete: SetNull)
-  jobGradeId       String?
-  jobGrade         HrmJobGrade?       @relation(fields: [jobGradeId], references: [id], onDelete: SetNull)
-  employmentTypeId String?
-  employmentType   HrmEmploymentType? @relation(fields: [employmentTypeId], references: [id], onDelete: SetNull)
-  status           String             @default("ACTIVE") // ACTIVE, INACTIVE, TERMINATED, ON_LEAVE
-  joiningDate      DateTime?
-  confirmationDate DateTime?
-  exitDate         DateTime?
-  salary           Float?
-  currency         String             @default("USD")
-  workspaceId      String?
-  createdAt        DateTime           @default(now())
-  updatedAt        DateTime           @updatedAt
+  id                       String             @id @default(uuid())
+  employeeNumber           String             @unique
+  userId                   String?            @unique
+  user                     User?              @relation(fields: [userId], references: [id], onDelete: SetNull)
+  firstName                String
+  middleName               String?
+  lastName                 String
+  email                    String // Official or primary email
+  personalEmail            String?
+  officialEmail            String?
+  phone                    String?
+  avatar                   String?
+  gender                   String?
+  dateOfBirth              DateTime?
+  maritalStatus            String?
+  bloodGroup               String?
+  fatherOrSpouseName       String?
+  nationality              String?            @default("Indian")
+  emergencyContactName     String?
+  emergencyContactRelation String?
+  emergencyContactPhone    String?
+  currentAddress           Json?              @default("{}")
+  permanentAddress         Json?              @default("{}")
+  isPersonWithDisability   Boolean            @default(false)
+  disabilityType           String?
+  departmentId             String?
+  department               HrmDepartment?     @relation(fields: [departmentId], references: [id], onDelete: SetNull)
+  designationId            String?
+  designation              HrmDesignation?    @relation(fields: [designationId], references: [id], onDelete: SetNull)
+  locationId               String?
+  location                 HrmLocation?       @relation(fields: [locationId], references: [id], onDelete: SetNull)
+  branchId                 String?
+  branch                   HrmBranch?         @relation(fields: [branchId], references: [id], onDelete: SetNull)
+  costCenterId             String?
+  costCenter               HrmCostCenter?     @relation(fields: [costCenterId], references: [id], onDelete: SetNull)
+  jobRoleId                String?
+  jobRole                  HrmJobRole?        @relation(fields: [jobRoleId], references: [id], onDelete: SetNull)
+  jobGradeId               String?
+  jobGrade                 HrmJobGrade?       @relation(fields: [jobGradeId], references: [id], onDelete: SetNull)
+  employmentTypeId         String?
+  employmentType           HrmEmploymentType? @relation(fields: [employmentTypeId], references: [id], onDelete: SetNull)
+  reportingManagerId       String?
+  reportingManager         HrmEmployee?       @relation("EmployeeReporting", fields: [reportingManagerId], references: [id], onDelete: SetNull)
+  subordinates             HrmEmployee[]      @relation("EmployeeReporting")
 
-  attendances        HrmAttendance[]
-  leaveRequests      HrmLeaveRequest[]
-  payslips           HrmPayslip[]
-  skills             HrmEmployeeSkill[]
-  documents          HrmEmployeeDocument[]
-  experience         HrmEmployeeExperience[]
-  education          HrmEmployeeEducation[]
-  certifications     HrmEmployeeCertification[]
-  assetAssignments   HrmAssetAssignment[]
-  expenses           HrmExpense[]
-  performanceReviews HrmPerformanceReview[]
-  shiftAssignments   HrmShiftAssignment[]
+  employmentCategory     String    @default("PERMANENT") // PERMANENT, FIXED_TERM, CONTRACT, CONSULTANT, TRAINEE, INTERN
+  skillCategory          String    @default("SKILLED") // UNSKILLED, SEMI_SKILLED, SKILLED, HIGHLY_SKILLED
+  status                 String    @default("ACTIVE") // ACTIVE, INACTIVE, TERMINATED, ON_LEAVE, RESIGNED
+  employmentStatusDetail String    @default("CONFIRMED") // PROBATION, CONFIRMED, NOTICE_PERIOD, RESIGNED, TERMINATED, ABSCONDING, RETIRED
+  joiningDate            DateTime?
+  probationMonths        Int       @default(6)
+  probationEndDate       DateTime?
+  confirmationDate       DateTime?
+  contractStartDate      DateTime?
+  contractEndDate        DateTime?
+  noticePeriodDays       Int       @default(30)
+  resignationDate        DateTime?
+  lastWorkingDate        DateTime?
+  exitDate               DateTime?
+  exitReason             String?
+  salary                 Float? // Annual CTC
+  currency               String    @default("INR")
+
+  // Indian Statutory Applicability & Preferences
+  pfApplicable        Boolean @default(true)
+  pfOnActualWages     Boolean @default(false) // true = 12% of full PF wages instead of ceiling cap
+  vpfPercent          Float   @default(0)
+  esiApplicable       Boolean @default(false)
+  ptApplicable        Boolean @default(true)
+  lwfApplicable       Boolean @default(true)
+  gratuityEligible    Boolean @default(true)
+  otEligible          Boolean @default(false)
+  taxRegimePreference String  @default("NEW") // NEW (Section 202 default), OLD
+
+  // DPDP Act 2023 Encrypted & Masked Indian Statutory PII & Bank Details
+  panEncrypted           String?
+  panMasked              String?
+  panHash                String?
+  aadhaarEncrypted       String?
+  aadhaarMasked          String?
+  aadhaarHash            String?
+  uanNumber              String?
+  pfMemberId             String?
+  pfJoiningDate          DateTime?
+  previousPfAccountNo    String?
+  esiIpNumber            String?
+  esiDispensary          String?
+  bankName               String?
+  bankBranch             String?
+  accountHolderName      String?
+  bankAccountEncrypted   String?
+  bankAccountMasked      String?
+  ifscCode               String?
+
+  isDeleted   Boolean   @default(false)
+  deletedAt   DateTime?
+  workspaceId String?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  attendances          HrmAttendance[]
+  regularizations      HrmAttendanceRegularization[]
+  overtimeRecords      HrmOvertimeRecord[]
+  leaveRequests        HrmLeaveRequest[]
+  leaveBalances        HrmLeaveBalance[]
+  payslips             HrmPayslip[]
+  salaryStructures     HrmSalaryStructure[]
+  loansAdvances        HrmEmployeeLoanAdvance[]
+  pfRecords            HrmPfRecord[]
+  esiRecords           HrmEsiRecord[]
+  ptRecords            HrmPtRecord[]
+  lwfRecords           HrmLwfRecord[]
+  taxDeclarations      HrmTaxDeclaration[]
+  taxCalculations      HrmTaxCalculation[]
+  gratuityRecords      HrmGratuityRecord[]
+  bonusRecords         HrmBonusRecord[]
+  minimumWageChecks    HrmMinimumWageCheck[]
+  skills               HrmEmployeeSkill[]
+  documents            HrmEmployeeDocument[]
+  experience           HrmEmployeeExperience[]
+  education            HrmEmployeeEducation[]
+  certifications       HrmEmployeeCertification[]
+  nominees             HrmEmployeeNominee[]
+  historyLogs          HrmEmployeeHistory[]
+  assetAssignments     HrmAssetAssignment[]
+  expenses             HrmExpense[]
+  performanceReviews   HrmPerformanceReview[]
+  goals                HrmEmployeeGoal[]
+  shiftAssignments     HrmShiftAssignment[]
+  trainingEnrollments  HrmTrainingEnrollment[]
+  maternityCases       HrmMaternityCase[]
+  exitRecords          HrmExitRecord[]
+  fnfSettlements       HrmFnfSettlement[]
+  onboardingTasks      HrmOnboardingTask[]
 
   @@index([workspaceId])
   @@index([departmentId])
   @@index([designationId])
+  @@index([branchId])
+  @@index([reportingManagerId])
   @@index([status])
+  @@index([employmentCategory])
   @@index([email])
+  @@index([uanNumber])
+  @@index([esiIpNumber])
+  @@index([panHash])
+  @@index([aadhaarHash])
+  @@index([isDeleted])
 }
 
-// 3. EMPLOYEE SUB-PROFILES
+// 3. EMPLOYEE SUB-PROFILES, NOMINEES & HISTORY
+model HrmEmployeeNominee {
+  id              String      @id @default(uuid())
+  employeeId      String
+  employee        HrmEmployee @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+  name            String
+  relationship    String // SPOUSE, CHILD, PARENT, OTHER
+  dateOfBirth     DateTime?
+  phone           String?
+  address         String?
+  nominationFor   String      @default("ALL") // PF, EPS, GRATUITY, ESI_DEPENDENT, ALL
+  sharePercentage Float       @default(100)
+  isMinor         Boolean     @default(false)
+  guardianName    String?
+  isDependent     Boolean     @default(false)
+  workspaceId     String?
+  createdAt       DateTime    @default(now())
+  updatedAt       DateTime    @updatedAt
+
+  @@index([employeeId])
+  @@index([nominationFor])
+  @@index([workspaceId])
+}
+
+model HrmEmployeeHistory {
+  id              String      @id @default(uuid())
+  employeeId      String
+  employee        HrmEmployee @relation(fields: [employeeId], references: [id], onDelete: Restrict)
+  eventType       String // JOINED, CONFIRMED, PROMOTION, TRANSFER, COMPENSATION_ADJUSTMENT, PROBATION_EXTENDED, RESIGNED, TERMINATED, EXIT_COMPLETED
+  description     String
+  previousValue   String?
+  newValue        String?
+  effectiveDate   DateTime    @default(now())
+  metadata        Json?       @default("{}")
+  changedByUserId String?
+  workspaceId     String?
+  createdAt       DateTime    @default(now())
+
+  @@index([employeeId])
+  @@index([eventType])
+  @@index([effectiveDate])
+  @@index([workspaceId])
+}
+
 model HrmEmployeeSkill {
   id                String      @id @default(uuid())
   employeeId        String
@@ -1721,6 +2002,8 @@ model HrmEmployeeSkill {
   skillName         String
   proficiencyLevel  String      @default("INTERMEDIATE") // BEGINNER, INTERMEDIATE, ADVANCED, EXPERT
   yearsOfExperience Float?
+  verified          Boolean     @default(false)
+  isDeleted         Boolean     @default(false)
   workspaceId       String?
   createdAt         DateTime    @default(now())
   updatedAt         DateTime    @updatedAt
@@ -1730,19 +2013,30 @@ model HrmEmployeeSkill {
 }
 
 model HrmEmployeeDocument {
-  id             String      @id @default(uuid())
-  employeeId     String
-  employee       HrmEmployee @relation(fields: [employeeId], references: [id], onDelete: Cascade)
-  documentType   String // PASSPORT, ID_CARD, CONTRACT, CERTIFICATE, TAX_FORM, OTHER
-  documentNumber String?
-  fileUrl        String
-  issueDate      DateTime?
-  expiryDate     DateTime?
-  workspaceId    String?
-  createdAt      DateTime    @default(now())
-  updatedAt      DateTime    @updatedAt
+  id                 String      @id @default(uuid())
+  employeeId         String
+  employee           HrmEmployee @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+  title              String?
+  documentType       String // RESUME, EDUCATION_CERT, IDENTITY_PROOF, ADDRESS_PROOF, PAN_CARD, BANK_PROOF, OFFER_LETTER, APPOINTMENT_LETTER, EXPERIENCE_CERT, RELIEVING_LETTER, PASSPORT, ID_CARD, CONTRACT, CERTIFICATE, TAX_FORM, OTHER
+  documentNumber     String?
+  fileUrl            String
+  fileRecordId       String?
+  verificationStatus String      @default("PENDING") // PENDING, VERIFIED, REJECTED
+  verifiedByUserId   String?
+  verifiedAt         DateTime?
+  rejectionReason    String?
+  isConfidential     Boolean     @default(false)
+  issueDate          DateTime?
+  expiryDate         DateTime?
+  isDeleted          Boolean     @default(false)
+  deletedAt          DateTime?
+  workspaceId        String?
+  createdAt          DateTime    @default(now())
+  updatedAt          DateTime    @updatedAt
 
   @@index([employeeId])
+  @@index([documentType])
+  @@index([verificationStatus])
   @@index([workspaceId])
 }
 
@@ -1756,6 +2050,7 @@ model HrmEmployeeExperience {
   endDate     DateTime?
   isCurrent   Boolean     @default(false)
   description String?
+  isDeleted   Boolean     @default(false)
   workspaceId String?
   createdAt   DateTime    @default(now())
   updatedAt   DateTime    @updatedAt
@@ -1774,6 +2069,7 @@ model HrmEmployeeEducation {
   startDate       DateTime?
   endDate         DateTime?
   grade           String?
+  isDeleted       Boolean     @default(false)
   workspaceId     String?
   createdAt       DateTime    @default(now())
   updatedAt       DateTime    @updatedAt
@@ -1792,6 +2088,7 @@ model HrmEmployeeCertification {
   expiryDate          DateTime?
   credentialId        String?
   credentialUrl       String?
+  isDeleted           Boolean     @default(false)
   workspaceId         String?
   createdAt           DateTime    @default(now())
   updatedAt           DateTime    @updatedAt
@@ -1800,111 +2097,30 @@ model HrmEmployeeCertification {
   @@index([workspaceId])
 }
 
-// 4. ATTENDANCE & TIME TRACKING
-model HrmAttendance {
-  id          String      @id @default(uuid())
-  employeeId  String
-  employee    HrmEmployee @relation(fields: [employeeId], references: [id], onDelete: Cascade)
-  date        DateTime    @default(now())
-  clockIn     DateTime?
-  clockOut    DateTime?
-  totalHours  Float?
-  status      String      @default("PRESENT") // PRESENT, ABSENT, HALF_DAY, LATE, ON_LEAVE
-  method      String      @default("WEB_PORTAL") // BIOMETRIC, WEB_PORTAL, MOBILE_APP, MANUAL
-  notes       String?
-  workspaceId String?
-  createdAt   DateTime    @default(now())
-  updatedAt   DateTime    @updatedAt
-
-  @@index([employeeId])
-  @@index([date])
-  @@index([status])
-  @@index([workspaceId])
-}
-
-// 5. LEAVE MANAGEMENT
-model HrmLeaveRequest {
-  id              String      @id @default(uuid())
-  employeeId      String
-  employee        HrmEmployee @relation(fields: [employeeId], references: [id], onDelete: Cascade)
-  leaveType       String // ANNUAL, SICK, CASUAL, MATERNITY, PATERNITY, UNPAID
-  startDate       DateTime
-  endDate         DateTime
-  totalDays       Float
-  reason          String?
-  status          String      @default("PENDING") // PENDING, APPROVED, REJECTED, CANCELLED
-  approvedBy      String?
-  rejectionReason String?
-  workspaceId     String?
-  createdAt       DateTime    @default(now())
-  updatedAt       DateTime    @updatedAt
-
-  @@index([employeeId])
-  @@index([status])
-  @@index([leaveType])
-  @@index([workspaceId])
-}
-
-// 6. PAYROLL MANAGEMENT
-model HrmPayrollRun {
-  id              String    @id @default(uuid())
-  month           String // e.g. "November 2026"
-  year            Int?
-  totalGross      Float     @default(0)
-  totalDeductions Float     @default(0)
-  totalNet        Float     @default(0)
-  employeeCount   Int       @default(0)
-  status          String    @default("DRAFT") // DRAFT, PROCESSING, PROCESSED, PAID
-  executedDate    DateTime?
-  workspaceId     String?
-  createdAt       DateTime  @default(now())
-  updatedAt       DateTime  @updatedAt
-
-  payslips HrmPayslip[]
-
-  @@index([workspaceId])
-  @@index([status])
-  @@index([month])
-}
-
-model HrmPayslip {
-  id            String         @id @default(uuid())
-  payrollRunId  String?
-  payrollRun    HrmPayrollRun? @relation(fields: [payrollRunId], references: [id], onDelete: SetNull)
-  employeeId    String
-  employee      HrmEmployee    @relation(fields: [employeeId], references: [id], onDelete: Cascade)
-  payPeriod     String
-  baseSalary    Float          @default(0)
-  allowances    Float          @default(0)
-  taxDeductions Float          @default(0)
-  insurance     Float          @default(0)
-  netSalary     Float          @default(0)
-  status        String         @default("ISSUED") // DRAFT, ISSUED, PAID
-  paymentDate   DateTime?
-  workspaceId   String?
-  createdAt     DateTime       @default(now())
-  updatedAt     DateTime       @updatedAt
-
-  @@index([payrollRunId])
-  @@index([employeeId])
-  @@index([status])
-  @@index([workspaceId])
-}
-
-// 7. SHIFTS & ROSTERS
+// 4. ATTENDANCE, REGULARISATION, OVERTIME & SHIFTS
 model HrmShift {
-  id           String   @id @default(uuid())
-  name         String
-  code         String?
-  startTime    String // e.g. "09:00"
-  endTime      String // e.g. "17:00"
-  breakMinutes Int      @default(60)
-  status       String   @default("ACTIVE") // ACTIVE, INACTIVE
-  workspaceId  String?
-  createdAt    DateTime @default(now())
-  updatedAt    DateTime @updatedAt
+  id                  String    @id @default(uuid())
+  name                String
+  code                String?
+  startTime           String // e.g. "09:00"
+  endTime             String // e.g. "18:00"
+  breakMinutes        Int       @default(60)
+  graceLateMinutes    Int       @default(15)
+  halfDayHours        Float     @default(4.0)
+  fullDayHours        Float     @default(8.0)
+  weeklyOffDays       Json?     @default("[\"SUNDAY\"]")
+  isNightShift        Boolean   @default(false)
+  nightShiftAllowance Float?    @default(0)
+  overtimeEligible    Boolean   @default(true)
+  status              String    @default("ACTIVE") // ACTIVE, INACTIVE
+  isDeleted           Boolean   @default(false)
+  deletedAt           DateTime?
+  workspaceId         String?
+  createdAt           DateTime  @default(now())
+  updatedAt           DateTime  @updatedAt
 
   assignments HrmShiftAssignment[]
+  attendances HrmAttendance[]
 
   @@index([workspaceId])
   @@index([status])
@@ -1927,7 +2143,888 @@ model HrmShiftAssignment {
   @@index([workspaceId])
 }
 
-// 8. COMPANY ASSETS
+model HrmAttendance {
+  id                    String      @id @default(uuid())
+  employeeId            String
+  employee              HrmEmployee @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+  shiftId               String?
+  shift                 HrmShift?   @relation(fields: [shiftId], references: [id], onDelete: SetNull)
+  date                  DateTime    @default(now())
+  clockIn               DateTime?
+  clockOut              DateTime?
+  breakMinutes          Int         @default(0)
+  totalHours            Float?
+  overtimeHours         Float       @default(0)
+  lateMinutes           Int         @default(0)
+  earlyDepartureMinutes Int         @default(0)
+  status                String      @default("PRESENT") // PRESENT, ABSENT, HALF_DAY, LATE, ON_LEAVE, WEEKLY_OFF, HOLIDAY
+  isWeeklyOff           Boolean     @default(false)
+  isHoliday             Boolean     @default(false)
+  method                String      @default("WEB_PORTAL") // BIOMETRIC, WEB_PORTAL, MOBILE_APP, MANUAL
+  biometricDeviceId     String?
+  rawPunchLogs          Json?       @default("[]")
+  locationCoords        Json?       @default("{}")
+  regularizationStatus  String? // NONE, PENDING, APPROVED, REJECTED
+  notes                 String?
+  workspaceId           String?
+  createdAt             DateTime    @default(now())
+  updatedAt             DateTime    @updatedAt
+
+  regularizations HrmAttendanceRegularization[]
+  overtimeRecords HrmOvertimeRecord[]
+
+  @@index([employeeId])
+  @@index([shiftId])
+  @@index([date])
+  @@index([status])
+  @@index([workspaceId])
+}
+
+model HrmAttendanceRegularization {
+  id                String         @id @default(uuid())
+  employeeId        String
+  employee          HrmEmployee    @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+  attendanceId      String?
+  attendance        HrmAttendance? @relation(fields: [attendanceId], references: [id], onDelete: SetNull)
+  attendanceDate    DateTime
+  requestType       String // MISSED_PUNCH, CORRECTION, LATE_EXEMPTION, WORK_FROM_HOME, ON_DUTY
+  requestedClockIn  DateTime?
+  requestedClockOut DateTime?
+  reason            String
+  status            String         @default("PENDING") // PENDING, MANAGER_APPROVED, HR_APPROVED, REJECTED, CANCELLED
+  managerApprovedBy String?
+  managerApprovedAt DateTime?
+  hrApprovedBy      String?
+  hrApprovedAt      DateTime?
+  rejectionReason   String?
+  workspaceId       String?
+  createdAt         DateTime       @default(now())
+  updatedAt         DateTime       @updatedAt
+
+  @@index([employeeId])
+  @@index([attendanceId])
+  @@index([status])
+  @@index([attendanceDate])
+  @@index([workspaceId])
+}
+
+model HrmOvertimeRecord {
+  id              String         @id @default(uuid())
+  employeeId      String
+  employee        HrmEmployee    @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+  attendanceId    String?
+  attendance      HrmAttendance? @relation(fields: [attendanceId], references: [id], onDelete: SetNull)
+  date            DateTime
+  regularHours    Float          @default(8)
+  overtimeHours   Float          @default(0)
+  overtimeType    String         @default("WEEKDAY") // WEEKDAY, WEEKLY_OFF, HOLIDAY, NIGHT
+  multiplier      Float          @default(2.0) // Per Indian Factories Act / Code on Wages 2x rule
+  hourlyRate      Float          @default(0)
+  overtimeAmount  Float          @default(0)
+  status          String         @default("PENDING") // PENDING, APPROVED, REJECTED, PAID
+  approvedBy      String?
+  approvedAt      DateTime?
+  payrollRunId    String?
+  notes           String?
+  workspaceId     String?
+  createdAt       DateTime       @default(now())
+  updatedAt       DateTime       @updatedAt
+
+  @@index([employeeId])
+  @@index([date])
+  @@index([status])
+  @@index([payrollRunId])
+  @@index([workspaceId])
+}
+
+// 5. LEAVE MANAGEMENT & HOLIDAY CALENDAR
+model HrmLeaveType {
+  id                      String    @id @default(uuid())
+  code                    String // CL, SL, EL, PL, ML, PTL, CO, LWP, BL
+  name                    String
+  description             String?
+  stateCode               String?   @default("ALL")
+  annualQuota             Float     @default(12)
+  accrualFrequency        String    @default("ANNUAL") // ANNUAL, MONTHLY, QUARTERLY, NONE
+  carryForwardAllowed     Boolean   @default(false)
+  maxCarryForwardDays     Float     @default(0)
+  encashmentAllowed       Boolean   @default(false)
+  maxEncashmentDays       Float     @default(0)
+  isPaid                  Boolean   @default(true)
+  applicableGender        String    @default("ALL") // ALL, FEMALE, MALE
+  minServiceDaysRequired  Int       @default(0)
+  isStatutory             Boolean   @default(false)
+  status                  String    @default("ACTIVE")
+  isDeleted               Boolean   @default(false)
+  workspaceId             String?
+  createdAt               DateTime  @default(now())
+  updatedAt               DateTime  @updatedAt
+
+  balances HrmLeaveBalance[]
+  requests HrmLeaveRequest[]
+
+  @@index([code])
+  @@index([stateCode])
+  @@index([workspaceId])
+  @@index([status])
+}
+
+model HrmLeaveBalance {
+  id             String       @id @default(uuid())
+  employeeId     String
+  employee       HrmEmployee  @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+  leaveTypeId    String
+  leaveType      HrmLeaveType @relation(fields: [leaveTypeId], references: [id], onDelete: Cascade)
+  year           Int
+  allocated      Float        @default(0)
+  accrued        Float        @default(0)
+  carriedForward Float        @default(0)
+  used           Float        @default(0)
+  encashed       Float        @default(0)
+  lapsed         Float        @default(0)
+  pending        Float        @default(0)
+  balance        Float        @default(0)
+  workspaceId    String?
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+
+  @@unique([employeeId, leaveTypeId, year])
+  @@index([employeeId])
+  @@index([leaveTypeId])
+  @@index([year])
+  @@index([workspaceId])
+}
+
+model HrmLeaveRequest {
+  id              String        @id @default(uuid())
+  employeeId      String
+  employee        HrmEmployee   @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+  leaveTypeId     String?
+  leaveTypeRef    HrmLeaveType? @relation(fields: [leaveTypeId], references: [id], onDelete: SetNull)
+  leaveType       String // CL, SL, EL, PL, ML, PTL, CO, LWP, BL, ANNUAL, SICK, CASUAL, MATERNITY, PATERNITY, UNPAID
+  startDate       DateTime
+  endDate         DateTime
+  totalDays       Float
+  isHalfDay       Boolean       @default(false)
+  halfDaySession  String? // FIRST_HALF, SECOND_HALF
+  reason          String?
+  status          String        @default("PENDING") // PENDING, APPROVED, REJECTED, CANCELLED
+  approvedBy      String?
+  approvedAt      DateTime?
+  hrApprovedBy    String?
+  rejectionReason String?
+  cancelledBy     String?
+  cancelledAt     DateTime?
+  workspaceId     String?
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+
+  @@index([employeeId])
+  @@index([leaveTypeId])
+  @@index([status])
+  @@index([leaveType])
+  @@index([workspaceId])
+}
+
+model HrmHoliday {
+  id          String     @id @default(uuid())
+  name        String
+  date        DateTime
+  year        Int
+  state       String     @default("ALL") // "ALL" or specific state name
+  branchId    String?
+  branch      HrmBranch? @relation(fields: [branchId], references: [id], onDelete: SetNull)
+  holidayType String     @default("FESTIVAL") // NATIONAL, STATE, FESTIVAL, RESTRICTED
+  isOptional  Boolean    @default(false)
+  description String?
+  workspaceId String?
+  createdAt   DateTime   @default(now())
+  updatedAt   DateTime   @updatedAt
+
+  @@index([date])
+  @@index([year])
+  @@index([state])
+  @@index([branchId])
+  @@index([workspaceId])
+}
+
+// 6. CENTRAL STATUTORY RULE ENGINE (MODULE 23 - DATABASE-DRIVEN & VERSIONED)
+model HrmStatutoryRule {
+  id                       String    @id @default(uuid())
+  ruleCode                 String
+  ruleName                 String
+  statutoryCategory        String // EPF, EPS, EDLI, ESI, PT, LWF, TDS_SLAB, TDS_EXEMPTION, GRATUITY, BONUS, MINIMUM_WAGE, OVERTIME, MATERNITY, WAGE_CODE
+  state                    String    @default("ALL") // "ALL" or Indian state name
+  establishmentType        String    @default("ALL") // ALL, SHOPS_AND_ESTABLISHMENT, FACTORY, IT_ITES, CONTRACT_LABOUR
+  employeeCategory         String    @default("ALL") // ALL, PERMANENT, FIXED_TERM, CONTRACT, PWD
+  industry                 String?
+  skillCategory            String? // UNSKILLED, SEMI_SKILLED, SKILLED, HIGHLY_SKILLED
+  financialYear            String? // e.g. "2026-27"
+  contributionRateEmployee Float?
+  contributionRateEmployer Float?
+  epsRate                  Float?
+  edliRate                 Float?
+  adminChargeRate          Float?
+  wageCeiling              Float?
+  minimumLimit             Float?
+  maximumLimit             Float?
+  slabs                    Json?     @default("[]")
+  eligibilityConditions    Json?     @default("{}")
+  formulaConfig            Json?     @default("{}")
+  effectiveFrom            DateTime
+  effectiveUntil           DateTime?
+  governmentNotificationRef String?
+  sourceUrl                String?
+  version                  Int       @default(1)
+  parentRuleId             String?
+  approvalStatus           String    @default("APPROVED") // DRAFT, PENDING_APPROVAL, APPROVED, SUPERSEDED, ARCHIVED
+  approvedByUserId         String?
+  approvedAt               DateTime?
+  isActive                 Boolean   @default(true)
+  notes                    String?
+  workspaceId              String?
+  createdAt                DateTime  @default(now())
+  updatedAt                DateTime  @updatedAt
+
+  @@unique([ruleCode, version])
+  @@index([statutoryCategory])
+  @@index([state])
+  @@index([financialYear])
+  @@index([effectiveFrom, effectiveUntil])
+  @@index([approvalStatus])
+  @@index([isActive])
+  @@index([workspaceId])
+}
+
+// 7. INDIAN SALARY STRUCTURES, LOANS & PAYROLL MANAGEMENT
+model HrmSalaryComponent {
+  id                         String   @id @default(uuid())
+  code                       String   @unique
+  name                       String
+  componentType              String // EARNING, DEDUCTION, EMPLOYER_CONTRIBUTION, REIMBURSEMENT
+  calculationType            String   @default("FIXED") // FIXED, PERCENT_OF_CTC, PERCENT_OF_BASIC, STATUTORY, FORMULA
+  defaultPercentage          Float?
+  isTaxable                  Boolean  @default(true)
+  isPartOfPfWage             Boolean  @default(false)
+  isPartOfEsiWage            Boolean  @default(false)
+  isPartOfPtWage             Boolean  @default(false)
+  isPartOfGratuityWage       Boolean  @default(false)
+  isPartOfSocialSecurityWage Boolean  @default(false)
+  isStatutory                Boolean  @default(false)
+  displayOrder               Int      @default(1)
+  status                     String   @default("ACTIVE")
+  workspaceId                String?
+  createdAt                  DateTime @default(now())
+  updatedAt                  DateTime @updatedAt
+
+  structureItems HrmSalaryStructureItem[]
+
+  @@index([componentType])
+  @@index([workspaceId])
+}
+
+model HrmSalaryStructure {
+  id                        String      @id @default(uuid())
+  employeeId                String
+  employee                  HrmEmployee @relation(fields: [employeeId], references: [id], onDelete: Restrict)
+  structureName             String      @default("Standard Indian CTC Structure")
+  effectiveFrom             DateTime    @default(now())
+  effectiveTo               DateTime?
+  annualCtc                 Float       @default(0)
+  monthlyCtc                Float       @default(0)
+  basicPay                  Float       @default(0)
+  daPay                     Float       @default(0)
+  hraPay                    Float       @default(0)
+  conveyancePay             Float       @default(0)
+  medicalPay                Float       @default(0)
+  specialAllowance          Float       @default(0)
+  otherAllowances           Float       @default(0)
+  grossSalary               Float       @default(0)
+  statutoryWageBase         Float       @default(0) // Adjusted per Code on Wages 50% rule if allowances > 50%
+  employerPf                Float       @default(0)
+  employerEsi               Float       @default(0)
+  employerGratuityProvision Float       @default(0)
+  netTakeHomeEstimate       Float       @default(0)
+  minimumWageCompliant      Boolean     @default(true)
+  minimumWageAlert          String?
+  revisionReason            String?
+  approvedBy                String?
+  isActive                  Boolean     @default(true)
+  workspaceId               String?
+  createdAt                 DateTime    @default(now())
+  updatedAt                 DateTime    @updatedAt
+
+  items HrmSalaryStructureItem[]
+
+  @@index([employeeId])
+  @@index([isActive])
+  @@index([effectiveFrom])
+  @@index([workspaceId])
+}
+
+model HrmSalaryStructureItem {
+  id                String             @id @default(uuid())
+  salaryStructureId String
+  salaryStructure   HrmSalaryStructure @relation(fields: [salaryStructureId], references: [id], onDelete: Cascade)
+  componentId       String
+  component         HrmSalaryComponent @relation(fields: [componentId], references: [id], onDelete: Restrict)
+  amountMonthly     Float              @default(0)
+  amountAnnual      Float              @default(0)
+  percentage        Float?
+  createdAt         DateTime           @default(now())
+  updatedAt         DateTime           @updatedAt
+
+  @@index([salaryStructureId])
+  @@index([componentId])
+}
+
+model HrmEmployeeLoanAdvance {
+  id               String      @id @default(uuid())
+  employeeId       String
+  employee         HrmEmployee @relation(fields: [employeeId], references: [id], onDelete: Restrict)
+  type             String      @default("SALARY_ADVANCE") // SALARY_ADVANCE, LOAN
+  principalAmount  Float
+  interestRate     Float       @default(0)
+  tenureMonths     Int         @default(1)
+  emiAmount        Float
+  totalRepaid      Float       @default(0)
+  remainingBalance Float
+  startMonth       String // e.g. "2026-12"
+  status           String      @default("ACTIVE") // PENDING, ACTIVE, COMPLETED, CANCELLED
+  reason           String?
+  approvedBy       String?
+  workspaceId      String?
+  createdAt        DateTime    @default(now())
+  updatedAt        DateTime    @updatedAt
+
+  @@index([employeeId])
+  @@index([status])
+  @@index([workspaceId])
+}
+
+model HrmPayrollRun {
+  id                         String     @id @default(uuid())
+  month                      String // e.g. "December 2026"
+  year                       Int?
+  monthNumber                Int? // 1 to 12
+  periodCode                 String? // e.g. "2026-12"
+  financialYear              String? // e.g. "2026-27"
+  branchId                   String?
+  branch                     HrmBranch? @relation(fields: [branchId], references: [id], onDelete: SetNull)
+  payPeriodStart             DateTime?
+  payPeriodEnd               DateTime?
+  totalCtc                   Float      @default(0)
+  totalGross                 Float      @default(0)
+  totalDeductions            Float      @default(0)
+  totalEmployerContributions Float      @default(0)
+  totalNet                   Float      @default(0)
+  totalEmployeePf            Float      @default(0)
+  totalEmployerPf            Float      @default(0)
+  totalEps                   Float      @default(0)
+  totalEdli                  Float      @default(0)
+  totalEmployeeEsi           Float      @default(0)
+  totalEmployerEsi           Float      @default(0)
+  totalPt                    Float      @default(0)
+  totalLwf                   Float      @default(0)
+  totalTds                   Float      @default(0)
+  employeeCount              Int        @default(0)
+  ruleSnapshotJson           Json?      @default("{}") // Frozen snapshot of statutory rules applied
+  status                     String     @default("DRAFT") // DRAFT, GENERATED, PENDING_APPROVAL, APPROVED, LOCKED, PAID, PROCESSING, PROCESSED
+  executedDate               DateTime?
+  submittedBy                String?
+  approvedBy                 String?
+  approvedAt                 DateTime?
+  lockedBy                   String?
+  lockedAt                   DateTime?
+  paymentRef                 String?
+  paidAt                     DateTime?
+  isDeleted                  Boolean    @default(false)
+  workspaceId                String?
+  createdAt                  DateTime   @default(now())
+  updatedAt                  DateTime   @updatedAt
+
+  payslips   HrmPayslip[]
+  pfRecords  HrmPfRecord[]
+  esiRecords HrmEsiRecord[]
+  ptRecords  HrmPtRecord[]
+  lwfRecords HrmLwfRecord[]
+  taxCalcs   HrmTaxCalculation[]
+
+  @@index([workspaceId])
+  @@index([branchId])
+  @@index([status])
+  @@index([month])
+  @@index([periodCode])
+}
+
+model HrmPayslip {
+  id                         String         @id @default(uuid())
+  payrollRunId               String?
+  payrollRun                 HrmPayrollRun? @relation(fields: [payrollRunId], references: [id], onDelete: Restrict)
+  employeeId                 String
+  employee                   HrmEmployee    @relation(fields: [employeeId], references: [id], onDelete: Restrict)
+  payPeriod                  String
+  year                       Int?
+  monthNumber                Int?
+  totalCalendarDays          Float          @default(30)
+  paidDays                   Float          @default(30)
+  lopDays                    Float          @default(0)
+  overtimeHours              Float          @default(0)
+
+  // Earnings breakdown
+  baseSalary                 Float          @default(0) // Basic Salary
+  daAmount                   Float          @default(0)
+  hraAmount                  Float          @default(0)
+  conveyanceAmount           Float          @default(0)
+  medicalAmount              Float          @default(0)
+  specialAllowanceAmount     Float          @default(0)
+  allowances                 Float          @default(0) // Total non-basic recurring allowances
+  overtimeAmount             Float          @default(0)
+  bonusAmount                Float          @default(0)
+  arrearsAmount              Float          @default(0)
+  reimbursementsAmount       Float          @default(0)
+  grossEarnings              Float          @default(0)
+
+  // Statutory wages & contributions
+  pfWages                    Float          @default(0)
+  esiWages                   Float          @default(0)
+  statutoryWages             Float          @default(0)
+  employeePf                 Float          @default(0)
+  vpfAmount                  Float          @default(0)
+  employerPf                 Float          @default(0)
+  employerEps                Float          @default(0)
+  employerEdli               Float          @default(0)
+  pfAdminCharges             Float          @default(0)
+  employeeEsi                Float          @default(0)
+  employerEsi                Float          @default(0)
+  professionalTax            Float          @default(0)
+  lwfEmployee                Float          @default(0)
+  lwfEmployer                Float          @default(0)
+  taxDeductions              Float          @default(0) // TDS
+  insurance                  Float          @default(0) // Legacy compatibility + EE ESI/Insurance
+  advanceRecovery            Float          @default(0)
+  loanRecovery               Float          @default(0)
+  lwpDeduction               Float          @default(0)
+  otherDeductions            Float          @default(0)
+  totalDeductions            Float          @default(0)
+  totalEmployerContributions Float          @default(0)
+
+  // Net & CTC totals
+  monthlyCtc                 Float          @default(0)
+  annualCtc                  Float          @default(0)
+  netSalary                  Float          @default(0) // Take-home net salary
+
+  // Snapshots (immutable historical record)
+  earningsBreakdown          Json?          @default("{}")
+  deductionsBreakdown        Json?          @default("{}")
+  employerBreakdown          Json?          @default("{}")
+  appliedRuleSnapshot        Json?          @default("{}")
+  panMasked                  String?
+  uanNumber                  String?
+  esiIpNumber                String?
+  bankAccountMasked          String?
+  ifscCode                   String?
+
+  status                     String         @default("ISSUED") // DRAFT, ISSUED, LOCKED, PAID
+  paymentStatus              String         @default("PENDING") // PENDING, PAID
+  paymentDate                DateTime?
+  paymentReference           String?
+  isLocked                   Boolean        @default(false)
+  workspaceId                String?
+  createdAt                  DateTime       @default(now())
+  updatedAt                  DateTime       @updatedAt
+
+  pfRecord  HrmPfRecord?
+  esiRecord HrmEsiRecord?
+  ptRecord  HrmPtRecord?
+  lwfRecord HrmLwfRecord?
+
+  @@index([payrollRunId])
+  @@index([employeeId])
+  @@index([status])
+  @@index([payPeriod])
+  @@index([workspaceId])
+}
+
+// 8. IMMUTABLE INDIAN STATUTORY SUB-LEDGERS (EPF, ESI, PT, LWF, TDS, GRATUITY, BONUS, MIN WAGE)
+model HrmPfRecord {
+  id              String               @id @default(uuid())
+  payrollRunId    String?
+  payrollRun      HrmPayrollRun?       @relation(fields: [payrollRunId], references: [id], onDelete: Restrict)
+  payslipId       String?              @unique
+  payslip         HrmPayslip?          @relation(fields: [payslipId], references: [id], onDelete: Restrict)
+  employeeId      String
+  employee        HrmEmployee          @relation(fields: [employeeId], references: [id], onDelete: Restrict)
+  month           Int
+  year            Int
+  uanNumber       String?
+  pfMemberId      String?
+  grossWages      Float                @default(0)
+  pfWages         Float                @default(0)
+  epsWages        Float                @default(0)
+  edliWages       Float                @default(0)
+  eeEpf12         Float                @default(0)
+  vpfAmount       Float                @default(0)
+  erEpfShare      Float                @default(0)
+  erEpsShare      Float                @default(0)
+  erEdli05        Float                @default(0)
+  erAdminCharges  Float                @default(0)
+  ncpDays         Float                @default(0)
+  refundAdvance   Float                @default(0)
+  appliedRuleId   String?
+  challanId       String?
+  challan         HrmStatutoryChallan? @relation(fields: [challanId], references: [id], onDelete: SetNull)
+  workspaceId     String?
+  createdAt       DateTime             @default(now())
+
+  @@index([payrollRunId])
+  @@index([employeeId])
+  @@index([year, month])
+  @@index([challanId])
+  @@index([workspaceId])
+}
+
+model HrmEsiRecord {
+  id                    String               @id @default(uuid())
+  payrollRunId          String?
+  payrollRun            HrmPayrollRun?       @relation(fields: [payrollRunId], references: [id], onDelete: Restrict)
+  payslipId             String?              @unique
+  payslip               HrmPayslip?          @relation(fields: [payslipId], references: [id], onDelete: Restrict)
+  employeeId            String
+  employee              HrmEmployee          @relation(fields: [employeeId], references: [id], onDelete: Restrict)
+  month                 Int
+  year                  Int
+  esiIpNumber           String?
+  contributionPeriod    String // APR_SEP, OCT_MAR
+  esiWages              Float                @default(0)
+  eeEsi                 Float                @default(0)
+  erEsi                 Float                @default(0)
+  totalEsi              Float                @default(0)
+  ipDays                Float                @default(30)
+  isContinuationBenefit Boolean              @default(false)
+  isPwdCeilingApplied   Boolean              @default(false)
+  reasonCode            String?
+  appliedRuleId         String?
+  challanId             String?
+  challan               HrmStatutoryChallan? @relation(fields: [challanId], references: [id], onDelete: SetNull)
+  workspaceId           String?
+  createdAt             DateTime             @default(now())
+
+  @@index([payrollRunId])
+  @@index([employeeId])
+  @@index([year, month])
+  @@index([contributionPeriod])
+  @@index([challanId])
+  @@index([workspaceId])
+}
+
+model HrmPtRecord {
+  id              String               @id @default(uuid())
+  payrollRunId    String?
+  payrollRun      HrmPayrollRun?       @relation(fields: [payrollRunId], references: [id], onDelete: Restrict)
+  payslipId       String?              @unique
+  payslip         HrmPayslip?          @relation(fields: [payslipId], references: [id], onDelete: Restrict)
+  employeeId      String
+  employee        HrmEmployee          @relation(fields: [employeeId], references: [id], onDelete: Restrict)
+  branchId        String?
+  branch          HrmBranch?           @relation(fields: [branchId], references: [id], onDelete: SetNull)
+  state           String
+  month           Int
+  year            Int
+  periodType      String // MONTHLY, HALF_YEARLY, ANNUAL
+  grossWages      Float                @default(0)
+  ptWages         Float                @default(0)
+  ptAmount        Float                @default(0)
+  isExempt        Boolean              @default(false)
+  exemptionReason String?
+  appliedRuleId   String?
+  challanId       String?
+  challan         HrmStatutoryChallan? @relation(fields: [challanId], references: [id], onDelete: SetNull)
+  workspaceId     String?
+  createdAt       DateTime             @default(now())
+
+  @@index([payrollRunId])
+  @@index([employeeId])
+  @@index([state, year, month])
+  @@index([challanId])
+  @@index([workspaceId])
+}
+
+model HrmLwfRecord {
+  id            String               @id @default(uuid())
+  payrollRunId  String?
+  payrollRun    HrmPayrollRun?       @relation(fields: [payrollRunId], references: [id], onDelete: Restrict)
+  payslipId     String?              @unique
+  payslip       HrmPayslip?          @relation(fields: [payslipId], references: [id], onDelete: Restrict)
+  employeeId    String
+  employee      HrmEmployee          @relation(fields: [employeeId], references: [id], onDelete: Restrict)
+  branchId      String?
+  branch        HrmBranch?           @relation(fields: [branchId], references: [id], onDelete: SetNull)
+  state         String
+  month         Int
+  year          Int
+  frequency     String // MONTHLY, HALF_YEARLY, ANNUAL
+  eeLwf         Float                @default(0)
+  erLwf         Float                @default(0)
+  totalLwf      Float                @default(0)
+  isApplicable  Boolean              @default(true)
+  appliedRuleId String?
+  challanId     String?
+  challan       HrmStatutoryChallan? @relation(fields: [challanId], references: [id], onDelete: SetNull)
+  workspaceId   String?
+  createdAt     DateTime             @default(now())
+
+  @@index([payrollRunId])
+  @@index([employeeId])
+  @@index([state, year, month])
+  @@index([challanId])
+  @@index([workspaceId])
+}
+
+model HrmTaxDeclaration {
+  id                    String      @id @default(uuid())
+  employeeId            String
+  employee              HrmEmployee @relation(fields: [employeeId], references: [id], onDelete: Restrict)
+  financialYear         String // e.g. "2026-27"
+  regime                String      @default("NEW") // NEW (Section 202 default), OLD
+  panMasked             String?
+  hraRentPaidAnnual     Float       @default(0)
+  landlordName          String?
+  landlordPan           String?
+  isMetroCity           Boolean     @default(false)
+  sec80CAmount          Float       @default(0)
+  sec80DAmount          Float       @default(0)
+  sec80CCD1BAmount      Float       @default(0)
+  homeLoanInterestSec24 Float       @default(0)
+  otherIncome           Float       @default(0)
+  previousEmployerGross Float       @default(0)
+  previousEmployerTds   Float       @default(0)
+  otherExemptions       Json?       @default("{}")
+  declarationJson       Json?       @default("{}")
+  proofStatus           String      @default("DECLARED") // DECLARED, SUBMITTED, VERIFIED, REJECTED
+  verifiedBy            String?
+  verifiedAt            DateTime?
+  workspaceId           String?
+  createdAt             DateTime    @default(now())
+  updatedAt             DateTime    @updatedAt
+
+  @@unique([employeeId, financialYear])
+  @@index([employeeId])
+  @@index([financialYear])
+  @@index([regime])
+  @@index([workspaceId])
+}
+
+model HrmTaxCalculation {
+  id                   String         @id @default(uuid())
+  employeeId           String
+  employee             HrmEmployee    @relation(fields: [employeeId], references: [id], onDelete: Restrict)
+  payrollRunId         String?
+  payrollRun           HrmPayrollRun? @relation(fields: [payrollRunId], references: [id], onDelete: Restrict)
+  financialYear        String
+  month                Int
+  year                 Int
+  quarter              String // Q1, Q2, Q3, Q4
+  regime               String
+  projectedAnnualGross Float          @default(0)
+  standardDeduction    Float          @default(75000)
+  exemptionsTotal      Float          @default(0)
+  chapter6ADeductions  Float          @default(0)
+  taxableIncome        Float          @default(0)
+  slabTax              Float          @default(0)
+  rebateAmount         Float          @default(0)
+  surcharge            Float          @default(0)
+  healthEducationCess  Float          @default(0)
+  annualTaxLiability   Float          @default(0)
+  tdsDeductedYtd       Float          @default(0)
+  monthlyTds           Float          @default(0)
+  appliedRuleId        String?
+  calculationBreakdown Json?          @default("{}")
+  workspaceId          String?
+  createdAt            DateTime       @default(now())
+
+  @@index([employeeId])
+  @@index([payrollRunId])
+  @@index([financialYear, quarter])
+  @@index([workspaceId])
+}
+
+model HrmGratuityRecord {
+  id                  String      @id @default(uuid())
+  employeeId          String
+  employee            HrmEmployee @relation(fields: [employeeId], references: [id], onDelete: Restrict)
+  employmentCategory  String
+  joiningDate         DateTime
+  calculationDate     DateTime    @default(now())
+  exitDate            DateTime?
+  serviceYearsExact   Float       @default(0)
+  completedYearsCount Float       @default(0)
+  isEligible          Boolean     @default(false)
+  eligibilityRuleUsed String // 5_YEARS_CONTINUOUS, 1_YEAR_FIXED_TERM, DEATH_DISABLEMENT_WAIVER, NOT_ELIGIBLE
+  lastDrawnWages      Float       @default(0)
+  gratuityAmount      Float       @default(0)
+  statutoryCapApplied Float       @default(2000000)
+  nomineeName         String?
+  status              String      @default("ACCRUED") // ACCRUED, PAYABLE, APPROVED, PAID
+  paidDate            DateTime?
+  paymentRef          String?
+  settlementId        String?
+  appliedRuleId       String?
+  workspaceId         String?
+  createdAt           DateTime    @default(now())
+  updatedAt           DateTime    @updatedAt
+
+  @@index([employeeId])
+  @@index([status])
+  @@index([workspaceId])
+}
+
+model HrmBonusRecord {
+  id                 String      @id @default(uuid())
+  employeeId         String
+  employee           HrmEmployee @relation(fields: [employeeId], references: [id], onDelete: Restrict)
+  financialYear      String
+  bonusType          String      @default("STATUTORY_BONUS") // STATUTORY_BONUS, EX_GRATIA, PERFORMANCE_INCENTIVE
+  daysWorked         Float       @default(0)
+  applicableWages    Float       @default(0)
+  wageCeilingApplied Float       @default(0)
+  bonusPercentage    Float       @default(8.33)
+  calculatedAmount   Float       @default(0)
+  allocableSurplus   Float?
+  notes              String?
+  status             String      @default("COMPUTED") // COMPUTED, APPROVED, PAID
+  paidDate           DateTime?
+  payrollRunId       String?
+  appliedRuleId      String?
+  workspaceId        String?
+  createdAt          DateTime    @default(now())
+  updatedAt          DateTime    @updatedAt
+
+  @@index([employeeId])
+  @@index([financialYear])
+  @@index([bonusType])
+  @@index([status])
+  @@index([workspaceId])
+}
+
+model HrmMinimumWageCheck {
+  id                     String      @id @default(uuid())
+  employeeId             String
+  employee               HrmEmployee @relation(fields: [employeeId], references: [id], onDelete: Restrict)
+  branchId               String?
+  branch                 HrmBranch?  @relation(fields: [branchId], references: [id], onDelete: SetNull)
+  state                  String
+  industry               String
+  skillCategory          String // UNSKILLED, SEMI_SKILLED, SKILLED, HIGHLY_SKILLED
+  month                  Int
+  year                   Int
+  employeeApplicableWage Float       @default(0)
+  notifiedBasic          Float       @default(0)
+  notifiedVda            Float       @default(0)
+  notifiedTotalMinWage   Float       @default(0)
+  variance               Float       @default(0)
+  isCompliant            Boolean     @default(true)
+  alertStatus            String      @default("RESOLVED") // OPEN, ACKNOWLEDGED, RESOLVED
+  appliedRuleId          String?
+  checkedAt              DateTime    @default(now())
+  workspaceId            String?
+
+  @@index([employeeId])
+  @@index([state])
+  @@index([isCompliant])
+  @@index([alertStatus])
+  @@index([workspaceId])
+}
+
+// 9. STATUTORY CHALLANS, RETURNS & COMPLIANCE REGISTER (MODULE 22)
+model HrmStatutoryChallan {
+  id                      String     @id @default(uuid())
+  statutoryCategory       String // EPF, ESI, PT, LWF, TDS
+  branchId                String?
+  branch                  HrmBranch? @relation(fields: [branchId], references: [id], onDelete: SetNull)
+  state                   String     @default("ALL")
+  periodMonth             Int?
+  periodYear              Int
+  financialYear           String?
+  quarter                 String?
+  returnFormType          String // ECR, ESIC_CHALLAN, PT_RETURN, LWF_RETURN, FORM_24Q
+  trrnOrChallanNumber     String?
+  bsrCode                 String?
+  acknowledgementNumber   String?
+  employeeShareAmount     Float      @default(0)
+  employerShareAmount     Float      @default(0)
+  adminChargesAmount      Float      @default(0)
+  interestOrPenaltyAmount Float      @default(0)
+  totalAmountPayable      Float      @default(0)
+  totalAmountPaid         Float      @default(0)
+  dueDate                 DateTime
+  paidDate                DateTime?
+  filedDate               DateTime?
+  paymentStatus           String     @default("PENDING") // PENDING, PARTIAL, PAID, OVERDUE
+  filingStatus            String     @default("NOT_FILED") // NOT_FILED, PREPARED, FILED, ACKNOWLEDGED
+  receiptFileUrl          String?
+  exportFormatNote        String?
+  createdByUserId         String?
+  workspaceId             String?
+  createdAt               DateTime   @default(now())
+  updatedAt               DateTime   @updatedAt
+
+  pfRecords         HrmPfRecord[]
+  esiRecords        HrmEsiRecord[]
+  ptRecords         HrmPtRecord[]
+  lwfRecords        HrmLwfRecord[]
+  complianceRecords HrmComplianceRecord[]
+
+  @@index([statutoryCategory])
+  @@index([branchId])
+  @@index([state])
+  @@index([paymentStatus])
+  @@index([filingStatus])
+  @@index([dueDate])
+  @@index([workspaceId])
+}
+
+model HrmComplianceRecord {
+  id                    String               @id @default(uuid())
+  complianceName        String
+  complianceCode        String
+  statutoryCategory     String // EPF, EPS, EDLI, ESI, PT, LWF, TDS, GRATUITY, BONUS, MATERNITY, MINIMUM_WAGE, SHOPS_ESTABLISHMENT, FACTORY, CONTRACT_LABOUR, POSH, WAGE_REGISTER
+  branchId              String?
+  branch                HrmBranch?           @relation(fields: [branchId], references: [id], onDelete: SetNull)
+  state                 String               @default("ALL")
+  establishmentType     String               @default("ALL")
+  frequency             String // MONTHLY, QUARTERLY, HALF_YEARLY, ANNUAL, EVENT_BASED
+  periodLabel           String // e.g. "Dec 2026", "H2 2026-27", "FY 2026-27"
+  dueDate               DateTime
+  responsibleUserId     String?
+  responsiblePersonName String?
+  amountPayable         Float                @default(0)
+  paymentStatus         String               @default("PENDING") // PENDING, PAID, OVERDUE, NOT_APPLICABLE
+  filingStatus          String               @default("PENDING") // PENDING, PREPARED, FILED, ACKNOWLEDGED
+  challanId             String?
+  challan               HrmStatutoryChallan? @relation(fields: [challanId], references: [id], onDelete: SetNull)
+  challanNumber         String?
+  acknowledgementNumber String?
+  supportingDocuments   Json?                @default("[]")
+  reminderStatus        String               @default("NONE") // NONE, SCHEDULED, SENT, OVERDUE_ALERTED
+  reminderSentAt        DateTime?
+  applicabilityReason   String?
+  history               Json?                @default("[]")
+  workspaceId           String?
+  createdAt             DateTime             @default(now())
+  updatedAt             DateTime             @updatedAt
+
+  @@index([statutoryCategory])
+  @@index([branchId])
+  @@index([state])
+  @@index([frequency])
+  @@index([dueDate])
+  @@index([paymentStatus])
+  @@index([filingStatus])
+  @@index([workspaceId])
+}
+
+// 10. COMPANY ASSETS & EXPENSES
 model HrmAsset {
   id           String    @id @default(uuid())
   assetName    String
@@ -1937,6 +3034,7 @@ model HrmAsset {
   cost         Float?
   purchaseDate DateTime?
   status       String    @default("AVAILABLE") // AVAILABLE, ASSIGNED, UNDER_MAINTENANCE, RETIRED
+  isDeleted    Boolean   @default(false)
   workspaceId  String?
   createdAt    DateTime  @default(now())
   updatedAt    DateTime  @updatedAt
@@ -1956,6 +3054,7 @@ model HrmAssetAssignment {
   employee     HrmEmployee @relation(fields: [employeeId], references: [id], onDelete: Cascade)
   assignedDate DateTime    @default(now())
   returnDate   DateTime?
+  condition    String?     @default("GOOD")
   notes        String?
   workspaceId  String?
   createdAt    DateTime    @default(now())
@@ -1966,7 +3065,6 @@ model HrmAssetAssignment {
   @@index([workspaceId])
 }
 
-// 9. EXPENSES & CLAIMS
 model HrmExpense {
   id          String      @id @default(uuid())
   employeeId  String
@@ -1974,9 +3072,12 @@ model HrmExpense {
   title       String
   category    String // TRAVEL, MEALS, EQUIPMENT, TRAINING, MISCELLANEOUS
   amount      Float
-  currency    String      @default("USD")
+  currency    String      @default("INR")
   expenseDate DateTime    @default(now())
   status      String      @default("PENDING") // PENDING, APPROVED, REJECTED, REIMBURSED
+  approvedBy  String?
+  approvedAt  DateTime?
+  payrollRunId String?
   receiptUrl  String?
   notes       String?
   workspaceId String?
@@ -1988,27 +3089,56 @@ model HrmExpense {
   @@index([workspaceId])
 }
 
-// 10. PERFORMANCE & APPRAISALS
+// 11. PERFORMANCE MANAGEMENT (GOALS, KPIs, APPRAISALS, PIP)
+model HrmEmployeeGoal {
+  id               String      @id @default(uuid())
+  employeeId       String
+  employee         HrmEmployee @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+  cycleName        String
+  title            String
+  kpiMetric        String?
+  targetValue      String?
+  achievedValue    String?
+  weightagePercent Float       @default(25)
+  progressPercent  Float       @default(0)
+  status           String      @default("IN_PROGRESS") // DRAFT, IN_PROGRESS, COMPLETED, CANCELLED
+  workspaceId      String?
+  createdAt        DateTime    @default(now())
+  updatedAt        DateTime    @updatedAt
+
+  @@index([employeeId])
+  @@index([cycleName])
+  @@index([workspaceId])
+}
+
 model HrmPerformanceReview {
-  id          String      @id @default(uuid())
-  employeeId  String
-  employee    HrmEmployee @relation(fields: [employeeId], references: [id], onDelete: Cascade)
-  reviewerId  String?
-  cycleName   String // e.g. "Q4 2026 Annual Performance Review"
-  rating      Float?
-  reviewNotes String?
-  goals       Json?       @default("[]")
-  status      String      @default("DRAFT") // DRAFT, SUBMITTED, COMPLETED
-  workspaceId String?
-  createdAt   DateTime    @default(now())
-  updatedAt   DateTime    @updatedAt
+  id                      String      @id @default(uuid())
+  employeeId              String
+  employee                HrmEmployee @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+  reviewerId              String?
+  cycleName               String // e.g. "FY 2026-27 Annual Appraisal"
+  selfRating              Float?
+  selfAssessmentNotes     String?
+  managerRating           Float?
+  rating                  Float? // Final calibrated rating
+  reviewNotes             String?
+  goals                   Json?       @default("[]")
+  incrementRecommendPct   Float?      @default(0)
+  promotionRecommended    Boolean     @default(false)
+  recommendedDesignation  String?
+  isPipRecommended        Boolean     @default(false)
+  pipDetails              Json?       @default("{}")
+  status                  String      @default("DRAFT") // DRAFT, SELF_SUBMITTED, MANAGER_REVIEWED, COMPLETED
+  workspaceId             String?
+  createdAt               DateTime    @default(now())
+  updatedAt               DateTime    @updatedAt
 
   @@index([employeeId])
   @@index([status])
   @@index([workspaceId])
 }
 
-// 11. RECRUITMENT & TALENT ACQUISITION
+// 12. RECRUITMENT & TALENT ACQUISITION
 model HrmJobPosting {
   id             String         @id @default(uuid())
   jobTitle       String
@@ -2016,42 +3146,326 @@ model HrmJobPosting {
   department     HrmDepartment? @relation(fields: [departmentId], references: [id], onDelete: SetNull)
   jobGrade       String?
   openingsCount  Int            @default(1)
-  employmentType String         @default("Full-time")
+  employmentType String         @default("Permanent")
+  location       String?
   description    String?
   status         String         @default("OPEN") // OPEN, CLOSED, ON_HOLD
   hiringManager  String?
+  isDeleted      Boolean        @default(false)
   workspaceId    String?
   createdAt      DateTime       @default(now())
   updatedAt      DateTime       @updatedAt
+
+  candidates HrmCandidate[]
+  offers     HrmOfferLetter[]
 
   @@index([departmentId])
   @@index([status])
   @@index([workspaceId])
 }
 
-// 12. TRAINING & DEVELOPMENT
+model HrmCandidate {
+  id                  String         @id @default(uuid())
+  jobId               String?
+  jobPosting          HrmJobPosting? @relation(fields: [jobId], references: [id], onDelete: SetNull)
+  fullName            String
+  email               String
+  phone               String?
+  resumeUrl           String?
+  currentCompany      String?
+  experienceYears     Float?         @default(0)
+  expectedCtc         Float?
+  noticePeriodDays    Int?           @default(30)
+  currentStage        String         @default("APPLIED") // APPLIED, SCREENING, INTERVIEW, SELECTED, OFFER_EXTENDED, HIRED, REJECTED
+  rating              Float?         @default(0)
+  skills              Json?          @default("[]")
+  convertedEmployeeId String?
+  workspaceId         String?
+  createdAt           DateTime       @default(now())
+  updatedAt           DateTime       @updatedAt
+
+  interviews HrmInterview[]
+  offers     HrmOfferLetter[]
+
+  @@index([jobId])
+  @@index([currentStage])
+  @@index([email])
+  @@index([workspaceId])
+}
+
+model HrmInterview {
+  id              String       @id @default(uuid())
+  candidateId     String
+  candidate       HrmCandidate @relation(fields: [candidateId], references: [id], onDelete: Cascade)
+  roundName       String       @default("Technical Round 1")
+  interviewerName String?
+  interviewerId   String?
+  scheduledAt     DateTime
+  meetingLink     String?
+  feedback        String?
+  score           Float?
+  recommendation  String? // STRONG_HIRE, HIRE, HOLD, NO_HIRE
+  status          String       @default("SCHEDULED") // SCHEDULED, COMPLETED, CANCELLED, NO_SHOW
+  workspaceId     String?
+  createdAt       DateTime     @default(now())
+  updatedAt       DateTime     @updatedAt
+
+  @@index([candidateId])
+  @@index([scheduledAt])
+  @@index([workspaceId])
+}
+
+model HrmOfferLetter {
+  id              String         @id @default(uuid())
+  candidateId     String
+  candidate       HrmCandidate   @relation(fields: [candidateId], references: [id], onDelete: Cascade)
+  jobId           String?
+  jobPosting      HrmJobPosting? @relation(fields: [jobId], references: [id], onDelete: SetNull)
+  offeredCtc      Float
+  designation     String
+  joiningDate     DateTime?
+  letterType      String         @default("OFFER_LETTER") // OFFER_LETTER, APPOINTMENT_LETTER
+  letterNumber    String?
+  letterContent   String?
+  status          String         @default("DRAFT") // DRAFT, SENT, ACCEPTED, DECLINED, EXPIRED
+  sentAt          DateTime?
+  respondedAt     DateTime?
+  workspaceId     String?
+  createdAt       DateTime       @default(now())
+  updatedAt       DateTime       @updatedAt
+
+  @@index([candidateId])
+  @@index([jobId])
+  @@index([status])
+  @@index([workspaceId])
+}
+
+// 13. TRAINING & DEVELOPMENT
 model HrmTrainingProgram {
-  id          String    @id @default(uuid())
-  title       String
-  description String?
-  trainer     String?
-  startDate   DateTime?
-  endDate     DateTime?
-  status      String    @default("SCHEDULED") // SCHEDULED, IN_PROGRESS, COMPLETED
-  workspaceId String?
-  createdAt   DateTime  @default(now())
-  updatedAt   DateTime  @updatedAt
+  id                    String    @id @default(uuid())
+  title                 String
+  description           String?
+  category              String    @default("TECHNICAL") // TECHNICAL, COMPLIANCE, POSH, SAFETY, LEADERSHIP
+  isMandatoryCompliance Boolean   @default(false)
+  complianceType        String? // POSH_AWARENESS, DATA_PRIVACY, WORKPLACE_SAFETY
+  trainer               String?
+  startDate             DateTime?
+  endDate               DateTime?
+  capacity              Int       @default(30)
+  costPerSeat           Float     @default(0)
+  status                String    @default("SCHEDULED") // SCHEDULED, IN_PROGRESS, COMPLETED
+  workspaceId           String?
+  createdAt             DateTime  @default(now())
+  updatedAt             DateTime  @updatedAt
+
+  enrollments HrmTrainingEnrollment[]
 
   @@index([workspaceId])
+  @@index([category])
+  @@index([isMandatoryCompliance])
   @@index([status])
 }
 
-// 13. INTERNAL HELPDESK & TICKETING
+model HrmTrainingEnrollment {
+  id                 String             @id @default(uuid())
+  programId          String
+  program            HrmTrainingProgram @relation(fields: [programId], references: [id], onDelete: Cascade)
+  employeeId         String
+  employee           HrmEmployee        @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+  attendanceStatus   String             @default("ENROLLED") // ENROLLED, ATTENDED, COMPLETED, ABSENT
+  completionDate     DateTime?
+  certificateUrl     String?
+  trainingExpenseAmt Float              @default(0)
+  feedbackRating     Float?
+  feedbackNotes      String?
+  workspaceId        String?
+  createdAt          DateTime           @default(now())
+  updatedAt          DateTime           @updatedAt
+
+  @@unique([programId, employeeId])
+  @@index([programId])
+  @@index([employeeId])
+  @@index([workspaceId])
+}
+
+// 14. MATERNITY BENEFITS (MODULE 16 - RESTRICTED ACCESS)
+model HrmMaternityCase {
+  id                    String      @id @default(uuid())
+  employeeId            String
+  employee              HrmEmployee @relation(fields: [employeeId], references: [id], onDelete: Restrict)
+  daysWorkedLast12M     Int         @default(0)
+  isEligible            Boolean     @default(true)
+  claimCategory         String      @default("FIRST_TWO_CHILDREN") // FIRST_TWO_CHILDREN (26w), THIRD_ONWARDS (12w), ADOPTION_COMMISSIONING (12w)
+  entitlementWeeks      Int         @default(26)
+  expectedDeliveryDate  DateTime
+  actualDeliveryDate    DateTime?
+  leaveStartDate        DateTime?
+  leaveEndDate          DateTime?
+  actualReturnDate      DateTime?
+  medicalBonusAmount    Float       @default(3500)
+  benefitAmountEstimate Float       @default(0)
+  supportingDocuments   Json?       @default("[]")
+  status                String      @default("APPLIED") // APPLIED, APPROVED, ON_LEAVE, RETURNED_TO_WORK, REJECTED
+  approvedByUserId      String?
+  approvedAt            DateTime?
+  notes                 String?
+  workspaceId           String?
+  createdAt             DateTime    @default(now())
+  updatedAt             DateTime    @updatedAt
+
+  @@index([employeeId])
+  @@index([status])
+  @@index([workspaceId])
+}
+
+// 15. POSH COMPLIANCE (MODULE 17 - SEXUAL HARASSMENT OF WOMEN AT WORKPLACE ACT, 2013 - STRICT CONFIDENTIALITY)
+model HrmPoshCommitteeMember {
+  id           String     @id @default(uuid())
+  branchId     String?
+  branch       HrmBranch? @relation(fields: [branchId], references: [id], onDelete: SetNull)
+  userId       String?
+  employeeId   String?
+  name         String
+  email        String
+  role         String // PRESIDING_OFFICER, INTERNAL_MEMBER, EXTERNAL_NGO_MEMBER
+  designation  String?
+  appointedAt  DateTime   @default(now())
+  termEndDate  DateTime?
+  isActive     Boolean    @default(true)
+  workspaceId  String?
+  createdAt    DateTime   @default(now())
+  updatedAt    DateTime   @updatedAt
+
+  @@index([branchId])
+  @@index([userId])
+  @@index([role])
+  @@index([isActive])
+  @@index([workspaceId])
+}
+
+model HrmPoshComplaint {
+  id                       String    @id @default(uuid())
+  caseNumber               String    @unique
+  complainantUserId        String?
+  complainantEmployeeId    String?
+  complainantAlias         String // Masked display alias to protect identity
+  respondentDetailsEncrypted String?
+  branchId                 String?
+  incidentDate             DateTime
+  reportedDate             DateTime  @default(now())
+  descriptionEncrypted     String // AES-256-GCM encrypted complaint narrative
+  conciliationRequested    Boolean   @default(false)
+  interimReliefGranted     String?
+  inquiryDeadline          DateTime? // 90-day statutory statutory timeline
+  status                   String    @default("REGISTERED") // REGISTERED, CONCILIATION, INQUIRY_IN_PROGRESS, REPORT_SUBMITTED, ACTION_TAKEN, CLOSED
+  findingSummaryEncrypted  String?
+  actionRecommended        String?
+  actionTaken              String?
+  closedAt                 DateTime?
+  isConfidential           Boolean   @default(true)
+  workspaceId              String?
+  createdAt                DateTime  @default(now())
+  updatedAt                DateTime  @updatedAt
+
+  investigations HrmPoshInvestigationLog[]
+
+  @@index([status])
+  @@index([reportedDate])
+  @@index([workspaceId])
+}
+
+model HrmPoshInvestigationLog {
+  id               String           @id @default(uuid())
+  complaintId      String
+  complaint        HrmPoshComplaint @relation(fields: [complaintId], references: [id], onDelete: Restrict)
+  eventType        String // HEARING, STATEMENT, INTERIM_ORDER, EVIDENCE, FINAL_REPORT, ACTION_LOG
+  eventDate        DateTime         @default(now())
+  recordedByUserId String
+  notesEncrypted   String // Confidential encrypted hearing/investigation minutes
+  workspaceId      String?
+  createdAt        DateTime         @default(now())
+
+  @@index([complaintId])
+  @@index([eventDate])
+  @@index([workspaceId])
+}
+
+// 16. RESIGNATION & FULL AND FINAL SETTLEMENT (MODULE 21)
+model HrmExitRecord {
+  id                   String      @id @default(uuid())
+  employeeId           String
+  employee             HrmEmployee @relation(fields: [employeeId], references: [id], onDelete: Restrict)
+  resignationDate      DateTime    @default(now())
+  noticePeriodDays     Int         @default(30)
+  requestedLastDay     DateTime?
+  approvedLastDay      DateTime?
+  noticeWaiverDays     Int         @default(0)
+  noticeShortfallDays  Int         @default(0)
+  exitType             String      @default("RESIGNATION") // RESIGNATION, TERMINATION, CONTRACT_END, RETIREMENT, MUTUAL_SEPARATION
+  reason               String?
+  exitInterviewNotes   String?
+  assetClearanceStatus String      @default("PENDING") // PENDING, CLEARED
+  itAccessRevoked      Boolean     @default(false)
+  relievingLetterUrl   String?
+  experienceCertUrl    String?
+  status               String      @default("SUBMITTED") // SUBMITTED, APPROVED, CLEARANCE_IN_PROGRESS, FNF_PENDING, COMPLETED, WITHDRAWN
+  approvedByUserId     String?
+  approvedAt           DateTime?
+  statutoryDueDate     DateTime? // e.g. Code on Wages 2 working days / final settlement tracking
+  workspaceId          String?
+  createdAt            DateTime    @default(now())
+  updatedAt            DateTime    @updatedAt
+
+  settlement HrmFnfSettlement?
+
+  @@index([employeeId])
+  @@index([status])
+  @@index([workspaceId])
+}
+
+model HrmFnfSettlement {
+  id                    String        @id @default(uuid())
+  exitRecordId          String        @unique
+  exitRecord            HrmExitRecord @relation(fields: [exitRecordId], references: [id], onDelete: Restrict)
+  employeeId            String
+  employee              HrmEmployee   @relation(fields: [employeeId], references: [id], onDelete: Restrict)
+  settlementNumber      String        @unique
+  settlementDate        DateTime      @default(now())
+  workedDaysInFinalMonth Float        @default(0)
+  pendingSalary         Float         @default(0)
+  leaveEncashmentDays   Float         @default(0)
+  leaveEncashmentAmount Float         @default(0)
+  gratuityPayable       Float         @default(0)
+  bonusPayable          Float         @default(0)
+  reimbursementsPayable Float         @default(0)
+  otherEarnings         Float         @default(0)
+  grossPayable          Float         @default(0)
+  noticeShortfallRecovery Float       @default(0)
+  loanAdvanceRecovery   Float         @default(0)
+  statutoryDeductions   Float         @default(0) // PF, ESI, PT, TDS on F&F
+  otherDeductions       Float         @default(0)
+  totalDeductions       Float         @default(0)
+  netSettlementAmount   Float         @default(0)
+  calculationSnapshot   Json?         @default("{}")
+  status                String        @default("DRAFT") // DRAFT, APPROVED, PAID
+  paymentDate           DateTime?
+  paymentReference      String?
+  approvedByUserId      String?
+  workspaceId           String?
+  createdAt             DateTime      @default(now())
+  updatedAt             DateTime      @updatedAt
+
+  @@index([employeeId])
+  @@index([status])
+  @@index([workspaceId])
+}
+
+// 17. HELPDESK, ONBOARDING & HR APPROVALS WORKFLOW QUEUE
 model HrmHelpdeskTicket {
   id              String   @id @default(uuid())
   ticketNumber    String?
   employeeId      String?
-  category        String   @default("GENERAL") // PAYROLL, LEAVE, BENEFITS, IT, WORKPLACE, OTHER
+  category        String   @default("GENERAL") // PAYROLL, LEAVE, BENEFITS, IT, WORKPLACE, STATUTORY, OTHER
   subject         String
   description     String
   priority        String   @default("MEDIUM") // LOW, MEDIUM, HIGH, URGENT
@@ -2068,21 +3482,44 @@ model HrmHelpdeskTicket {
   @@index([workspaceId])
 }
 
-// 14. ONBOARDING & OFFBOARDING
 model HrmOnboardingTask {
-  id            String    @id @default(uuid())
+  id            String       @id @default(uuid())
   employeeId    String?
+  employee      HrmEmployee? @relation(fields: [employeeId], references: [id], onDelete: SetNull)
   taskName      String
-  category      String    @default("GENERAL") // DOCUMENTATION, IT_SETUP, ORIENTATION, TRAINING
+  category      String       @default("GENERAL") // DOCUMENTATION, IT_SETUP, ORIENTATION, STATUTORY_KYC, TRAINING
   dueDate       DateTime?
   completedDate DateTime?
-  isCompleted   Boolean   @default(false)
+  isCompleted   Boolean      @default(false)
   assignedTo    String?
   workspaceId   String?
-  createdAt     DateTime  @default(now())
-  updatedAt     DateTime  @updatedAt
+  createdAt     DateTime     @default(now())
+  updatedAt     DateTime     @updatedAt
 
   @@index([employeeId])
   @@index([isCompleted])
+  @@index([workspaceId])
+}
+
+model HrmApprovalRequest {
+  id               String    @id @default(uuid())
+  module           String // LEAVE, REGULARIZATION, OVERTIME, EXPENSE, PAYROLL_RUN, EXIT, TAX_PROOF, STATUTORY_RULE
+  entityId         String
+  employeeId       String?
+  title            String
+  requesterName    String?
+  requestedByUserId String?
+  approverRole     String    @default("DEPARTMENT_MANAGER")
+  approverUserId   String?
+  status           String    @default("PENDING") // PENDING, APPROVED, REJECTED
+  remarks          String?
+  decidedAt        DateTime?
+  workspaceId      String?
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+
+  @@index([module, entityId])
+  @@index([status])
+  @@index([approverRole])
   @@index([workspaceId])
 }

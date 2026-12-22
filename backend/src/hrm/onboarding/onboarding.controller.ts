@@ -38,4 +38,11 @@ export class HrmOnboardingController {
   async updateStatus(@Param('id') id: string, @Body('status') status: string) {
     return this.service.updateTaskStatus(id, status);
   }
+
+  @Post('tasks/:id/complete')
+  @ApiOperation({ summary: 'Mark onboarding task as completed' })
+  @ApiParam({ name: 'id', description: 'Task ID' })
+  async completeTask(@Param('id') id: string) {
+    return this.service.updateTaskStatus(id, 'COMPLETED');
+  }
 }

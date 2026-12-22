@@ -1,4 +1,6 @@
 import { Module } from '@nestjs/common';
+import { HrmCommonModule } from './common/hrm-common.module';
+import { HrmStatutoryRulesModule } from './statutory-rules/statutory-rules.module';
 import { HrmDashboardModule } from './dashboard/dashboard.module';
 import { HrmEmployeesModule } from './employees/employees.module';
 import { HrmDepartmentsModule } from './departments/departments.module';
@@ -28,6 +30,8 @@ import { HrmReportsModule } from './reports/reports.module';
 
 @Module({
   imports: [
+    HrmCommonModule,
+    HrmStatutoryRulesModule,
     HrmDashboardModule,
     HrmEmployeesModule,
     HrmDepartmentsModule,
@@ -56,6 +60,8 @@ import { HrmReportsModule } from './reports/reports.module';
     HrmReportsModule,
   ],
   exports: [
+    HrmCommonModule,
+    HrmStatutoryRulesModule,
     HrmDashboardModule,
     HrmEmployeesModule,
     HrmDepartmentsModule,

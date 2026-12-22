@@ -43,4 +43,11 @@ export class HrmAttendanceController {
   async checkOut(@Param('id') id: string) {
     return this.service.checkOut(id);
   }
+
+  @Post('check-out/:id')
+  @ApiOperation({ summary: 'Record employee shift clock-out (alias)' })
+  @ApiParam({ name: 'id', description: 'Attendance record ID' })
+  async checkOutAlias(@Param('id') id: string) {
+    return this.service.checkOut(id);
+  }
 }

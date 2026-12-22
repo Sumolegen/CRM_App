@@ -24,6 +24,13 @@ export class HrmPayrollController {
     return this.service.getSlips(query);
   }
 
+  @Get('payslips')
+  @ApiOperation({ summary: 'List individual monthly employee payslips (alias)' })
+  @ApiQuery({ name: 'employeeId', required: false })
+  async getPayslips(@Query() query: any) {
+    return this.service.getSlips(query);
+  }
+
   @Get('slips/:id')
   @ApiOperation({ summary: 'Get single employee payslip details' })
   @ApiParam({ name: 'id', description: 'Payslip ID' })
@@ -35,6 +42,13 @@ export class HrmPayrollController {
   @ApiOperation({ summary: 'Trigger automated monthly payroll processing calculation' })
   @ApiBody({ schema: { type: 'object', properties: { month: { type: 'string', example: 'December 2026' } } } })
   async processRun(@Body() body: any) {
+    return this.service.processRun(body.month || 'December 2026');
+  }
+
+  @Post('runs/process')
+  @ApiOperation({ summary: 'Trigger automated monthly payroll processing calculation (alias)' })
+  @ApiBody({ schema: { type: 'object', properties: { month: { type: 'string', example: 'December 2026' } } } })
+  async processRunAlias(@Body() body: any) {
     return this.service.processRun(body.month || 'December 2026');
   }
 }
