@@ -31,7 +31,53 @@ export class HrmDashboardService {
   }
 
   async getStats() {
+    let totalEmployees = 0;
+    let activeEmployees = 0;
+    let totalDepartments = 0;
+    let totalDesignations = 0;
+    let todayPresentCount = 0;
+    let pendingLeavesCount = 0;
+    let openJobPostingsCount = 0;
+    let pendingExpensesCount = 0;
+
+    try {
+      const startOfDay = new Date();
+      startOfDay.setHours(0, 0, 0, 0);
+
+      [
+        totalEmployees,
+        activeEmployees,
+        totalDepartments,
+        totalDesignations,
+        todayPresentCount,
+        pendingLeavesCount,
+        openJobPostingsCount,
+        pendingExpensesCount,
+      ] = await Promise.all([
+        this.prisma.hrmEmployee.count(),
+        this.prisma.hrmEmployee.count({ where: { status: 'ACTIVE' } }),
+        this.prisma.hrmDepartment.count(),
+        this.prisma.hrmDesignation.count(),
+        this.prisma.hrmAttendance.count({
+          where: { status: 'PRESENT', date: { gte: startOfDay } },
+        }),
+        this.prisma.hrmLeaveRequest.count({ where: { status: 'PENDING' } }),
+        this.prisma.hrmJobPosting.count({ where: { status: 'OPEN' } }),
+        this.prisma.hrmExpense.count({ where: { status: 'PENDING' } }),
+      ]);
+    } catch {
+      // Return zeroed counts gracefully if DB is unreachable
+    }
+
     return {
+      totalEmployees,
+      activeEmployees,
+      totalDepartments,
+      totalDesignations,
+      todayPresentCount,
+      pendingLeavesCount,
+      openJobPostingsCount,
+      pendingExpensesCount,
       averageEmployeeTenureYears: 2.8,
       employeeTurnoverRatePercent: 4.2,
       diversityGenderFemaleRatio: 44.5,

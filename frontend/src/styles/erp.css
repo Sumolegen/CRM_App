@@ -186,12 +186,102 @@
   cursor: not-allowed !important;
 }
 
-/* --- Navigation Pill Tabs (CRM Theme) --- */
+/* --- Navigation Pill Tabs (CRM Theme, Hidden Scrollbar) --- */
 .erp-nav-scroll-wrapper {
   overflow-x: auto;
-  padding-bottom: 4px;
-  scrollbar-width: thin;
+  overflow-y: hidden;
+  padding-bottom: 0;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
   width: 100%;
+  scroll-behavior: smooth;
+}
+
+.erp-nav-scroll-wrapper::-webkit-scrollbar {
+  display: none;
+  width: 0;
+  height: 0;
+}
+
+/* HRM Scrollable Navigation Pill Shell with Chevron Controls */
+.hrm-nav-bar-shell {
+  position: relative;
+  display: flex;
+  align-items: center;
+  width: 100%;
+  background: #ffffff;
+  border: 1px solid rgba(16, 185, 129, 0.22);
+  border-radius: 18px;
+  padding: 6px 8px;
+  box-shadow: 0 4px 16px rgba(6, 46, 3, 0.04);
+  box-sizing: border-box;
+  overflow: hidden;
+}
+
+.hrm-nav-bar-shell .erp-nav-tabs {
+  background: transparent !important;
+  border: none !important;
+  border-radius: 0 !important;
+  padding: 2px 4px !important;
+  box-shadow: none !important;
+  min-width: max-content;
+  gap: 4px;
+}
+
+.hrm-nav-bar-shell .erp-nav-item {
+  padding: 7px 13px;
+  font-size: 13px;
+}
+
+.hrm-nav-scroll-btn {
+  position: relative;
+  z-index: 4;
+  width: 30px;
+  height: 30px;
+  min-width: 30px;
+  border-radius: 9999px;
+  border: 1px solid rgba(16, 185, 129, 0.25);
+  background: #f4faf6;
+  color: #062e03;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: all 0.15s ease;
+  flex-shrink: 0;
+}
+
+.hrm-nav-scroll-btn:hover {
+  background: #10b981;
+  border-color: #10b981;
+  color: #ffffff;
+}
+
+.hrm-nav-scroll-btn.left {
+  margin-right: 6px;
+}
+
+.hrm-nav-scroll-btn.right {
+  margin-left: 6px;
+}
+
+.hrm-nav-fade {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 32px;
+  pointer-events: none;
+  z-index: 2;
+}
+
+.hrm-nav-fade.left {
+  left: 38px;
+  background: linear-gradient(to right, #ffffff, transparent);
+}
+
+.hrm-nav-fade.right {
+  right: 38px;
+  background: linear-gradient(to left, #ffffff, transparent);
 }
 
 .erp-nav-tabs {
@@ -969,4 +1059,398 @@ html.dark .erp-pill-fulfilled,
 [data-theme="dark"] .erp-pill-fulfilled {
   background-color: rgba(5, 150, 105, 0.2);
   color: #34d399;
+}
+
+/* ==========================================================================
+   HRM DASHBOARD ORGANIZED CARDS & NAVIGATION DARK MODE
+   ========================================================================== */
+
+.erp-body-flow {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.hrm-kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+  align-items: stretch;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+@media (max-width: 1120px) {
+  .hrm-kpi-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 560px) {
+  .hrm-kpi-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.hrm-kpi-card {
+  background: #ffffff;
+  border: 1px solid rgba(16, 185, 129, 0.18);
+  border-radius: 16px;
+  padding: 18px 20px;
+  box-shadow: 0 4px 16px -4px rgba(6, 46, 3, 0.06);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 10px;
+  height: 100%;
+  box-sizing: border-box;
+  position: relative;
+  overflow: hidden;
+  transition: box-shadow 0.18s ease, border-color 0.18s ease;
+}
+
+.hrm-kpi-card::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 3px;
+  background: var(--kpi-accent, #10b981);
+}
+
+.hrm-kpi-card:hover {
+  box-shadow: 0 10px 24px -6px rgba(6, 46, 3, 0.12);
+  border-color: rgba(16, 185, 129, 0.42);
+}
+
+.hrm-kpi-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.hrm-kpi-label {
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #64748b;
+}
+
+.hrm-kpi-icon-box {
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--kpi-accent-soft, rgba(16, 185, 129, 0.12));
+  color: var(--kpi-accent, #10b981) !important;
+  flex-shrink: 0;
+}
+
+.hrm-kpi-icon-box svg {
+  color: var(--kpi-accent, #10b981) !important;
+  stroke: var(--kpi-accent, #10b981) !important;
+}
+
+.hrm-kpi-value {
+  font-size: 30px;
+  font-weight: 800;
+  line-height: 1.05;
+  letter-spacing: -0.03em;
+  color: #062e03;
+  font-variant-numeric: tabular-nums;
+}
+
+.hrm-kpi-sub {
+  font-size: 12.5px;
+  font-weight: 500;
+  color: #64748b;
+}
+
+.hrm-kpi-sub.is-positive {
+  color: #059669;
+  font-weight: 600;
+}
+
+.hrm-section-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px;
+  align-items: stretch;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+@media (max-width: 900px) {
+  .hrm-section-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.hrm-section-card {
+  background: #ffffff;
+  border: 1px solid rgba(16, 185, 129, 0.18);
+  border-radius: 18px;
+  padding: 20px 22px;
+  box-shadow: 0 4px 16px -4px rgba(6, 46, 3, 0.06);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  height: 100%;
+  box-sizing: border-box;
+}
+
+.hrm-section-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid rgba(16, 185, 129, 0.12);
+}
+
+.hrm-section-title {
+  font-size: 16px;
+  font-weight: 800;
+  color: #062e03;
+  margin: 0;
+  letter-spacing: -0.015em;
+}
+
+.hrm-section-desc {
+  font-size: 12.5px;
+  color: #64748b;
+  margin: 2px 0 0;
+}
+
+.hrm-section-badge {
+  font-size: 11px;
+  font-weight: 700;
+  padding: 3px 9px;
+  border-radius: 9999px;
+  background: rgba(16, 185, 129, 0.1);
+  color: #047857;
+  white-space: nowrap;
+}
+
+.hrm-quick-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.hrm-quick-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: #f8fcfa;
+  border: 1px solid rgba(16, 185, 129, 0.16);
+  text-decoration: none;
+  color: #0f172a;
+  transition: all 0.16s ease;
+}
+
+.hrm-quick-item:hover {
+  background: #ecfdf5;
+  border-color: rgba(16, 185, 129, 0.42);
+  transform: translateX(2px);
+}
+
+.hrm-quick-left {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.hrm-quick-icon {
+  width: 36px;
+  height: 36px;
+  min-width: 36px;
+  border-radius: 10px;
+  background: #ffffff;
+  border: 1px solid rgba(16, 185, 129, 0.22);
+  color: #059669 !important;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.16s ease;
+}
+
+.hrm-quick-icon svg {
+  color: #059669 !important;
+  stroke: #059669 !important;
+}
+
+.hrm-quick-item:hover .hrm-quick-icon {
+  background: #10b981;
+  border-color: #10b981;
+  color: #ffffff !important;
+}
+
+.hrm-quick-item:hover .hrm-quick-icon svg {
+  color: #ffffff !important;
+  stroke: #ffffff !important;
+}
+
+.hrm-quick-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+
+.hrm-quick-title {
+  font-size: 13.75px;
+  font-weight: 700;
+  color: #062e03;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.hrm-quick-subtitle {
+  font-size: 12px;
+  color: #64748b;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.hrm-quick-right {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.hrm-quick-count {
+  font-size: 11.5px;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 9999px;
+  background: rgba(16, 185, 129, 0.14);
+  color: #047857;
+}
+
+.hrm-quick-arrow {
+  width: 26px;
+  height: 26px;
+  border-radius: 8px;
+  background: transparent;
+  color: #059669;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform 0.16s ease;
+}
+
+.hrm-quick-item:hover .hrm-quick-arrow {
+  transform: translateX(3px);
+}
+
+/* HRM Dark Mode Support */
+html.dark .hrm-nav-bar-shell,
+[data-theme="dark"] .hrm-nav-bar-shell {
+  background: #0d1a10;
+  border-color: rgba(16, 185, 129, 0.25);
+}
+
+html.dark .hrm-nav-scroll-btn,
+[data-theme="dark"] .hrm-nav-scroll-btn {
+  background: #122217;
+  border-color: rgba(52, 211, 153, 0.3);
+  color: #34d399;
+}
+
+html.dark .hrm-nav-scroll-btn:hover,
+[data-theme="dark"] .hrm-nav-scroll-btn:hover {
+  background: #10b981;
+  color: #ffffff;
+}
+
+html.dark .hrm-nav-fade.left,
+[data-theme="dark"] .hrm-nav-fade.left {
+  background: linear-gradient(to right, #0d1a10, transparent);
+}
+
+html.dark .hrm-nav-fade.right,
+[data-theme="dark"] .hrm-nav-fade.right {
+  background: linear-gradient(to left, #0d1a10, transparent);
+}
+
+html.dark .hrm-kpi-card,
+html.dark .hrm-section-card,
+[data-theme="dark"] .hrm-kpi-card,
+[data-theme="dark"] .hrm-section-card {
+  background: #0d1a10;
+  border-color: rgba(16, 185, 129, 0.24);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+}
+
+html.dark .hrm-kpi-value,
+html.dark .hrm-section-title,
+html.dark .hrm-quick-title,
+[data-theme="dark"] .hrm-kpi-value,
+[data-theme="dark"] .hrm-section-title,
+[data-theme="dark"] .hrm-quick-title {
+  color: #f8fafc;
+}
+
+html.dark .hrm-kpi-label,
+html.dark .hrm-kpi-sub,
+html.dark .hrm-section-desc,
+html.dark .hrm-quick-subtitle,
+[data-theme="dark"] .hrm-kpi-label,
+[data-theme="dark"] .hrm-kpi-sub,
+[data-theme="dark"] .hrm-section-desc,
+[data-theme="dark"] .hrm-quick-subtitle {
+  color: #94a3b8;
+}
+
+html.dark .hrm-quick-item,
+[data-theme="dark"] .hrm-quick-item {
+  background: #122217;
+  border-color: rgba(16, 185, 129, 0.18);
+}
+
+html.dark .hrm-quick-item:hover,
+[data-theme="dark"] .hrm-quick-item:hover {
+  background: #162b1d;
+  border-color: rgba(52, 211, 153, 0.42);
+}
+
+html.dark .hrm-quick-icon,
+[data-theme="dark"] .hrm-quick-icon {
+  background: #0d1a10;
+  border-color: rgba(52, 211, 153, 0.25);
+  color: #34d399 !important;
+}
+
+html.dark .hrm-quick-icon svg,
+[data-theme="dark"] .hrm-quick-icon svg {
+  color: #34d399 !important;
+  stroke: #34d399 !important;
+}
+
+html.dark .hrm-section-badge,
+html.dark .hrm-quick-count,
+[data-theme="dark"] .hrm-section-badge,
+[data-theme="dark"] .hrm-quick-count {
+  background: rgba(16, 185, 129, 0.18);
+  color: #34d399;
+}
+
+html.dark .hrm-section-header,
+[data-theme="dark"] .hrm-section-header {
+  border-bottom-color: rgba(16, 185, 129, 0.16);
 }

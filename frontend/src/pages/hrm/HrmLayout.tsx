@@ -1,6 +1,7 @@
-import React from 'react';
+import React, { useRef, useState, useEffect, useCallback } from 'react';
 import { NavLink, useLocation } from 'react-router-dom';
 import { Navbar } from '../../components/common/Navbar';
+import { ChevronLeftIcon, ChevronRightIcon } from '../../components/common/Icons';
 
 export interface HrmNavTab {
   id: string;
@@ -62,6 +63,55 @@ export const HrmLayout: React.FC<HrmLayoutProps> = ({
   children,
 }) => {
   const location = useLocation();
+  const scrollRef = useRef<HTMLDivElement>(null);
+  const [canScrollLeft, setCanScrollLeft] = useState(false);
+  const [canScrollRight, setCanScrollRight] = useState(false);
+
+  const updateScrollButtons = useCallback(() => {
+    const el = scrollRef.current;
+    if (!el) return;
+    setCanScrollLeft(el.scrollLeft > 4);
+    setCanScrollRight(el.scrollLeft + el.clientWidth < el.scrollWidth - 4);
+  }, []);
+
+  useEffect(() => {
+    updateScrollButtons();
+    const el = scrollRef.current;
+    if (!el) return;
+
+    const handleResize = () => updateScrollButtons();
+    window.addEventListener('resize', handleResize);
+    el.addEventListener('scroll', updateScrollButtons, { passive: true });
+
+    // Scroll active tab into view cleanly
+    const activeEl = el.querySelector('.erp-nav-item.is-active') as HTMLElement | null;
+    if (activeEl) {
+      activeEl.scrollIntoView({ inline: 'nearest', block: 'nearest', behavior: 'smooth' });
+    }
+
+    return () => {
+      window.removeEventListener('resize', handleResize);
+      el.removeEventListener('scroll', updateScrollButtons);
+    };
+  }, [location.pathname, activeTab, updateScrollButtons]);
+
+  const handleScrollBy = (direction: 'left' | 'right') => {
+    const el = scrollRef.current;
+    if (!el) return;
+    el.scrollBy({
+      left: direction === 'left' ? -280 : 280,
+      behavior: 'smooth',
+    });
+  };
+
+  const handleWheelScroll = (e: React.WheelEvent<HTMLDivElement>) => {
+    const el = scrollRef.current;
+    if (!el) return;
+    if (Math.abs(e.deltaY) > Math.abs(e.deltaX) && el.scrollWidth > el.clientWidth) {
+      e.preventDefault();
+      el.scrollLeft += e.deltaY;
+    }
+  };
 
   return (
     <div className="app-layout erp-shell" id="hrm-suite-root">
@@ -69,32 +119,66 @@ export const HrmLayout: React.FC<HrmLayoutProps> = ({
 
       <main className="app-main-content lg-page ld-page erp-main-content">
         <div className="erp-container">
-          {/* Scrollable Sub-Navigation Tabs across all 26 HRM Modules */}
-          <div className="erp-nav-scroll-wrapper" role="navigation" aria-label="HRM Suite Navigation">
-            <div className="erp-nav-tabs">
-              {HRM_NAV_TABS.map((tab) => {
-                const isRootActive =
-                  tab.id === 'dashboard' &&
-                  (location.pathname === '/hrm' || location.pathname === '/hrm/dashboard');
-                const isCurrent =
-                  activeTab === tab.id ||
-                  location.pathname.startsWith(tab.path) ||
-                  isRootActive;
+          {/* Sub-Navigation Tabs across all 26 HRM Modules (Scrollbar Hidden) */}
+          <div className="hrm-nav-bar-shell" role="navigation" aria-label="HRM Suite Navigation">
+            {canScrollLeft && (
+              <>
+                <button
+                  type="button"
+                  className="hrm-nav-scroll-btn left"
+                  onClick={() => handleScrollBy('left')}
+                  aria-label="Scroll HRM tabs left"
+                >
+                  <ChevronLeftIcon size={15} />
+                </button>
+                <div className="hrm-nav-fade left" aria-hidden="true" />
+              </>
+            )}
 
-                return (
-                  <NavLink
-                    key={tab.id}
-                    to={tab.path}
-                    className={`erp-nav-item ${isCurrent ? 'is-active' : ''}`}
-                  >
-                    <span>{tab.label}</span>
-                    {tab.badge !== undefined && (
-                      <span className="erp-badge-pill">{tab.badge}</span>
-                    )}
-                  </NavLink>
-                );
-              })}
+            <div
+              ref={scrollRef}
+              className="erp-nav-scroll-wrapper"
+              onWheel={handleWheelScroll}
+            >
+              <div className="erp-nav-tabs">
+                {HRM_NAV_TABS.map((tab) => {
+                  const isRootActive =
+                    tab.id === 'dashboard' &&
+                    (location.pathname === '/hrm' || location.pathname === '/hrm/dashboard');
+                  const isCurrent =
+                    activeTab === tab.id ||
+                    location.pathname.startsWith(tab.path) ||
+                    isRootActive;
+
+                  return (
+                    <NavLink
+                      key={tab.id}
+                      to={tab.path}
+                      className={`erp-nav-item ${isCurrent ? 'is-active' : ''}`}
+                    >
+                      <span>{tab.label}</span>
+                      {tab.badge !== undefined && (
+                        <span className="erp-badge-pill">{tab.badge}</span>
+                      )}
+                    </NavLink>
+                  );
+                })}
+              </div>
             </div>
+
+            {canScrollRight && (
+              <>
+                <div className="hrm-nav-fade right" aria-hidden="true" />
+                <button
+                  type="button"
+                  className="hrm-nav-scroll-btn right"
+                  onClick={() => handleScrollBy('right')}
+                  aria-label="Scroll HRM tabs right"
+                >
+                  <ChevronRightIcon size={15} />
+                </button>
+              </>
+            )}
           </div>
 
           {/* Top Header & Context Actions */}
