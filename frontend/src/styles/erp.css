@@ -1454,3 +1454,393 @@ html.dark .hrm-section-header,
 [data-theme="dark"] .hrm-section-header {
   border-bottom-color: rgba(16, 185, 129, 0.16);
 }
+
+/* ==========================================================================
+   HRM DIRECTORY TOOLBAR & ORGANIZED DATA TABLE
+   ========================================================================== */
+
+.hrm-toolbar-card {
+  background: #ffffff;
+  border: 1px solid rgba(16, 185, 129, 0.18);
+  border-radius: 16px;
+  padding: 12px 16px;
+  box-shadow: 0 4px 16px -4px rgba(6, 46, 3, 0.05);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.hrm-search-field {
+  position: relative;
+  flex: 1;
+  min-width: 240px;
+  display: flex;
+  align-items: center;
+}
+
+.hrm-search-field-icon {
+  position: absolute;
+  left: 14px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: #64748b;
+  pointer-events: none;
+  z-index: 2;
+}
+
+.hrm-search-field-input {
+  width: 100% !important;
+  height: 40px !important;
+  padding: 0 38px 0 40px !important;
+  border-radius: 10px !important;
+  background: #f8fcfa !important;
+  border: 1px solid rgba(16, 185, 129, 0.25) !important;
+  color: #0f172a !important;
+  font-size: 13.5px !important;
+  font-weight: 500 !important;
+  outline: none !important;
+  box-sizing: border-box !important;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease !important;
+}
+
+.hrm-search-field-input:hover {
+  border-color: rgba(16, 185, 129, 0.45) !important;
+}
+
+.hrm-search-field-input:focus {
+  background: #ffffff !important;
+  border-color: #10b981 !important;
+  box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.16) !important;
+}
+
+.hrm-search-clear-btn {
+  position: absolute;
+  right: 10px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 22px;
+  height: 22px;
+  border-radius: 9999px;
+  border: none;
+  background: rgba(100, 116, 139, 0.12);
+  color: #475569;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  z-index: 2;
+}
+
+.hrm-search-clear-btn:hover {
+  background: rgba(16, 185, 129, 0.2);
+  color: #062e03;
+}
+
+.hrm-toolbar-controls {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-shrink: 0;
+}
+
+.hrm-filter-select {
+  height: 40px !important;
+  min-width: 152px !important;
+  padding: 0 36px 0 14px !important;
+  border-radius: 10px !important;
+  background-color: #f8fcfa !important;
+  border: 1px solid rgba(16, 185, 129, 0.25) !important;
+  color: #062e03 !important;
+  font-size: 13.5px !important;
+  font-weight: 600 !important;
+  cursor: pointer !important;
+}
+
+.hrm-count-pill {
+  display: inline-flex;
+  align-items: center;
+  height: 32px;
+  padding: 0 12px;
+  border-radius: 9999px;
+  background: rgba(16, 185, 129, 0.12);
+  color: #047857;
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.hrm-table-card {
+  background: #ffffff;
+  border: 1px solid rgba(16, 185, 129, 0.18);
+  border-radius: 16px;
+  box-shadow: 0 4px 16px -4px rgba(6, 46, 3, 0.06);
+  overflow: hidden;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.hrm-table-scroll {
+  width: 100%;
+  overflow-x: auto;
+  scrollbar-width: thin;
+}
+
+.hrm-data-table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+  font-size: 13.5px;
+}
+
+.hrm-data-table thead tr {
+  background: #f4faf6;
+  border-bottom: 1px solid rgba(16, 185, 129, 0.18);
+}
+
+.hrm-data-table th {
+  padding: 13px 16px;
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0.055em;
+  text-transform: uppercase;
+  color: #475569;
+  white-space: nowrap;
+}
+
+.hrm-data-table th.is-right,
+.hrm-data-table td.is-right {
+  text-align: right;
+}
+
+.hrm-data-table td {
+  padding: 14px 16px;
+  border-bottom: 1px solid #eef4f0;
+  color: #1e293b;
+  vertical-align: middle;
+}
+
+.hrm-data-table tbody tr {
+  transition: background-color 0.14s ease;
+}
+
+.hrm-data-table tbody tr:hover {
+  background: #f8fcfa;
+}
+
+.hrm-data-table tbody tr:last-child td {
+  border-bottom: none;
+}
+
+.hrm-table-empty {
+  padding: 36px 20px !important;
+  text-align: center !important;
+  color: #64748b !important;
+  font-weight: 500;
+}
+
+.hrm-id-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 9px;
+  border-radius: 7px;
+  background: #f0fdf4;
+  border: 1px solid rgba(16, 185, 129, 0.25);
+  color: #065f46;
+  font-family: var(--font-mono, monospace);
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.hrm-emp-cell {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 150px;
+}
+
+.hrm-emp-avatar {
+  width: 32px;
+  height: 32px;
+  min-width: 32px;
+  border-radius: 9999px;
+  background: linear-gradient(135deg, #d1fae5 0%, #a7f3d0 100%);
+  color: #065f46;
+  font-size: 11.5px;
+  font-weight: 800;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.hrm-emp-name {
+  font-weight: 700;
+  color: #062e03;
+  white-space: nowrap;
+}
+
+.hrm-contact-cell {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.hrm-contact-email {
+  color: #1e293b;
+  font-weight: 500;
+}
+
+.hrm-contact-phone {
+  font-size: 12px;
+  color: #64748b;
+  font-variant-numeric: tabular-nums;
+}
+
+.hrm-cell-text {
+  color: #334155;
+  font-weight: 500;
+}
+
+.hrm-cell-muted {
+  color: #94a3b8;
+}
+
+.hrm-salary-val {
+  font-weight: 700;
+  color: #062e03;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.hrm-status-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  border-radius: 9999px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.hrm-status-pill.is-active {
+  background: #dcfce7;
+  color: #166534;
+}
+
+.hrm-status-pill.is-leave {
+  background: #fef3c7;
+  color: #92400e;
+}
+
+.hrm-status-pill.is-terminated {
+  background: #fee2e2;
+  color: #991b1b;
+}
+
+.hrm-status-pill.is-inactive {
+  background: #f1f5f9;
+  color: #475569;
+}
+
+.hrm-actions-group {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+}
+
+.erp-btn-icon-edit:hover {
+  background: #ecfdf5 !important;
+  color: #059669 !important;
+  border-color: rgba(16, 185, 129, 0.45) !important;
+}
+
+html.dark .erp-btn-icon-edit:hover,
+[data-theme="dark"] .erp-btn-icon-edit:hover {
+  background: rgba(16, 185, 129, 0.2) !important;
+  color: #34d399 !important;
+  border-color: rgba(52, 211, 153, 0.45) !important;
+}
+
+/* Dark Mode for HRM Directory Toolbar & Table */
+html.dark .hrm-toolbar-card,
+html.dark .hrm-table-card,
+[data-theme="dark"] .hrm-toolbar-card,
+[data-theme="dark"] .hrm-table-card {
+  background: #0d1a10;
+  border-color: rgba(16, 185, 129, 0.24);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+}
+
+html.dark .hrm-search-field-input,
+html.dark .hrm-filter-select,
+[data-theme="dark"] .hrm-search-field-input,
+[data-theme="dark"] .hrm-filter-select {
+  background-color: #122217 !important;
+  border-color: rgba(52, 211, 153, 0.28) !important;
+  color: #f8fafc !important;
+}
+
+html.dark .hrm-search-field-input:focus,
+[data-theme="dark"] .hrm-search-field-input:focus {
+  background-color: #162b1d !important;
+  border-color: #34d399 !important;
+}
+
+html.dark .hrm-data-table thead tr,
+[data-theme="dark"] .hrm-data-table thead tr {
+  background: #122217;
+  border-bottom-color: rgba(16, 185, 129, 0.22);
+}
+
+html.dark .hrm-data-table th,
+[data-theme="dark"] .hrm-data-table th {
+  color: #94a3b8;
+}
+
+html.dark .hrm-data-table td,
+[data-theme="dark"] .hrm-data-table td {
+  border-bottom-color: rgba(16, 185, 129, 0.12);
+  color: #e2e8f0;
+}
+
+html.dark .hrm-data-table tbody tr:hover,
+[data-theme="dark"] .hrm-data-table tbody tr:hover {
+  background: rgba(16, 185, 129, 0.08);
+}
+
+html.dark .hrm-emp-name,
+html.dark .hrm-salary-val,
+[data-theme="dark"] .hrm-emp-name,
+[data-theme="dark"] .hrm-salary-val {
+  color: #f8fafc;
+}
+
+html.dark .hrm-contact-email,
+html.dark .hrm-cell-text,
+[data-theme="dark"] .hrm-contact-email,
+[data-theme="dark"] .hrm-cell-text {
+  color: #cbd5e1;
+}
+
+html.dark .hrm-id-badge,
+html.dark .hrm-count-pill,
+[data-theme="dark"] .hrm-id-badge,
+[data-theme="dark"] .hrm-count-pill {
+  background: rgba(16, 185, 129, 0.18);
+  border-color: rgba(52, 211, 153, 0.3);
+  color: #34d399;
+}
+
+html.dark .hrm-status-pill.is-active,
+[data-theme="dark"] .hrm-status-pill.is-active {
+  background: rgba(16, 185, 129, 0.2);
+  color: #34d399;
+}

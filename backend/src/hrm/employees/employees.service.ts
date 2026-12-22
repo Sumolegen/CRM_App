@@ -162,17 +162,81 @@ export class HrmEmployeesService {
     return item;
   }
 
+  private async resolveDepartmentId(departmentId?: string, departmentName?: string): Promise<string | null> {
+    if (departmentId) {
+      const existing = await this.prisma.hrmDepartment.findUnique({ where: { id: departmentId } });
+      if (existing) return existing.id;
+    }
+    const cleanName = String(departmentName || '').trim();
+    if (!cleanName) return null;
+
+    let dept = await this.prisma.hrmDepartment.findFirst({
+      where: {
+        OR: [
+          { name: { equals: cleanName, mode: 'insensitive' } },
+          { code: { equals: cleanName, mode: 'insensitive' } },
+        ],
+      },
+    });
+    if (!dept) {
+      dept = await this.prisma.hrmDepartment.create({
+        data: {
+          name: cleanName,
+          code: cleanName.replace(/[^a-zA-Z0-9]/g, '').substring(0, 6).toUpperCase() || 'DEPT',
+          status: 'ACTIVE',
+        },
+      });
+    }
+    return dept.id;
+  }
+
+  private async resolveDesignationId(
+    designationId?: string,
+    designationTitle?: string,
+    departmentId?: string | null,
+  ): Promise<string | null> {
+    if (designationId) {
+      const existing = await this.prisma.hrmDesignation.findUnique({ where: { id: designationId } });
+      if (existing) return existing.id;
+    }
+    const cleanTitle = String(designationTitle || '').trim();
+    if (!cleanTitle) return null;
+
+    let des = await this.prisma.hrmDesignation.findFirst({
+      where: {
+        OR: [
+          { title: { equals: cleanTitle, mode: 'insensitive' } },
+          { code: { equals: cleanTitle, mode: 'insensitive' } },
+        ],
+      },
+    });
+    if (!des) {
+      des = await this.prisma.hrmDesignation.create({
+        data: {
+          title: cleanTitle,
+          code: cleanTitle.replace(/[^a-zA-Z0-9]/g, '').substring(0, 6).toUpperCase() || 'ROLE',
+          departmentId: departmentId ?? null,
+          status: 'ACTIVE',
+        },
+      });
+    }
+    return des.id;
+  }
+
   async create(data: any) {
     const firstName = data.firstName || data.name?.split(' ')[0] || 'New';
     const lastName = data.lastName || data.name?.split(' ').slice(1).join(' ') || 'Employee';
     const email = data.email || `${firstName.toLowerCase()}.${Date.now()}@example.com`;
     const employeeNumber = data.employeeNumber || `EMP-${Math.floor(1000 + Math.random() * 9000)}`;
-    const phone = data.phone || null;
-    const salary = data.salary ? parseFloat(data.salary) : null;
+    const phone = data.phone ? String(data.phone).trim() : null;
+    const salary =
+      data.salary === '' || data.salary === null || data.salary === undefined
+        ? null
+        : parseFloat(data.salary);
     const status = data.status || 'ACTIVE';
     const joiningDate = data.joiningDate ? new Date(data.joiningDate) : new Date();
 
-    // Resolve Foreign Keys gracefully
+    // Resolve Foreign Keys gracefully (creating missing department/designation if needed)
     let departmentId: string | null = null;
     let designationId: string | null = null;
     let locationId: string | null = null;
@@ -180,28 +244,20 @@ export class HrmEmployeesService {
     let employmentTypeId: string | null = null;
 
     try {
-      if (data.departmentId) {
-        const d = await this.prisma.hrmDepartment.findUnique({ where: { id: data.departmentId } });
-        if (d) departmentId = d.id;
-      } else if (data.department) {
-        const d = await this.prisma.hrmDepartment.findFirst({
-          where: { OR: [{ name: data.department }, { code: data.department }] },
-        });
-        if (d) departmentId = d.id;
-      }
-    } catch {}
+      departmentId = await this.resolveDepartmentId(data.departmentId, data.department);
+    } catch (err) {
+      console.error('Failed to resolve department in create:', err);
+    }
 
     try {
-      if (data.designationId) {
-        const des = await this.prisma.hrmDesignation.findUnique({ where: { id: data.designationId } });
-        if (des) designationId = des.id;
-      } else if (data.designation) {
-        const des = await this.prisma.hrmDesignation.findFirst({
-          where: { OR: [{ title: data.designation }, { code: data.designation }] },
-        });
-        if (des) designationId = des.id;
-      }
-    } catch {}
+      designationId = await this.resolveDesignationId(
+        data.designationId,
+        data.designation,
+        departmentId,
+      );
+    } catch (err) {
+      console.error('Failed to resolve designation in create:', err);
+    }
 
     try {
       if (data.locationId) {
@@ -297,17 +353,37 @@ export class HrmEmployeesService {
 
   async update(id: string, data: any) {
     try {
+      const updateData: any = {};
+
+      if (data.firstName !== undefined) updateData.firstName = String(data.firstName).trim();
+      if (data.lastName !== undefined) updateData.lastName = String(data.lastName).trim();
+      if (data.email !== undefined) updateData.email = String(data.email).trim();
+      if (data.phone !== undefined) updateData.phone = data.phone ? String(data.phone).trim() : null;
+      if (data.status !== undefined && data.status !== '') updateData.status = String(data.status);
+      if (data.joiningDate) updateData.joiningDate = new Date(data.joiningDate);
+      if (data.salary !== undefined) {
+        const parsed = data.salary === '' || data.salary === null ? null : parseFloat(data.salary);
+        updateData.salary = parsed !== null && !Number.isNaN(parsed) ? parsed : null;
+      }
+
+      if (data.departmentId !== undefined || data.department !== undefined) {
+        updateData.departmentId = await this.resolveDepartmentId(
+          data.departmentId,
+          data.department,
+        );
+      }
+
+      if (data.designationId !== undefined || data.designation !== undefined) {
+        updateData.designationId = await this.resolveDesignationId(
+          data.designationId,
+          data.designation,
+          updateData.departmentId ?? null,
+        );
+      }
+
       const updated = await this.prisma.hrmEmployee.update({
         where: { id },
-        data: {
-          ...(data.firstName ? { firstName: data.firstName } : {}),
-          ...(data.lastName ? { lastName: data.lastName } : {}),
-          ...(data.email ? { email: data.email } : {}),
-          ...(data.phone !== undefined ? { phone: data.phone } : {}),
-          ...(data.salary !== undefined ? { salary: parseFloat(data.salary) } : {}),
-          ...(data.status ? { status: data.status } : {}),
-          ...(data.joiningDate ? { joiningDate: new Date(data.joiningDate) } : {}),
-        },
+        data: updateData,
         include: {
           department: true,
           designation: true,
@@ -321,6 +397,7 @@ export class HrmEmployeesService {
       if (idx !== -1) this.items[idx] = { ...this.items[idx], ...formatted };
       return formatted;
     } catch (err) {
+      console.error('Prisma update error in HrmEmployeesService:', err);
       const index = this.items.findIndex((i) => i.id === id);
       if (index === -1) throw new NotFoundException(`Employee with ID ${id} not found`);
       this.items[index] = { ...this.items[index], ...data, updatedAt: new Date().toISOString() };
