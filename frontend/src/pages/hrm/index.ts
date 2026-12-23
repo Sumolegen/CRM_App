@@ -2,6 +2,7 @@ export { HrmLayout } from './HrmLayout';
 export { HrmDashboardPage } from './dashboard';
 export { EmployeesPage } from './employees';
 export { DepartmentsPage } from './departments';
+export { BranchesPage } from './branches';
 export { DesignationsPage } from './designations';
 export { LocationsPage } from './locations';
 export { JobGradesPage } from './job-grades';

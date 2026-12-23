@@ -1,140 +1,109 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { Injectable, NotFoundException, BadRequestException } from '@nestjs/common';
 import { PrismaService } from '../../database/prisma.service';
+import { HrmAuditHelper } from '../common/hrm-audit.helper';
 
 @Injectable()
 export class HrmEmployeeCertificationsService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly auditHelper: HrmAuditHelper,
+  ) {}
 
-  private items: any[] = [
-    {
-      id: 'cert-01',
-      employeeId: 'emp-101',
-      certificationName: 'AWS Certified Solutions Architect – Professional',
-      issuingOrganization: 'Amazon Web Services',
-      issueDate: '2023-05-15',
-      expiryDate: '2026-05-15',
-      credentialId: 'AWS-PSA-991204',
-      status: 'VERIFIED',
-    },
-    {
-      id: 'cert-02',
-      employeeId: 'emp-103',
-      certificationName: 'SHRM Senior Certified Professional (SHRM-SCP)',
-      issuingOrganization: 'Society for Human Resource Management',
-      issueDate: '2022-08-10',
-      expiryDate: '2025-08-10',
-      credentialId: 'SHRM-SCP-40192',
-      status: 'VERIFIED',
-    },
-  ];
+  private async resolveEmployee(employeeId: string) {
+    if (!employeeId) throw new BadRequestException('employeeId is required');
+    const emp = await this.prisma.hrmEmployee.findFirst({
+      where: { isDeleted: false, OR: [{ id: employeeId }, { employeeNumber: employeeId }] },
+    });
+    if (!emp) throw new NotFoundException(`Employee ${employeeId} not found`);
+    return emp;
+  }
 
-  async findAll(query?: any) {
-    try {
-      const dbItems = await this.prisma.hrmEmployeeCertification.findMany({
-        where: query?.employeeId ? { employeeId: query.employeeId } : undefined,
-        orderBy: { createdAt: 'desc' },
-      });
-      if (dbItems && dbItems.length > 0) {
-        return { data: dbItems, meta: { total: dbItems.length } };
-      }
-    } catch (err) {}
+  private formatRecord(c: any) {
+    return {
+      ...c,
+      employeeName: c.employee ? `${c.employee.firstName} ${c.employee.lastName}`.trim() : null,
+      employeeNumber: c.employee?.employeeNumber || null,
+    };
+  }
 
-    let result = [...this.items];
-    if (query?.employeeId) {
-      result = result.filter((item) => item.employeeId === query.employeeId);
+  async findAll(query?: any, currentUser?: any) {
+    const where: any = { isDeleted: false };
+    if (query?.employeeId) where.employeeId = query.employeeId;
+    if (currentUser?.activeWorkspaceId) {
+      where.OR = [{ workspaceId: null }, { workspaceId: currentUser.activeWorkspaceId }];
+    }
+
+    const dbItems = await this.prisma.hrmEmployeeCertification.findMany({
+      where,
+      include: { employee: { select: { id: true, employeeNumber: true, firstName: true, lastName: true } } },
+      orderBy: { createdAt: 'desc' },
+    });
+
+    let result = dbItems.map((c) => this.formatRecord(c));
+    if (query?.search) {
+      const q = String(query.search).toLowerCase();
+      result = result.filter(
+        (item) =>
+          item.certificationName.toLowerCase().includes(q) ||
+          item.issuingOrganization.toLowerCase().includes(q) ||
+          (item.employeeName || '').toLowerCase().includes(q),
+      );
     }
     return { data: result, meta: { total: result.length } };
   }
 
   async findOne(id: string) {
-    try {
-      const item = await this.prisma.hrmEmployeeCertification.findUnique({ where: { id } });
-      if (item) return item;
-    } catch (err) {}
-
-    const item = this.items.find((i) => i.id === id);
+    const item = await this.prisma.hrmEmployeeCertification.findFirst({
+      where: { id, isDeleted: false },
+      include: { employee: { select: { id: true, employeeNumber: true, firstName: true, lastName: true } } },
+    });
     if (!item) throw new NotFoundException(`Certification with ID ${id} not found`);
-    return item;
+    return this.formatRecord(item);
   }
 
-  async create(data: any) {
-    const certificationName = data.certificationName || data.name || 'Certification';
-    const issuingOrganization = data.issuingOrganization || data.organization || 'Certifying Body';
-    const credentialId = data.credentialId || null;
-    const credentialUrl = data.credentialUrl || null;
-
-    try {
-      let employeeId = data.employeeId;
-      let emp: any = null;
-      if (employeeId) {
-        emp = await this.prisma.hrmEmployee.findFirst({
-          where: { OR: [{ id: employeeId }, { employeeNumber: employeeId }] },
-        });
-      }
-      if (!emp) {
-        emp = await this.prisma.hrmEmployee.findFirst();
-      }
-      if (emp) employeeId = emp.id;
-
-      const created = await this.prisma.hrmEmployeeCertification.create({
-        data: {
-          employeeId,
-          certificationName,
-          issuingOrganization,
-          credentialId,
-          credentialUrl,
-        },
-      });
-      this.items.unshift(created);
-      return created;
-    } catch (err) {
-      const newItem = {
-        id: data.id || `cert-${Date.now()}`,
-        certificationName,
-        issuingOrganization,
-        credentialId,
-        credentialUrl,
-        createdAt: new Date().toISOString(),
-        ...data,
-      };
-      this.items.unshift(newItem);
-      return newItem;
-    }
+  async create(data: any, user?: any) {
+    const emp = await this.resolveEmployee(data.employeeId);
+    const created = await this.prisma.hrmEmployeeCertification.create({
+      data: {
+        employeeId: emp.id,
+        certificationName: data.certificationName,
+        issuingOrganization: data.issuingOrganization,
+        issueDate: data.issueDate ? new Date(data.issueDate) : null,
+        expiryDate: data.expiryDate ? new Date(data.expiryDate) : null,
+        credentialId: data.credentialId || null,
+        credentialUrl: data.credentialUrl || null,
+        workspaceId: emp.workspaceId || user?.activeWorkspaceId || null,
+      },
+      include: { employee: { select: { id: true, employeeNumber: true, firstName: true, lastName: true } } },
+    });
+    await this.auditHelper.logAction({ entityType: 'HrmEmployeeCertification', entityId: created.id, action: 'CREATE', details: created, user });
+    return this.formatRecord(created);
   }
 
-  async update(id: string, data: any) {
-    try {
-      const updated = await this.prisma.hrmEmployeeCertification.update({
-        where: { id },
-        data: {
-          ...(data.certificationName ? { certificationName: data.certificationName } : {}),
-          ...(data.issuingOrganization ? { issuingOrganization: data.issuingOrganization } : {}),
-          ...(data.credentialId !== undefined ? { credentialId: data.credentialId } : {}),
-          ...(data.credentialUrl !== undefined ? { credentialUrl: data.credentialUrl } : {}),
-        },
-      });
-      const idx = this.items.findIndex((i) => i.id === id);
-      if (idx !== -1) this.items[idx] = { ...this.items[idx], ...updated };
-      return updated;
-    } catch (err) {
-      const index = this.items.findIndex((i) => i.id === id);
-      if (index === -1) throw new NotFoundException(`Certification with ID ${id} not found`);
-      this.items[index] = { ...this.items[index], ...data };
-      return this.items[index];
-    }
+  async update(id: string, data: any, user?: any) {
+    const existing = await this.prisma.hrmEmployeeCertification.findFirst({ where: { id, isDeleted: false } });
+    if (!existing) throw new NotFoundException(`Certification with ID ${id} not found`);
+    const updated = await this.prisma.hrmEmployeeCertification.update({
+      where: { id },
+      data: {
+        ...(data.certificationName ? { certificationName: data.certificationName } : {}),
+        ...(data.issuingOrganization ? { issuingOrganization: data.issuingOrganization } : {}),
+        ...(data.issueDate !== undefined ? { issueDate: data.issueDate ? new Date(data.issueDate) : null } : {}),
+        ...(data.expiryDate !== undefined ? { expiryDate: data.expiryDate ? new Date(data.expiryDate) : null } : {}),
+        ...(data.credentialId !== undefined ? { credentialId: data.credentialId } : {}),
+        ...(data.credentialUrl !== undefined ? { credentialUrl: data.credentialUrl } : {}),
+      },
+      include: { employee: { select: { id: true, employeeNumber: true, firstName: true, lastName: true } } },
+    });
+    await this.auditHelper.logAction({ entityType: 'HrmEmployeeCertification', entityId: id, action: 'UPDATE', details: { oldValues: existing, newValues: updated }, user });
+    return this.formatRecord(updated);
   }
 
-  async remove(id: string) {
-    try {
-      const deleted = await this.prisma.hrmEmployeeCertification.delete({ where: { id } });
-      const idx = this.items.findIndex((i) => i.id === id);
-      if (idx !== -1) this.items.splice(idx, 1);
-      return { message: 'Certification successfully deleted', item: deleted };
-    } catch (err) {
-      const index = this.items.findIndex((i) => i.id === id);
-      if (index === -1) throw new NotFoundException(`Certification with ID ${id} not found`);
-      const removed = this.items.splice(index, 1)[0];
-      return { message: 'Certification successfully deleted', item: removed };
-    }
+  async remove(id: string, user?: any) {
+    const existing = await this.prisma.hrmEmployeeCertification.findFirst({ where: { id, isDeleted: false } });
+    if (!existing) throw new NotFoundException(`Certification with ID ${id} not found`);
+    await this.prisma.hrmEmployeeCertification.update({ where: { id }, data: { isDeleted: true } });
+    await this.auditHelper.logAction({ entityType: 'HrmEmployeeCertification', entityId: id, action: 'SOFT_DELETE', details: existing, user });
+    return { message: 'Certification deleted', id };
   }
 }

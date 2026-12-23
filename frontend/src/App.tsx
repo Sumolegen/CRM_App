@@ -147,6 +147,7 @@ import {
   HrmDashboardPage,
   EmployeesPage,
   DepartmentsPage,
+  BranchesPage,
   DesignationsPage,
   LocationsPage,
   JobGradesPage,
@@ -473,6 +474,7 @@ export function App() {
         <Route path="/hrm/dashboard" element={<HrmDashboardPage />} />
         <Route path="/hrm/employees" element={<EmployeesPage />} />
         <Route path="/hrm/departments" element={<DepartmentsPage />} />
+        <Route path="/hrm/branches" element={<BranchesPage />} />
         <Route path="/hrm/designations" element={<DesignationsPage />} />
         <Route path="/hrm/locations" element={<LocationsPage />} />
         <Route path="/hrm/job-grades" element={<JobGradesPage />} />

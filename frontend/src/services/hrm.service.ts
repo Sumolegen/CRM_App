@@ -1,6 +1,10 @@
 import { api } from './api';
 import type {
+  HrmBranch,
+  HrmCostCenter,
+  HrmJobRole,
   HrmEmployee,
+  HrmEmployeeNominee,
   HrmDepartment,
   HrmDesignation,
   HrmLocation,
@@ -13,8 +17,16 @@ import type {
   HrmEmployeeDocument,
   HrmEmployeeHistoryItem,
   HrmAttendance,
+  HrmAttendanceRegularization,
+  HrmOvertimeRecord,
+  HrmLeaveType,
+  HrmLeaveBalance,
   HrmLeaveRequest,
+  HrmHoliday,
   HrmShift,
+  HrmSalaryComponent,
+  HrmSalaryStructure,
+  HrmEmployeeLoanAdvance,
   HrmPayrollRun,
   HrmPayslip,
   HrmJobPosting,
@@ -28,6 +40,16 @@ import type {
   HrmDashboardStats,
 } from '../types/hrm.types';
 
+const toQuery = (params?: Record<string, any>) => {
+  if (!params) return '';
+  const clean: Record<string, string> = {};
+  Object.entries(params).forEach(([k, v]) => {
+    if (v !== undefined && v !== null && v !== '') clean[k] = String(v);
+  });
+  const str = new URLSearchParams(clean).toString();
+  return str ? `?${str}` : '';
+};
+
 export const hrmService = {
   // 1. Dashboard
   async getDashboardStats(): Promise<HrmDashboardStats> {
@@ -37,270 +59,526 @@ export const hrmService = {
     return api.get<any>('/hrm/dashboard/overview');
   },
 
-  // 2. Employees
+  // 1b. Branches, Cost Centres & Job Roles
+  async getBranches(params?: any): Promise<{ data: HrmBranch[]; meta: { total: number } }> {
+    return api.get(`/hrm/branches${toQuery(params)}`);
+  },
+  async createBranch(data: Partial<HrmBranch>): Promise<HrmBranch> {
+    return api.post('/hrm/branches', data);
+  },
+  async updateBranch(id: string, data: Partial<HrmBranch>): Promise<HrmBranch> {
+    return api.patch(`/hrm/branches/${id}`, data);
+  },
+  async deleteBranch(id: string): Promise<{ message: string }> {
+    return api.delete(`/hrm/branches/${id}`);
+  },
+  async getCostCenters(): Promise<{ data: HrmCostCenter[]; meta: { total: number } }> {
+    return api.get('/hrm/branches/cost-centers');
+  },
+  async createCostCenter(data: Partial<HrmCostCenter>): Promise<HrmCostCenter> {
+    return api.post('/hrm/branches/cost-centers', data);
+  },
+  async deleteCostCenter(id: string): Promise<{ message: string }> {
+    return api.delete(`/hrm/branches/cost-centers/${id}`);
+  },
+  async getJobRoles(): Promise<{ data: HrmJobRole[]; meta: { total: number } }> {
+    return api.get('/hrm/branches/job-roles');
+  },
+  async createJobRole(data: Partial<HrmJobRole>): Promise<HrmJobRole> {
+    return api.post('/hrm/branches/job-roles', data);
+  },
+  async deleteJobRole(id: string): Promise<{ message: string }> {
+    return api.delete(`/hrm/branches/job-roles/${id}`);
+  },
+
+  // 2. Employees & Lifecycle & KYC
   async getEmployees(params?: any): Promise<{ data: HrmEmployee[]; meta: { total: number } }> {
-    const query = params ? `?${new URLSearchParams(params).toString()}` : '';
-    return api.get<{ data: HrmEmployee[]; meta: { total: number } }>(`/hrm/employees${query}`);
+    return api.get(`/hrm/employees${toQuery(params)}`);
   },
   async getEmployee(id: string): Promise<HrmEmployee> {
-    return api.get<HrmEmployee>(`/hrm/employees/${id}`);
+    return api.get(`/hrm/employees/${id}`);
+  },
+  async getUnmaskedStatutory(id: string): Promise<{
+    pan?: string | null;
+    aadhaar?: string | null;
+    bankAccountNumber?: string | null;
+    ifscCode?: string | null;
+    uanNumber?: string | null;
+    pfMemberId?: string | null;
+    esiIpNumber?: string | null;
+  }> {
+    return api.get(`/hrm/employees/${id}/statutory-unmasked`);
   },
   async createEmployee(data: Partial<HrmEmployee>): Promise<HrmEmployee> {
-    return api.post<HrmEmployee>('/hrm/employees', data);
+    return api.post('/hrm/employees', data);
   },
   async updateEmployee(id: string, data: Partial<HrmEmployee>): Promise<HrmEmployee> {
-    return api.patch<HrmEmployee>(`/hrm/employees/${id}`, data);
+    return api.patch(`/hrm/employees/${id}`, data);
   },
-  async deleteEmployee(id: string): Promise<{ success: boolean }> {
-    return api.delete<{ success: boolean }>(`/hrm/employees/${id}`);
+  async deleteEmployee(id: string): Promise<{ success?: boolean; message?: string }> {
+    return api.delete(`/hrm/employees/${id}`);
+  },
+  async confirmProbation(id: string, data: { confirmationDate?: string; remarks?: string }): Promise<HrmEmployee> {
+    return api.post(`/hrm/employees/${id}/confirm`, data);
+  },
+  async transferEmployee(
+    id: string,
+    data: {
+      branchId?: string;
+      departmentId?: string;
+      locationId?: string;
+      reportingManagerId?: string;
+      effectiveDate?: string;
+      reason?: string;
+    },
+  ): Promise<HrmEmployee> {
+    return api.post(`/hrm/employees/${id}/transfer`, data);
+  },
+  async promoteEmployee(
+    id: string,
+    data: {
+      designationId?: string;
+      jobGradeId?: string;
+      newSalary?: number;
+      effectiveDate?: string;
+      remarks?: string;
+    },
+  ): Promise<HrmEmployee> {
+    return api.post(`/hrm/employees/${id}/promote`, data);
+  },
+  async getNominees(employeeId: string): Promise<{ data: HrmEmployeeNominee[] }> {
+    return api.get(`/hrm/employees/${employeeId}/nominees`);
+  },
+  async addNominee(employeeId: string, data: Partial<HrmEmployeeNominee>): Promise<HrmEmployeeNominee> {
+    return api.post(`/hrm/employees/${employeeId}/nominees`, data);
+  },
+  async deleteNominee(employeeId: string, nomineeId: string): Promise<{ message: string }> {
+    return api.delete(`/hrm/employees/${employeeId}/nominees/${nomineeId}`);
   },
 
   // 3. Departments
   async getDepartments(params?: any): Promise<{ data: HrmDepartment[]; meta: { total: number } }> {
-    const query = params ? `?${new URLSearchParams(params).toString()}` : '';
-    return api.get<{ data: HrmDepartment[]; meta: { total: number } }>(`/hrm/departments${query}`);
+    return api.get(`/hrm/departments${toQuery(params)}`);
   },
   async createDepartment(data: Partial<HrmDepartment>): Promise<HrmDepartment> {
-    return api.post<HrmDepartment>('/hrm/departments', data);
+    return api.post('/hrm/departments', data);
   },
   async updateDepartment(id: string, data: Partial<HrmDepartment>): Promise<HrmDepartment> {
-    return api.patch<HrmDepartment>(`/hrm/departments/${id}`, data);
+    return api.patch(`/hrm/departments/${id}`, data);
   },
-  async deleteDepartment(id: string): Promise<{ success: boolean }> {
-    return api.delete<{ success: boolean }>(`/hrm/departments/${id}`);
+  async deleteDepartment(id: string): Promise<{ success?: boolean }> {
+    return api.delete(`/hrm/departments/${id}`);
   },
 
   // 4. Designations
   async getDesignations(params?: any): Promise<{ data: HrmDesignation[]; meta: { total: number } }> {
-    const query = params ? `?${new URLSearchParams(params).toString()}` : '';
-    return api.get<{ data: HrmDesignation[]; meta: { total: number } }>(`/hrm/designations${query}`);
+    return api.get(`/hrm/designations${toQuery(params)}`);
   },
   async createDesignation(data: Partial<HrmDesignation>): Promise<HrmDesignation> {
-    return api.post<HrmDesignation>('/hrm/designations', data);
+    return api.post('/hrm/designations', data);
   },
   async updateDesignation(id: string, data: Partial<HrmDesignation>): Promise<HrmDesignation> {
-    return api.patch<HrmDesignation>(`/hrm/designations/${id}`, data);
+    return api.patch(`/hrm/designations/${id}`, data);
   },
-  async deleteDesignation(id: string): Promise<{ success: boolean }> {
-    return api.delete<{ success: boolean }>(`/hrm/designations/${id}`);
+  async deleteDesignation(id: string): Promise<{ success?: boolean }> {
+    return api.delete(`/hrm/designations/${id}`);
   },
 
   // 5. Locations
-  async getLocations(): Promise<{ data: HrmLocation[]; meta: { total: number } }> {
-    return api.get<{ data: HrmLocation[]; meta: { total: number } }>('/hrm/locations');
+  async getLocations(params?: any): Promise<{ data: HrmLocation[]; meta: { total: number } }> {
+    return api.get(`/hrm/locations${toQuery(params)}`);
   },
   async createLocation(data: Partial<HrmLocation>): Promise<HrmLocation> {
-    return api.post<HrmLocation>('/hrm/locations', data);
+    return api.post('/hrm/locations', data);
+  },
+  async updateLocation(id: string, data: Partial<HrmLocation>): Promise<HrmLocation> {
+    return api.patch(`/hrm/locations/${id}`, data);
+  },
+  async deleteLocation(id: string): Promise<{ message?: string }> {
+    return api.delete(`/hrm/locations/${id}`);
   },
 
   // 6. Job Grades
   async getJobGrades(): Promise<{ data: HrmJobGrade[]; meta: { total: number } }> {
-    return api.get<{ data: HrmJobGrade[]; meta: { total: number } }>('/hrm/job-grades');
+    return api.get('/hrm/job-grades');
   },
   async createJobGrade(data: Partial<HrmJobGrade>): Promise<HrmJobGrade> {
-    return api.post<HrmJobGrade>('/hrm/job-grades', data);
+    return api.post('/hrm/job-grades', data);
+  },
+  async updateJobGrade(id: string, data: Partial<HrmJobGrade>): Promise<HrmJobGrade> {
+    return api.patch(`/hrm/job-grades/${id}`, data);
+  },
+  async deleteJobGrade(id: string): Promise<{ message?: string }> {
+    return api.delete(`/hrm/job-grades/${id}`);
   },
 
   // 7. Employment Types
   async getEmploymentTypes(): Promise<{ data: HrmEmploymentType[]; meta: { total: number } }> {
-    return api.get<{ data: HrmEmploymentType[]; meta: { total: number } }>('/hrm/employment-types');
+    return api.get('/hrm/employment-types');
   },
   async createEmploymentType(data: Partial<HrmEmploymentType>): Promise<HrmEmploymentType> {
-    return api.post<HrmEmploymentType>('/hrm/employment-types', data);
+    return api.post('/hrm/employment-types', data);
+  },
+  async updateEmploymentType(id: string, data: Partial<HrmEmploymentType>): Promise<HrmEmploymentType> {
+    return api.patch(`/hrm/employment-types/${id}`, data);
+  },
+  async deleteEmploymentType(id: string): Promise<{ message?: string }> {
+    return api.delete(`/hrm/employment-types/${id}`);
   },
 
-  // 8. Employee Documents
+  // 8. Employee Documents (with multipart upload, verification & binary download)
   async getDocuments(params?: any): Promise<{ data: HrmEmployeeDocument[]; meta: { total: number } }> {
-    const query = params ? `?${new URLSearchParams(params).toString()}` : '';
-    return api.get<{ data: HrmEmployeeDocument[]; meta: { total: number } }>(`/hrm/employee-documents${query}`);
+    return api.get(`/hrm/employee-documents${toQuery(params)}`);
   },
   async createDocument(data: Partial<HrmEmployeeDocument>): Promise<HrmEmployeeDocument> {
-    return api.post<HrmEmployeeDocument>('/hrm/employee-documents', data);
+    return api.post('/hrm/employee-documents', data);
+  },
+  async uploadDocument(formData: FormData): Promise<HrmEmployeeDocument> {
+    return api.upload('/hrm/employee-documents/upload', formData);
+  },
+  async verifyDocument(id: string, status: 'VERIFIED' | 'REJECTED', rejectionReason?: string): Promise<HrmEmployeeDocument> {
+    return api.patch(`/hrm/employee-documents/${id}/verify`, { status, rejectionReason });
+  },
+  async downloadDocument(id: string, filename?: string): Promise<void> {
+    return api.downloadFile(`/hrm/employee-documents/${id}/download`, filename || `document-${id}`);
+  },
+  async deleteDocument(id: string): Promise<{ message?: string }> {
+    return api.delete(`/hrm/employee-documents/${id}`);
   },
 
   // 9. Employee Education
   async getEducation(params?: any): Promise<{ data: HrmEmployeeEducation[]; meta: { total: number } }> {
-    const query = params ? `?${new URLSearchParams(params).toString()}` : '';
-    return api.get<{ data: HrmEmployeeEducation[]; meta: { total: number } }>(`/hrm/employee-education${query}`);
+    return api.get(`/hrm/employee-education${toQuery(params)}`);
   },
   async createEducation(data: Partial<HrmEmployeeEducation>): Promise<HrmEmployeeEducation> {
-    return api.post<HrmEmployeeEducation>('/hrm/employee-education', data);
+    return api.post('/hrm/employee-education', data);
+  },
+  async deleteEducation(id: string): Promise<{ message?: string }> {
+    return api.delete(`/hrm/employee-education/${id}`);
   },
 
   // 10. Employee Experience
   async getExperience(params?: any): Promise<{ data: HrmEmployeeExperience[]; meta: { total: number } }> {
-    const query = params ? `?${new URLSearchParams(params).toString()}` : '';
-    return api.get<{ data: HrmEmployeeExperience[]; meta: { total: number } }>(`/hrm/employee-experience${query}`);
+    return api.get(`/hrm/employee-experience${toQuery(params)}`);
   },
   async createExperience(data: Partial<HrmEmployeeExperience>): Promise<HrmEmployeeExperience> {
-    return api.post<HrmEmployeeExperience>('/hrm/employee-experience', data);
+    return api.post('/hrm/employee-experience', data);
+  },
+  async deleteExperience(id: string): Promise<{ message?: string }> {
+    return api.delete(`/hrm/employee-experience/${id}`);
   },
 
   // 11. Employee Skills
   async getSkills(params?: any): Promise<{ data: HrmEmployeeSkill[]; meta: { total: number } }> {
-    const query = params ? `?${new URLSearchParams(params).toString()}` : '';
-    return api.get<{ data: HrmEmployeeSkill[]; meta: { total: number } }>(`/hrm/employee-skills${query}`);
+    return api.get(`/hrm/employee-skills${toQuery(params)}`);
   },
   async createSkill(data: Partial<HrmEmployeeSkill>): Promise<HrmEmployeeSkill> {
-    return api.post<HrmEmployeeSkill>('/hrm/employee-skills', data);
+    return api.post('/hrm/employee-skills', data);
+  },
+  async deleteSkill(id: string): Promise<{ message?: string }> {
+    return api.delete(`/hrm/employee-skills/${id}`);
   },
 
   // 12. Employee Certifications
   async getCertifications(params?: any): Promise<{ data: HrmEmployeeCertification[]; meta: { total: number } }> {
-    const query = params ? `?${new URLSearchParams(params).toString()}` : '';
-    return api.get<{ data: HrmEmployeeCertification[]; meta: { total: number } }>(`/hrm/employee-certifications${query}`);
+    return api.get(`/hrm/employee-certifications${toQuery(params)}`);
   },
   async createCertification(data: Partial<HrmEmployeeCertification>): Promise<HrmEmployeeCertification> {
-    return api.post<HrmEmployeeCertification>('/hrm/employee-certifications', data);
+    return api.post('/hrm/employee-certifications', data);
+  },
+  async deleteCertification(id: string): Promise<{ message?: string }> {
+    return api.delete(`/hrm/employee-certifications/${id}`);
   },
 
   // 13. Employee History
   async getHistory(params?: any): Promise<{ data: HrmEmployeeHistoryItem[]; meta: { total: number } }> {
-    const query = params ? `?${new URLSearchParams(params).toString()}` : '';
-    return api.get<{ data: HrmEmployeeHistoryItem[]; meta: { total: number } }>(`/hrm/employee-history${query}`);
+    return api.get(`/hrm/employee-history${toQuery(params)}`);
+  },
+  async createHistoryEvent(data: Partial<HrmEmployeeHistoryItem>): Promise<HrmEmployeeHistoryItem> {
+    return api.post('/hrm/employee-history', data);
   },
 
-  // 14. Reporting
+  // 14. Reporting & Hierarchy
   async getReportingHierarchy(): Promise<any> {
-    return api.get<any>('/hrm/reporting/hierarchy');
+    return api.get('/hrm/reporting/org-chart');
+  },
+  async getEmployeeHierarchy(employeeId: string): Promise<any> {
+    return api.get(`/hrm/reporting/hierarchy/${employeeId}`);
   },
   async getDirectReports(employeeId: string): Promise<any> {
-    return api.get<any>(`/hrm/reporting/direct-reports/${employeeId}`);
+    return api.get(`/hrm/reporting/direct-reports/${employeeId}`);
+  },
+  async assignManager(employeeId: string, managerId?: string | null): Promise<any> {
+    return api.post('/hrm/reporting/assign-manager', { employeeId, managerId: managerId || null });
   },
 
-  // 15. Attendance
+  // 15. Attendance, Regularisation, Biometric & Overtime
   async getAttendance(params?: any): Promise<{ data: HrmAttendance[]; meta: { total: number } }> {
-    const query = params ? `?${new URLSearchParams(params).toString()}` : '';
-    return api.get<{ data: HrmAttendance[]; meta: { total: number } }>(`/hrm/attendance${query}`);
+    return api.get(`/hrm/attendance${toQuery(params)}`);
   },
-  async checkIn(data: { employeeId: string; method?: string }): Promise<HrmAttendance> {
-    return api.post<HrmAttendance>('/hrm/attendance/check-in', data);
+  async getAttendanceDailySummary(): Promise<any> {
+    return api.get('/hrm/attendance/summary/daily');
+  },
+  async getMonthlyAttendance(month: number, year: number): Promise<any> {
+    return api.get(`/hrm/attendance/monthly?month=${month}&year=${year}`);
+  },
+  async checkIn(data: { employeeId: string; method?: string; notes?: string }): Promise<HrmAttendance> {
+    return api.post('/hrm/attendance/check-in', data);
   },
   async checkOut(id: string): Promise<HrmAttendance> {
-    return api.post<HrmAttendance>(`/hrm/attendance/check-out/${id}`, {});
+    return api.post(`/hrm/attendance/${id}/check-out`, {});
+  },
+  async getRegularizations(params?: any): Promise<{ data: HrmAttendanceRegularization[]; meta: { total: number } }> {
+    return api.get(`/hrm/attendance/regularizations${toQuery(params)}`);
+  },
+  async submitRegularization(data: Partial<HrmAttendanceRegularization>): Promise<HrmAttendanceRegularization> {
+    return api.post('/hrm/attendance/regularizations', data);
+  },
+  async managerApproveRegularization(id: string): Promise<HrmAttendanceRegularization> {
+    return api.post(`/hrm/attendance/regularizations/${id}/manager-approve`, {});
+  },
+  async hrApproveRegularization(id: string): Promise<HrmAttendanceRegularization> {
+    return api.post(`/hrm/attendance/regularizations/${id}/hr-approve`, {});
+  },
+  async rejectRegularization(id: string, reason?: string): Promise<HrmAttendanceRegularization> {
+    return api.post(`/hrm/attendance/regularizations/${id}/reject`, { reason });
+  },
+  async biometricSync(
+    punches: Array<{ employeeNumber: string; punchTime: string; direction?: 'IN' | 'OUT'; biometricDeviceId?: string }>,
+  ): Promise<any> {
+    return api.post('/hrm/attendance/biometric-sync', { punches });
+  },
+  async getOvertime(params?: any): Promise<{ data: HrmOvertimeRecord[]; meta: { total: number } }> {
+    return api.get(`/hrm/overtime${toQuery(params)}`);
+  },
+  async createOvertime(data: Partial<HrmOvertimeRecord>): Promise<HrmOvertimeRecord> {
+    return api.post('/hrm/overtime', data);
+  },
+  async approveOvertime(id: string): Promise<HrmOvertimeRecord> {
+    return api.post(`/hrm/overtime/${id}/approve`, {});
+  },
+  async rejectOvertime(id: string, remarks?: string): Promise<HrmOvertimeRecord> {
+    return api.post(`/hrm/overtime/${id}/reject`, { remarks });
   },
 
-  // 16. Leave Management
+  // 16. Leave Types, Balances, Requests & Holidays
+  async getLeaveTypes(): Promise<{ data: HrmLeaveType[]; meta: { total: number } }> {
+    return api.get('/hrm/leave-management/types');
+  },
+  async createLeaveType(data: Partial<HrmLeaveType>): Promise<HrmLeaveType> {
+    return api.post('/hrm/leave-management/types', data);
+  },
+  async updateLeaveType(id: string, data: Partial<HrmLeaveType>): Promise<HrmLeaveType> {
+    return api.patch(`/hrm/leave-management/types/${id}`, data);
+  },
+  async getLeaveBalances(params?: any): Promise<{ data: HrmLeaveBalance[]; meta: { total: number; year: number } }> {
+    return api.get(`/hrm/leave-management/balances${toQuery(params)}`);
+  },
+  async allocateLeaveBalances(data: { year: number; employeeId?: string; leaveTypeId?: string }): Promise<any> {
+    return api.post('/hrm/leave-management/balances/allocate', data);
+  },
+  async runLeaveAccrual(data: { year: number; month?: number; employeeId?: string }): Promise<any> {
+    return api.post('/hrm/leave-management/balances/accrue', data);
+  },
+  async runLeaveCarryForward(data: { fromYear: number; toYear: number; employeeId?: string }): Promise<any> {
+    return api.post('/hrm/leave-management/balances/carry-forward', data);
+  },
+  async encashLeave(data: { employeeId: string; leaveTypeId: string; year: number; days: number }): Promise<any> {
+    return api.post('/hrm/leave-management/balances/encash', data);
+  },
   async getLeaveRequests(params?: any): Promise<{ data: HrmLeaveRequest[]; meta: { total: number } }> {
-    const query = params ? `?${new URLSearchParams(params).toString()}` : '';
-    return api.get<{ data: HrmLeaveRequest[]; meta: { total: number } }>(`/hrm/leave-management/requests${query}`);
+    return api.get(`/hrm/leave-management${toQuery(params)}`);
   },
   async submitLeaveRequest(data: Partial<HrmLeaveRequest>): Promise<HrmLeaveRequest> {
-    return api.post<HrmLeaveRequest>('/hrm/leave-management/requests', data);
+    return api.post('/hrm/leave-management', data);
   },
   async approveLeave(id: string): Promise<HrmLeaveRequest> {
-    return api.post<HrmLeaveRequest>(`/hrm/leave-management/requests/${id}/approve`, {});
+    return api.post(`/hrm/leave-management/${id}/approve`, {});
   },
   async rejectLeave(id: string, reason?: string): Promise<HrmLeaveRequest> {
-    return api.post<HrmLeaveRequest>(`/hrm/leave-management/requests/${id}/reject`, { reason });
+    return api.post(`/hrm/leave-management/${id}/reject`, { reason });
+  },
+  async cancelLeave(id: string): Promise<HrmLeaveRequest> {
+    return api.post(`/hrm/leave-management/${id}/cancel`, {});
+  },
+  async getHolidays(params?: any): Promise<{ data: HrmHoliday[]; meta: { total: number } }> {
+    return api.get(`/hrm/leave-management/holidays${toQuery(params)}`);
+  },
+  async createHoliday(data: Partial<HrmHoliday>): Promise<HrmHoliday> {
+    return api.post('/hrm/leave-management/holidays', data);
+  },
+  async seedIndianHolidays(data: { year: number; state?: string }): Promise<any> {
+    return api.post('/hrm/leave-management/holidays/seed', data);
+  },
+  async deleteHoliday(id: string): Promise<{ message: string }> {
+    return api.delete(`/hrm/leave-management/holidays/${id}`);
   },
 
   // 17. Shifts
   async getShifts(): Promise<{ data: HrmShift[]; meta: { total: number } }> {
-    return api.get<{ data: HrmShift[]; meta: { total: number } }>('/hrm/shifts');
+    return api.get('/hrm/shifts');
   },
   async createShift(data: Partial<HrmShift>): Promise<HrmShift> {
-    return api.post<HrmShift>('/hrm/shifts', data);
+    return api.post('/hrm/shifts', data);
+  },
+  async updateShift(id: string, data: Partial<HrmShift>): Promise<HrmShift> {
+    return api.patch(`/hrm/shifts/${id}`, data);
+  },
+  async deleteShift(id: string): Promise<{ message?: string }> {
+    return api.delete(`/hrm/shifts/${id}`);
+  },
+  async assignShift(data: { shiftId: string; employeeId: string; startDate: string; endDate?: string }): Promise<any> {
+    return api.post('/hrm/shifts/assign', data);
   },
 
-  // 18. Payroll
-  async getPayrollRuns(): Promise<{ data: HrmPayrollRun[]; meta: { total: number } }> {
-    return api.get<{ data: HrmPayrollRun[]; meta: { total: number } }>('/hrm/payroll/runs');
+  // 18. Payroll, Indian Salary Structures & Loans
+  async getSalaryComponents(): Promise<{ data: HrmSalaryComponent[]; meta: { total: number } }> {
+    return api.get('/hrm/payroll/components');
   },
-  async processPayrollRun(month: string): Promise<HrmPayrollRun> {
-    return api.post<HrmPayrollRun>('/hrm/payroll/runs/process', { month });
+  async createSalaryComponent(data: Partial<HrmSalaryComponent>): Promise<HrmSalaryComponent> {
+    return api.post('/hrm/payroll/components', data);
+  },
+  async getSalaryStructures(params?: any): Promise<{ data: HrmSalaryStructure[]; meta: { total: number } }> {
+    return api.get(`/hrm/payroll/structures${toQuery(params)}`);
+  },
+  async previewSalaryStructure(data: Record<string, any>): Promise<any> {
+    return api.post('/hrm/payroll/structures/preview', data);
+  },
+  async createSalaryStructure(data: Record<string, any>): Promise<HrmSalaryStructure> {
+    return api.post('/hrm/payroll/structures', data);
+  },
+  async getLoansAdvances(params?: any): Promise<{ data: HrmEmployeeLoanAdvance[]; meta: { total: number } }> {
+    return api.get(`/hrm/payroll/loans${toQuery(params)}`);
+  },
+  async createLoanAdvance(data: Record<string, any>): Promise<HrmEmployeeLoanAdvance> {
+    return api.post('/hrm/payroll/loans', data);
+  },
+  async cancelLoanAdvance(id: string): Promise<HrmEmployeeLoanAdvance> {
+    return api.post(`/hrm/payroll/loans/${id}/cancel`, {});
+  },
+  async getPayrollRuns(params?: any): Promise<{ data: HrmPayrollRun[]; meta: { total: number } }> {
+    return api.get(`/hrm/payroll/runs${toQuery(params)}`);
+  },
+  async getPayrollRunDetails(id: string): Promise<any> {
+    return api.get(`/hrm/payroll/runs/${id}`);
+  },
+  async getBankAdvice(runId: string): Promise<any> {
+    return api.get(`/hrm/payroll/runs/${runId}/bank-advice`);
+  },
+  async processPayrollRun(payload: string | { month: string; branchId?: string }): Promise<HrmPayrollRun> {
+    const body = typeof payload === 'string' ? { month: payload } : payload;
+    return api.post('/hrm/payroll/runs/process', body);
+  },
+  async submitPayrollRun(id: string, remarks?: string): Promise<HrmPayrollRun> {
+    return api.post(`/hrm/payroll/runs/${id}/submit`, { remarks });
+  },
+  async approvePayrollRun(id: string, remarks?: string): Promise<HrmPayrollRun> {
+    return api.post(`/hrm/payroll/runs/${id}/approve`, { remarks });
+  },
+  async lockPayrollRun(id: string): Promise<HrmPayrollRun> {
+    return api.post(`/hrm/payroll/runs/${id}/lock`, {});
+  },
+  async markPayrollPaid(id: string, paymentReference?: string): Promise<HrmPayrollRun> {
+    return api.post(`/hrm/payroll/runs/${id}/mark-paid`, { paymentReference });
   },
   async getPayslips(params?: any): Promise<{ data: HrmPayslip[]; meta: { total: number } }> {
-    const query = params ? `?${new URLSearchParams(params).toString()}` : '';
-    return api.get<{ data: HrmPayslip[]; meta: { total: number } }>(`/hrm/payroll/payslips${query}`);
+    return api.get(`/hrm/payroll/payslips${toQuery(params)}`);
+  },
+  async getPayslipDetails(id: string): Promise<HrmPayslip> {
+    return api.get(`/hrm/payroll/slips/${id}`);
   },
 
   // 19. Recruitment
   async getJobPostings(): Promise<{ data: HrmJobPosting[]; meta: { total: number } }> {
-    return api.get<{ data: HrmJobPosting[]; meta: { total: number } }>('/hrm/recruitment/jobs');
+    return api.get('/hrm/recruitment/jobs');
   },
   async createJobPosting(data: Partial<HrmJobPosting>): Promise<HrmJobPosting> {
-    return api.post<HrmJobPosting>('/hrm/recruitment/jobs', data);
+    return api.post('/hrm/recruitment/jobs', data);
   },
   async getCandidates(params?: any): Promise<{ data: HrmCandidate[]; meta: { total: number } }> {
-    const query = params ? `?${new URLSearchParams(params).toString()}` : '';
-    return api.get<{ data: HrmCandidate[]; meta: { total: number } }>(`/hrm/recruitment/candidates${query}`);
+    return api.get(`/hrm/recruitment/candidates${toQuery(params)}`);
   },
 
   // 20. Onboarding
   async getOnboardingTasks(params?: any): Promise<{ data: HrmOnboardingTask[]; meta: { total: number } }> {
-    const query = params ? `?${new URLSearchParams(params).toString()}` : '';
-    return api.get<{ data: HrmOnboardingTask[]; meta: { total: number } }>(`/hrm/onboarding/tasks${query}`);
+    return api.get(`/hrm/onboarding/tasks${toQuery(params)}`);
+  },
+  async getOnboardingProgress(employeeId: string): Promise<any> {
+    return api.get(`/hrm/onboarding/progress/${employeeId}`);
   },
   async createOnboardingTask(data: Partial<HrmOnboardingTask>): Promise<HrmOnboardingTask> {
-    return api.post<HrmOnboardingTask>('/hrm/onboarding/tasks', data);
+    return api.post('/hrm/onboarding/tasks', data);
+  },
+  async generateIndianOnboardingChecklist(employeeId: string): Promise<any> {
+    return api.post(`/hrm/onboarding/generate/${employeeId}`, {});
+  },
+  async updateOnboardingTaskStatus(id: string, status: 'PENDING' | 'COMPLETED'): Promise<HrmOnboardingTask> {
+    return api.patch(`/hrm/onboarding/tasks/${id}/status`, { status });
   },
   async completeOnboardingTask(id: string): Promise<HrmOnboardingTask> {
-    return api.post<HrmOnboardingTask>(`/hrm/onboarding/tasks/${id}/complete`, {});
+    return api.post(`/hrm/onboarding/tasks/${id}/complete`, {});
+  },
+  async deleteOnboardingTask(id: string): Promise<{ message: string }> {
+    return api.delete(`/hrm/onboarding/tasks/${id}`);
   },
 
   // 21. Performance
   async getPerformanceReviews(params?: any): Promise<{ data: HrmPerformanceReview[]; meta: { total: number } }> {
-    const query = params ? `?${new URLSearchParams(params).toString()}` : '';
-    return api.get<{ data: HrmPerformanceReview[]; meta: { total: number } }>(`/hrm/performance/reviews${query}`);
+    return api.get(`/hrm/performance/reviews${toQuery(params)}`);
   },
   async createPerformanceReview(data: Partial<HrmPerformanceReview>): Promise<HrmPerformanceReview> {
-    return api.post<HrmPerformanceReview>('/hrm/performance/reviews', data);
+    return api.post('/hrm/performance/reviews', data);
   },
 
   // 22. Expenses
   async getExpenses(params?: any): Promise<{ data: HrmExpense[]; meta: { total: number } }> {
-    const query = params ? `?${new URLSearchParams(params).toString()}` : '';
-    return api.get<{ data: HrmExpense[]; meta: { total: number } }>(`/hrm/expenses${query}`);
+    return api.get(`/hrm/expenses${toQuery(params)}`);
   },
   async createExpense(data: Partial<HrmExpense>): Promise<HrmExpense> {
-    return api.post<HrmExpense>('/hrm/expenses', data);
+    return api.post('/hrm/expenses', data);
   },
   async approveExpense(id: string): Promise<HrmExpense> {
-    return api.post<HrmExpense>(`/hrm/expenses/${id}/approve`, {});
+    return api.post(`/hrm/expenses/${id}/approve`, {});
   },
 
   // 23. Assets
   async getAssets(params?: any): Promise<{ data: HrmAsset[]; meta: { total: number } }> {
-    const query = params ? `?${new URLSearchParams(params).toString()}` : '';
-    return api.get<{ data: HrmAsset[]; meta: { total: number } }>(`/hrm/assets${query}`);
+    return api.get(`/hrm/assets${toQuery(params)}`);
   },
   async createAsset(data: Partial<HrmAsset>): Promise<HrmAsset> {
-    return api.post<HrmAsset>('/hrm/assets', data);
+    return api.post('/hrm/assets', data);
   },
   async assignAsset(id: string, data: { employeeId: string }): Promise<HrmAsset> {
-    return api.post<HrmAsset>(`/hrm/assets/${id}/assign`, data);
+    return api.post(`/hrm/assets/${id}/assign`, data);
   },
 
   // 24. Training
   async getTrainingPrograms(params?: any): Promise<{ data: HrmTrainingProgram[]; meta: { total: number } }> {
-    const query = params ? `?${new URLSearchParams(params).toString()}` : '';
-    return api.get<{ data: HrmTrainingProgram[]; meta: { total: number } }>(`/hrm/training/programs${query}`);
+    return api.get(`/hrm/training/programs${toQuery(params)}`);
   },
   async createTrainingProgram(data: Partial<HrmTrainingProgram>): Promise<HrmTrainingProgram> {
-    return api.post<HrmTrainingProgram>('/hrm/training/programs', data);
+    return api.post('/hrm/training/programs', data);
   },
 
   // 25. Helpdesk
   async getHelpdeskTickets(params?: any): Promise<{ data: HrmHelpdeskTicket[]; meta: { total: number } }> {
-    const query = params ? `?${new URLSearchParams(params).toString()}` : '';
-    return api.get<{ data: HrmHelpdeskTicket[]; meta: { total: number } }>(`/hrm/helpdesk/tickets${query}`);
+    return api.get(`/hrm/helpdesk/tickets${toQuery(params)}`);
   },
   async createHelpdeskTicket(data: Partial<HrmHelpdeskTicket>): Promise<HrmHelpdeskTicket> {
-    return api.post<HrmHelpdeskTicket>('/hrm/helpdesk/tickets', data);
+    return api.post('/hrm/helpdesk/tickets', data);
   },
   async resolveHelpdeskTicket(id: string): Promise<HrmHelpdeskTicket> {
-    return api.post<HrmHelpdeskTicket>(`/hrm/helpdesk/tickets/${id}/resolve`, {});
+    return api.post(`/hrm/helpdesk/tickets/${id}/resolve`, {});
   },
 
   // 26. Reports
   async getHeadcountReport(): Promise<any> {
-    return api.get<any>('/hrm/reports/headcount');
+    return api.get('/hrm/reports/headcount');
   },
   async getAttendanceReport(): Promise<any> {
-    return api.get<any>('/hrm/reports/attendance-summary');
+    return api.get('/hrm/reports/attendance-summary');
   },
   async getPayrollReport(): Promise<any> {
-    return api.get<any>('/hrm/reports/payroll-summary');
+    return api.get('/hrm/reports/payroll-summary');
   },
 };

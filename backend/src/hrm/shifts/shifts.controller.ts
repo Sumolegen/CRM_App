@@ -1,23 +1,27 @@
-import { Controller, Get, Post, Body, Param, UseGuards } from '@nestjs/common';
-import { ApiTags, ApiOperation, ApiResponse, ApiBearerAuth, ApiParam, ApiBody } from '@nestjs/swagger';
+import { Controller, Get, Post, Delete, Body, Param, UseGuards } from '@nestjs/common';
+import { ApiTags, ApiOperation, ApiBearerAuth, ApiParam } from '@nestjs/swagger';
 import { HrmShiftsService } from './shifts.service';
 import { JwtAuthGuard } from '../../platform/auth/guards/jwt-auth.guard';
 import { RolesGuard } from '../../common/guards/roles.guard';
+import { CurrentUser } from '../../common/decorators/current-user.decorator';
+import { HrmPermissions, HrmPermissionsGuard } from '../common/hrm-permissions.guard';
 
 @ApiTags('HRM - Shifts & Rosters')
 @ApiBearerAuth('JWT-auth')
-@UseGuards(JwtAuthGuard, RolesGuard)
+@UseGuards(JwtAuthGuard, RolesGuard, HrmPermissionsGuard)
 @Controller('hrm/shifts')
 export class HrmShiftsController {
   constructor(private readonly service: HrmShiftsService) {}
 
   @Get()
+  @HrmPermissions('hrm.attendance:read')
   @ApiOperation({ summary: 'List all work shift configurations' })
-  async findAll() {
-    return this.service.findAll();
+  async findAll(@CurrentUser() user: any) {
+    return this.service.findAll(user);
   }
 
   @Get(':id')
+  @HrmPermissions('hrm.attendance:read')
   @ApiOperation({ summary: 'Get shift details' })
   @ApiParam({ name: 'id', description: 'Shift ID' })
   async findOne(@Param('id') id: string) {
@@ -25,15 +29,23 @@ export class HrmShiftsController {
   }
 
   @Post()
-  @ApiOperation({ summary: 'Create new shift timing' })
-  @ApiBody({ schema: { type: 'object', properties: { name: { type: 'string', example: 'Weekend Support Shift' }, startTime: { type: 'string', example: '10:00' }, endTime: { type: 'string', example: '19:00' }, breakMinutes: { type: 'number', example: 60 } } } })
-  async create(@Body() body: any) {
-    return this.service.create(body);
+  @HrmPermissions('hrm.attendance:manage')
+  @ApiOperation({ summary: 'Create new shift timing and weekly-off configuration' })
+  async create(@Body() body: any, @CurrentUser() user: any) {
+    return this.service.create(body, user);
   }
 
   @Post('assign')
-  @ApiOperation({ summary: 'Assign staff members to shift roster' })
-  async assign(@Body() body: any) {
+  @HrmPermissions('hrm.attendance:manage')
+  @ApiOperation({ summary: 'Assign employees to shift roster' })
+  async assign(@Body() body: { shiftId: string; employeeIds: string[]; startDate?: string; endDate?: string }) {
     return this.service.assign(body);
+  }
+
+  @Delete(':id')
+  @HrmPermissions('hrm.attendance:manage')
+  @ApiOperation({ summary: 'Archive shift' })
+  async remove(@Param('id') id: string) {
+    return this.service.remove(id);
   }
 }

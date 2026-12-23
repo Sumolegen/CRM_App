@@ -1,149 +1,129 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { Injectable, NotFoundException, BadRequestException } from '@nestjs/common';
 import { PrismaService } from '../../database/prisma.service';
+import { HrmAuditHelper } from '../common/hrm-audit.helper';
 
 @Injectable()
 export class HrmEmployeeEducationService {
-  constructor(private readonly prisma: PrismaService) { }
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly auditHelper: HrmAuditHelper,
+  ) {}
 
-  private items: any[] = [
-    {
-      id: 'edu-01',
-      employeeId: 'emp-101',
-      degree: 'B.S. in Computer Science',
-      institution: 'University of Texas at Austin',
-      institutionName: 'University of Texas at Austin',
-      fieldOfStudy: 'Computer Systems Architecture',
-      startYear: 2015,
-      endYear: 2019,
-      grade: '3.9 GPA',
-    },
-    {
-      id: 'edu-02',
-      employeeId: 'emp-102',
-      degree: 'B.A. in Business Administration & Marketing',
-      institution: 'London School of Economics',
-      institutionName: 'London School of Economics',
-      fieldOfStudy: 'International Business',
-      startYear: 2016,
-      endYear: 2020,
-      grade: 'First Class Honours',
-    },
-  ];
+  private async resolveEmployee(employeeId: string) {
+    if (!employeeId) throw new BadRequestException('employeeId is required');
+    const emp = await this.prisma.hrmEmployee.findFirst({
+      where: { isDeleted: false, OR: [{ id: employeeId }, { employeeNumber: employeeId }] },
+    });
+    if (!emp) throw new NotFoundException(`Employee ${employeeId} not found`);
+    return emp;
+  }
 
-  async findAll(query?: any) {
-    try {
-      const dbItems = await this.prisma.hrmEmployeeEducation.findMany({
-        where: query?.employeeId ? { employeeId: query.employeeId } : undefined,
-        orderBy: { createdAt: 'desc' },
-      });
-      if (dbItems && dbItems.length > 0) {
-        const result = dbItems.map((e) => ({
-          ...e,
-          institution: e.institutionName,
-        }));
-        return { data: result, meta: { total: result.length } };
-      }
-    } catch (err) { }
+  private formatRecord(e: any) {
+    return {
+      ...e,
+      institution: e.institutionName,
+      graduationYear: e.endDate ? new Date(e.endDate).getFullYear() : null,
+      employeeName: e.employee ? `${e.employee.firstName} ${e.employee.lastName}`.trim() : null,
+      employeeNumber: e.employee?.employeeNumber || null,
+    };
+  }
 
-    let result = [...this.items];
-    if (query?.employeeId) {
-      result = result.filter((item) => item.employeeId === query.employeeId);
+  async findAll(query?: any, currentUser?: any) {
+    const where: any = { isDeleted: false };
+    if (query?.employeeId) where.employeeId = query.employeeId;
+    if (currentUser?.activeWorkspaceId) {
+      where.OR = [{ workspaceId: null }, { workspaceId: currentUser.activeWorkspaceId }];
+    }
+
+    const dbItems = await this.prisma.hrmEmployeeEducation.findMany({
+      where,
+      include: { employee: { select: { id: true, employeeNumber: true, firstName: true, lastName: true } } },
+      orderBy: { createdAt: 'desc' },
+    });
+
+    let result = dbItems.map((e) => this.formatRecord(e));
+    if (query?.search) {
+      const q = String(query.search).toLowerCase();
+      result = result.filter(
+        (item) =>
+          item.institutionName.toLowerCase().includes(q) ||
+          item.degree.toLowerCase().includes(q) ||
+          (item.fieldOfStudy || '').toLowerCase().includes(q) ||
+          (item.employeeName || '').toLowerCase().includes(q),
+      );
     }
     return { data: result, meta: { total: result.length } };
   }
 
   async findOne(id: string) {
-    try {
-      const item = await this.prisma.hrmEmployeeEducation.findUnique({ where: { id } });
-      if (item) return { ...item, institution: item.institutionName };
-    } catch (err) { }
-
-    const item = this.items.find((i) => i.id === id);
+    const item = await this.prisma.hrmEmployeeEducation.findFirst({
+      where: { id, isDeleted: false },
+      include: { employee: { select: { id: true, employeeNumber: true, firstName: true, lastName: true } } },
+    });
     if (!item) throw new NotFoundException(`Education record with ID ${id} not found`);
-    return item;
+    return this.formatRecord(item);
   }
 
-  async create(data: any) {
-    const institutionName = data.institutionName || data.institution || 'University';
-    const degree = data.degree || 'Degree';
-    const fieldOfStudy = data.fieldOfStudy || null;
-    const grade = data.grade || null;
+  async create(data: any, user?: any) {
+    const emp = await this.resolveEmployee(data.employeeId);
+    const endDate = data.endDate
+      ? new Date(data.endDate)
+      : data.graduationYear
+        ? new Date(`${data.graduationYear}-06-01`)
+        : null;
 
-    try {
-      let employeeId = data.employeeId;
-      let emp: any = null;
-      if (employeeId) {
-        emp = await this.prisma.hrmEmployee.findFirst({
-          where: { OR: [{ id: employeeId }, { employeeNumber: employeeId }] },
-        });
-      }
-      if (!emp) {
-        emp = await this.prisma.hrmEmployee.findFirst();
-      }
-      if (emp) employeeId = emp.id;
-
-      const created = await this.prisma.hrmEmployeeEducation.create({
-        data: {
-          employeeId,
-          institutionName,
-          degree,
-          fieldOfStudy,
-          grade,
-        },
-      });
-      const formatted = { ...created, institution: created.institutionName };
-      this.items.unshift(formatted);
-      return formatted;
-    } catch (err) {
-      const newItem = {
-        id: data.id || `edu-${Date.now()}`,
-        institutionName,
-        institution: institutionName,
-        degree,
-        fieldOfStudy,
-        grade,
-        createdAt: new Date().toISOString(),
-        ...data,
-      };
-      this.items.unshift(newItem);
-      return newItem;
-    }
+    const created = await this.prisma.hrmEmployeeEducation.create({
+      data: {
+        employeeId: emp.id,
+        institutionName: data.institutionName || data.institution,
+        degree: data.degree,
+        fieldOfStudy: data.fieldOfStudy || null,
+        startDate: data.startDate ? new Date(data.startDate) : null,
+        endDate,
+        grade: data.grade || null,
+        workspaceId: emp.workspaceId || user?.activeWorkspaceId || null,
+      },
+      include: { employee: { select: { id: true, employeeNumber: true, firstName: true, lastName: true } } },
+    });
+    await this.auditHelper.logAction({ entityType: 'HrmEmployeeEducation', entityId: created.id, action: 'CREATE', details: created, user });
+    return this.formatRecord(created);
   }
 
-  async update(id: string, data: any) {
-    try {
-      const updated = await this.prisma.hrmEmployeeEducation.update({
-        where: { id },
-        data: {
-          ...(data.institution || data.institutionName ? { institutionName: data.institution || data.institutionName } : {}),
-          ...(data.degree ? { degree: data.degree } : {}),
-          ...(data.fieldOfStudy !== undefined ? { fieldOfStudy: data.fieldOfStudy } : {}),
-          ...(data.grade !== undefined ? { grade: data.grade } : {}),
-        },
-      });
-      const formatted = { ...updated, institution: updated.institutionName };
-      const idx = this.items.findIndex((i) => i.id === id);
-      if (idx !== -1) this.items[idx] = { ...this.items[idx], ...formatted };
-      return formatted;
-    } catch (err) {
-      const index = this.items.findIndex((i) => i.id === id);
-      if (index === -1) throw new NotFoundException(`Education with ID ${id} not found`);
-      this.items[index] = { ...this.items[index], ...data };
-      return this.items[index];
-    }
+  async update(id: string, data: any, user?: any) {
+    const existing = await this.prisma.hrmEmployeeEducation.findFirst({ where: { id, isDeleted: false } });
+    if (!existing) throw new NotFoundException(`Education record with ID ${id} not found`);
+    const endDate =
+      data.endDate !== undefined
+        ? data.endDate
+          ? new Date(data.endDate)
+          : null
+        : data.graduationYear
+          ? new Date(`${data.graduationYear}-06-01`)
+          : undefined;
+
+    const updated = await this.prisma.hrmEmployeeEducation.update({
+      where: { id },
+      data: {
+        ...(data.institutionName || data.institution
+          ? { institutionName: data.institutionName || data.institution }
+          : {}),
+        ...(data.degree ? { degree: data.degree } : {}),
+        ...(data.fieldOfStudy !== undefined ? { fieldOfStudy: data.fieldOfStudy } : {}),
+        ...(data.startDate !== undefined ? { startDate: data.startDate ? new Date(data.startDate) : null } : {}),
+        ...(endDate !== undefined ? { endDate } : {}),
+        ...(data.grade !== undefined ? { grade: data.grade } : {}),
+      },
+      include: { employee: { select: { id: true, employeeNumber: true, firstName: true, lastName: true } } },
+    });
+    await this.auditHelper.logAction({ entityType: 'HrmEmployeeEducation', entityId: id, action: 'UPDATE', details: { oldValues: existing, newValues: updated }, user });
+    return this.formatRecord(updated);
   }
 
-  async remove(id: string) {
-    try {
-      const deleted = await this.prisma.hrmEmployeeEducation.delete({ where: { id } });
-      const idx = this.items.findIndex((i) => i.id === id);
-      if (idx !== -1) this.items.splice(idx, 1);
-      return { message: 'Education record successfully deleted', item: deleted };
-    } catch (err) {
-      const index = this.items.findIndex((i) => i.id === id);
-      if (index === -1) throw new NotFoundException(`Education with ID ${id} not found`);
-      const removed = this.items.splice(index, 1)[0];
-      return { message: 'Education record successfully deleted', item: removed };
-    }
+  async remove(id: string, user?: any) {
+    const existing = await this.prisma.hrmEmployeeEducation.findFirst({ where: { id, isDeleted: false } });
+    if (!existing) throw new NotFoundException(`Education record with ID ${id} not found`);
+    await this.prisma.hrmEmployeeEducation.update({ where: { id }, data: { isDeleted: true } });
+    await this.auditHelper.logAction({ entityType: 'HrmEmployeeEducation', entityId: id, action: 'SOFT_DELETE', details: existing, user });
+    return { message: 'Education record deleted', id };
   }
 }

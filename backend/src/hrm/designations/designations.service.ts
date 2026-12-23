@@ -1,227 +1,136 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { Injectable, NotFoundException, BadRequestException } from '@nestjs/common';
 import { PrismaService } from '../../database/prisma.service';
+import { HrmAuditHelper } from '../common/hrm-audit.helper';
 
 @Injectable()
 export class HrmDesignationsService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly auditHelper: HrmAuditHelper,
+  ) {}
 
-  private items: any[] = [
-    {
-      id: 'des-01',
-      code: 'SE-L1',
-      title: 'Junior Software Engineer',
-      department: 'Engineering',
-      rank: 1,
-      status: 'ACTIVE',
-    },
-    {
-      id: 'des-02',
-      code: 'SE-L3',
-      title: 'Senior Software Engineer',
-      department: 'Engineering',
-      rank: 3,
-      status: 'ACTIVE',
-    },
-    {
-      id: 'des-03',
-      code: 'SE-L5',
-      title: 'Staff Software Engineer',
-      department: 'Engineering',
-      rank: 5,
-      status: 'ACTIVE',
-    },
-    {
-      id: 'des-04',
-      code: 'AE-L2',
-      title: 'Account Executive',
-      department: 'Sales',
-      rank: 2,
-      status: 'ACTIVE',
-    },
-    {
-      id: 'des-05',
-      code: 'HRL-L4',
-      title: 'HR People Lead',
-      department: 'Human Resources',
-      rank: 4,
-      status: 'ACTIVE',
-    },
-  ];
-
-  async findAll(query?: any) {
-    try {
-      const dbItems = await this.prisma.hrmDesignation.findMany({
-        include: { department: true },
-        orderBy: { createdAt: 'desc' },
-      });
-
-      if (dbItems && dbItems.length > 0) {
-        let result = dbItems.map((d) => ({
-          ...d,
-          department: d.department?.name || null,
-        }));
-
-        if (query?.search) {
-          const q = String(query.search).toLowerCase();
-          result = result.filter(
-            (item) =>
-              item.title?.toLowerCase().includes(q) ||
-              item.code?.toLowerCase().includes(q) ||
-              item.department?.toLowerCase().includes(q),
-          );
-        }
-        if (query?.status) {
-          result = result.filter((item) => item.status === query.status);
-        }
-        return {
-          data: result,
-          meta: { total: result.length },
-        };
-      }
-    } catch (err) {
-      // Fall through to memory
+  async findAll(query?: any, currentUser?: any) {
+    const where: any = { isDeleted: false };
+    if (query?.status) where.status = query.status;
+    if (currentUser?.activeWorkspaceId) {
+      where.OR = [{ workspaceId: null }, { workspaceId: currentUser.activeWorkspaceId }];
     }
 
-    let result = [...this.items];
+    const dbItems = await this.prisma.hrmDesignation.findMany({
+      where,
+      include: { department: true, jobRole: true, _count: { select: { employees: true } } },
+      orderBy: [{ rank: 'asc' }, { createdAt: 'desc' }],
+    });
+
+    let result = dbItems.map((d) => ({
+      ...d,
+      department: d.department?.name || null,
+      jobRoleTitle: d.jobRole?.title || null,
+      employeeCount: d._count?.employees ?? 0,
+    }));
+
     if (query?.search) {
       const q = String(query.search).toLowerCase();
-      result = result.filter((item) =>
-        Object.values(item).some(
-          (val) => typeof val === 'string' && val.toLowerCase().includes(q),
-        ),
+      result = result.filter(
+        (item) =>
+          item.title?.toLowerCase().includes(q) ||
+          item.code?.toLowerCase().includes(q) ||
+          item.department?.toLowerCase().includes(q),
       );
     }
-    if (query?.status) {
-      result = result.filter((item) => item.status === query.status);
-    }
-    return {
-      data: result,
-      meta: { total: result.length },
-    };
+
+    return { data: result, meta: { total: result.length } };
   }
 
   async findOne(id: string) {
-    try {
-      const item = await this.prisma.hrmDesignation.findFirst({
-        where: { OR: [{ id }, { code: id }] },
-        include: { department: true },
-      });
-      if (item) {
-        return {
-          ...item,
-          department: item.department?.name || null,
-        };
-      }
-    } catch (err) {
-      // Fall through to memory
-    }
-
-    const item = this.items.find((i) => i.id === id || i.code === id);
-    if (!item) {
-      throw new NotFoundException(`Designation with ID ${id} not found`);
-    }
-    return item;
+    const item = await this.prisma.hrmDesignation.findFirst({
+      where: { OR: [{ id }, { code: id }], isDeleted: false },
+      include: { department: true, jobRole: true },
+    });
+    if (!item) throw new NotFoundException(`Designation with ID ${id} not found`);
+    return { ...item, department: item.department?.name || null };
   }
 
-  async create(data: any) {
-    const title = data.title || data.name || 'New Designation';
-    const code = data.code || title.substring(0, 4).toUpperCase();
-    const description = data.description || null;
-    const jobGrade = data.jobGrade || null;
-    const status = data.status || 'ACTIVE';
+  async create(data: any, user?: any) {
+    const title = String(data.title || data.name || '').trim();
+    if (!title) throw new BadRequestException('Designation title is required');
+    const code = (data.code || title.replace(/[^a-zA-Z0-9]/g, '').slice(0, 6)).toUpperCase();
 
-    // Resolve departmentId if provided
-    let departmentId: string | null = null;
-    if (data.departmentId) {
-      try {
-        const d = await this.prisma.hrmDepartment.findUnique({ where: { id: data.departmentId } });
-        if (d) departmentId = d.id;
-      } catch {}
-    } else if (data.department) {
-      try {
-        const d = await this.prisma.hrmDepartment.findFirst({
-          where: { OR: [{ name: data.department }, { code: data.department }] },
-        });
-        if (d) departmentId = d.id;
-      } catch {}
+    let departmentId: string | null = data.departmentId || null;
+    if (!departmentId && data.department) {
+      const d = await this.prisma.hrmDepartment.findFirst({
+        where: { OR: [{ name: { equals: data.department, mode: 'insensitive' } }, { code: { equals: data.department, mode: 'insensitive' } }], isDeleted: false },
+      });
+      if (d) departmentId = d.id;
     }
 
-    try {
-      const created = await this.prisma.hrmDesignation.create({
-        data: {
-          ...(data.id ? { id: String(data.id) } : {}),
-          title,
-          code,
-          departmentId,
-          jobGrade,
-          description,
-          status,
-        },
-        include: { department: true },
-      });
-      const formatted = { ...created, department: created.department?.name || null };
-      this.items.unshift(formatted);
-      return formatted;
-    } catch (err) {
-      const newItem = {
-        id: data.id || `des-${Date.now()}`,
+    const created = await this.prisma.hrmDesignation.create({
+      data: {
         title,
         code,
-        department: data.department || null,
-        status,
-        createdAt: new Date().toISOString(),
-        updatedAt: new Date().toISOString(),
-        ...data,
-      };
-      this.items.unshift(newItem);
-      return newItem;
-    }
+        departmentId,
+        jobRoleId: data.jobRoleId || null,
+        jobGrade: data.jobGrade || null,
+        rank: data.rank ? Number(data.rank) : 1,
+        description: data.description || null,
+        status: data.status || 'ACTIVE',
+        workspaceId: user?.activeWorkspaceId ?? null,
+      },
+      include: { department: true },
+    });
+
+    await this.auditHelper.logAction({
+      action: 'CREATE',
+      entityType: 'HRM_DESIGNATION',
+      entityId: created.id,
+      entityName: created.title,
+      user,
+    });
+
+    return { ...created, department: created.department?.name || null };
   }
 
-  async update(id: string, data: any) {
-    try {
-      const updated = await this.prisma.hrmDesignation.update({
-        where: { id },
-        data: {
-          ...(data.title ? { title: data.title } : {}),
-          ...(data.code !== undefined ? { code: data.code } : {}),
-          ...(data.jobGrade !== undefined ? { jobGrade: data.jobGrade } : {}),
-          ...(data.description !== undefined ? { description: data.description } : {}),
-          ...(data.status ? { status: data.status } : {}),
-        },
-        include: { department: true },
-      });
-      const formatted = { ...updated, department: updated.department?.name || null };
-      const idx = this.items.findIndex((i) => i.id === id);
-      if (idx !== -1) this.items[idx] = { ...this.items[idx], ...formatted };
-      return formatted;
-    } catch (err) {
-      const index = this.items.findIndex((i) => i.id === id);
-      if (index === -1) {
-        throw new NotFoundException(`Designation with ID ${id} not found`);
-      }
-      this.items[index] = {
-        ...this.items[index],
-        ...data,
-        updatedAt: new Date().toISOString(),
-      };
-      return this.items[index];
-    }
+  async update(id: string, data: any, user?: any) {
+    await this.findOne(id);
+    const updated = await this.prisma.hrmDesignation.update({
+      where: { id },
+      data: {
+        ...(data.title !== undefined ? { title: String(data.title).trim() } : {}),
+        ...(data.code !== undefined ? { code: String(data.code).toUpperCase() } : {}),
+        ...(data.departmentId !== undefined ? { departmentId: data.departmentId || null } : {}),
+        ...(data.jobRoleId !== undefined ? { jobRoleId: data.jobRoleId || null } : {}),
+        ...(data.jobGrade !== undefined ? { jobGrade: data.jobGrade } : {}),
+        ...(data.rank !== undefined ? { rank: Number(data.rank) || 1 } : {}),
+        ...(data.description !== undefined ? { description: data.description } : {}),
+        ...(data.status !== undefined ? { status: data.status } : {}),
+      },
+      include: { department: true },
+    });
+
+    await this.auditHelper.logAction({
+      action: 'UPDATE',
+      entityType: 'HRM_DESIGNATION',
+      entityId: updated.id,
+      entityName: updated.title,
+      user,
+    });
+
+    return { ...updated, department: updated.department?.name || null };
   }
 
-  async remove(id: string) {
-    try {
-      const deleted = await this.prisma.hrmDesignation.delete({ where: { id } });
-      const idx = this.items.findIndex((i) => i.id === id);
-      if (idx !== -1) this.items.splice(idx, 1);
-      return { message: `Designation successfully deleted`, item: deleted };
-    } catch (err) {
-      const index = this.items.findIndex((i) => i.id === id);
-      if (index === -1) {
-        throw new NotFoundException(`Designation with ID ${id} not found`);
-      }
-      const removed = this.items.splice(index, 1)[0];
-      return { message: `Designation successfully deleted`, item: removed };
-    }
+  async remove(id: string, user?: any) {
+    const des = await this.findOne(id);
+    const updated = await this.prisma.hrmDesignation.update({
+      where: { id },
+      data: { isDeleted: true, deletedAt: new Date(), status: 'INACTIVE' },
+    });
+    await this.auditHelper.logAction({
+      action: 'DELETE',
+      entityType: 'HRM_DESIGNATION',
+      entityId: des.id,
+      entityName: des.title,
+      user,
+    });
+    return { message: 'Designation archived', item: updated };
   }
 }

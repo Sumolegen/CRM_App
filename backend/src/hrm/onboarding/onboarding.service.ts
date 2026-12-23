@@ -1,100 +1,210 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import {
+  Injectable,
+  NotFoundException,
+  BadRequestException,
+} from '@nestjs/common';
 import { PrismaService } from '../../database/prisma.service';
+import { HrmAuditHelper } from '../common/hrm-audit.helper';
+
+const INDIAN_ONBOARDING_TEMPLATE = [
+  { taskName: 'Collect & Verify PAN Card (IT Act / Form 16)', category: 'STATUTORY_KYC', offsetDays: 2 },
+  { taskName: 'Verify Masked Aadhaar & Address Proof (UIDAI)', category: 'STATUTORY_KYC', offsetDays: 3 },
+  { taskName: 'EPFO UAN Activation & e-Nomination (Form 2 / Form 11)', category: 'STATUTORY_KYC', offsetDays: 5 },
+  { taskName: 'ESIC IP Registration & Dispensary Mapping (if eligible)', category: 'STATUTORY_KYC', offsetDays: 5 },
+  { taskName: 'Bank Account & Cancelled Cheque IFSC Verification', category: 'STATUTORY_KYC', offsetDays: 3 },
+  { taskName: 'Gratuity Nomination Form F (Code on Social Security)', category: 'STATUTORY_KYC', offsetDays: 7 },
+  { taskName: 'Select Tax Regime (Section 202 New / Old) & Submit Form 12BB', category: 'STATUTORY_KYC', offsetDays: 10 },
+  { taskName: 'Sign Appointment Letter, NDA & Code of Conduct', category: 'DOCUMENTATION', offsetDays: 1 },
+  { taskName: 'Complete POSH & Workplace Safety Mandatory Awareness', category: 'TRAINING', offsetDays: 14 },
+  { taskName: 'Issue Workstation, Corporate Email & System Access', category: 'IT_SETUP', offsetDays: 1 },
+];
 
 @Injectable()
 export class HrmOnboardingService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly auditHelper: HrmAuditHelper,
+  ) {}
 
-  private tasks: any[] = [
-    { id: 'ob-01', employeeId: 'emp-101', taskName: 'Sign NDA and Security Protocols', category: 'DOCUMENTATION', dueDate: '2026-12-01', status: 'COMPLETED' },
-    { id: 'ob-02', employeeId: 'emp-101', taskName: 'Laptop Hardware & SSO Provisioning', category: 'IT_SETUP', dueDate: '2026-12-01', status: 'COMPLETED' },
-    { id: 'ob-03', employeeId: 'emp-101', taskName: 'Schedule 30-Day Manager Check-in', category: 'ORIENTATION', dueDate: '2026-12-15', status: 'IN_PROGRESS' },
-  ];
+  private async resolveEmployee(employeeId: string) {
+    if (!employeeId) throw new BadRequestException('employeeId is required');
+    const emp = await this.prisma.hrmEmployee.findFirst({
+      where: {
+        isDeleted: false,
+        OR: [{ id: employeeId }, { employeeNumber: employeeId }],
+      },
+    });
+    if (!emp) throw new NotFoundException(`Employee ${employeeId} not found`);
+    return emp;
+  }
 
-  async getTasks(employeeId?: string) {
-    try {
-      const dbTasks = await this.prisma.hrmOnboardingTask.findMany({
-        where: employeeId ? { employeeId } : undefined,
-        orderBy: { createdAt: 'desc' },
-      });
-      if (dbTasks && dbTasks.length > 0) {
-        const result = dbTasks.map((t) => ({
-          ...t,
-          taskTitle: t.taskName,
-          status: t.isCompleted ? 'COMPLETED' : 'IN_PROGRESS',
-        }));
-        return { data: result, meta: { total: result.length } };
-      }
-    } catch (err) {}
+  async getTasks(employeeId?: string, currentUser?: any) {
+    const where: any = {};
+    if (employeeId) {
+      const emp = await this.resolveEmployee(employeeId);
+      where.employeeId = emp.id;
+    }
+    if (currentUser?.activeWorkspaceId) {
+      where.OR = [{ workspaceId: null }, { workspaceId: currentUser.activeWorkspaceId }];
+    }
 
-    let result = [...this.tasks];
-    if (employeeId) result = result.filter((t) => t.employeeId === employeeId);
-    return { data: result, meta: { total: result.length } };
+    const items = await this.prisma.hrmOnboardingTask.findMany({
+      where,
+      include: {
+        employee: {
+          select: { id: true, employeeNumber: true, firstName: true, lastName: true },
+        },
+      },
+      orderBy: [{ isCompleted: 'asc' }, { dueDate: 'asc' }, { createdAt: 'desc' }],
+    });
+
+    const formatted = items.map((t) => ({
+      ...t,
+      status: t.isCompleted ? 'COMPLETED' : 'PENDING',
+      employeeName: t.employee ? `${t.employee.firstName} ${t.employee.lastName}`.trim() : null,
+      employeeNumber: t.employee?.employeeNumber || null,
+    }));
+
+    return { data: formatted, meta: { total: formatted.length } };
   }
 
   async getProgress(employeeId: string) {
-    try {
-      const list = await this.prisma.hrmOnboardingTask.findMany({
-        where: { employeeId },
-      });
-      if (list && list.length > 0) {
-        const completed = list.filter((t) => t.isCompleted).length;
-        const percentage = Math.round((completed / list.length) * 100);
-        return { employeeId, totalTasks: list.length, completedTasks: completed, progressPercent: percentage };
-      }
-    } catch (err) {}
+    const emp = await this.resolveEmployee(employeeId);
+    const empTasks = await this.prisma.hrmOnboardingTask.findMany({
+      where: { employeeId: emp.id },
+    });
+    const completed = empTasks.filter((t) => t.isCompleted).length;
+    const total = empTasks.length;
+    const percentage = total > 0 ? Math.round((completed / total) * 100) : 0;
 
-    const list = this.tasks.filter((t) => t.employeeId === employeeId);
-    const completed = list.filter((t) => t.status === 'COMPLETED').length;
-    const percentage = list.length > 0 ? Math.round((completed / list.length) * 100) : 100;
-    return { employeeId, totalTasks: list.length, completedTasks: completed, progressPercent: percentage };
+    return {
+      employeeId: emp.id,
+      employeeName: `${emp.firstName} ${emp.lastName}`.trim(),
+      totalTasks: total,
+      completedTasks: completed,
+      pendingTasks: total - completed,
+      percentage,
+    };
   }
 
-  async createTask(data: any) {
-    const taskName = data.taskName || data.taskTitle || 'New Task';
-    const category = data.category || 'GENERAL';
-    const isCompleted = data.status === 'COMPLETED';
+  async createTask(data: any, user?: any) {
+    if (!data?.taskName) throw new BadRequestException('taskName is required');
+    const emp = data.employeeId ? await this.resolveEmployee(data.employeeId) : null;
 
-    try {
-      let employeeId = data.employeeId || null;
-      if (employeeId) {
-        const emp = await this.prisma.hrmEmployee.findFirst({
-          where: { OR: [{ id: employeeId }, { employeeNumber: employeeId }] },
-        });
-        if (emp) employeeId = emp.id;
-      }
+    const created = await this.prisma.hrmOnboardingTask.create({
+      data: {
+        employeeId: emp?.id || null,
+        taskName: data.taskName,
+        category: data.category || 'GENERAL',
+        dueDate: data.dueDate ? new Date(data.dueDate) : null,
+        isCompleted: data.status === 'COMPLETED' || Boolean(data.isCompleted),
+        completedDate: data.status === 'COMPLETED' || data.isCompleted ? new Date() : null,
+        assignedTo: data.assignedTo || null,
+        workspaceId: emp?.workspaceId || user?.activeWorkspaceId || null,
+      },
+      include: {
+        employee: { select: { firstName: true, lastName: true, employeeNumber: true } },
+      },
+    });
 
-      const created = await this.prisma.hrmOnboardingTask.create({
+    await this.auditHelper.logAction({
+      entityType: 'HrmOnboardingTask',
+      entityId: created.id,
+      action: 'CREATE',
+      details: created,
+      user,
+    });
+
+    return {
+      ...created,
+      status: created.isCompleted ? 'COMPLETED' : 'PENDING',
+      employeeName: created.employee
+        ? `${created.employee.firstName} ${created.employee.lastName}`.trim()
+        : null,
+    };
+  }
+
+  async generateIndianChecklist(employeeId: string, user?: any) {
+    const emp = await this.resolveEmployee(employeeId);
+    const baseDate = emp.joiningDate || new Date();
+    const existing = await this.prisma.hrmOnboardingTask.findMany({
+      where: { employeeId: emp.id },
+      select: { taskName: true },
+    });
+    const existingNames = new Set(existing.map((e) => e.taskName));
+
+    let createdCount = 0;
+    for (const item of INDIAN_ONBOARDING_TEMPLATE) {
+      if (existingNames.has(item.taskName)) continue;
+      const dueDate = new Date(baseDate);
+      dueDate.setDate(dueDate.getDate() + item.offsetDays);
+
+      await this.prisma.hrmOnboardingTask.create({
         data: {
-          taskName,
-          category,
-          isCompleted,
-          employeeId,
+          employeeId: emp.id,
+          taskName: item.taskName,
+          category: item.category,
+          dueDate,
+          assignedTo: item.category === 'IT_SETUP' ? 'IT Support' : 'HR Team',
+          workspaceId: emp.workspaceId || user?.activeWorkspaceId || null,
         },
       });
-      const formatted = { ...created, taskTitle: created.taskName, status: created.isCompleted ? 'COMPLETED' : 'PENDING' };
-      this.tasks.push(formatted);
-      return formatted;
-    } catch (err) {
-      const task = { id: `ob-${Date.now()}`, taskTitle: taskName, status: 'PENDING', ...data };
-      this.tasks.push(task);
-      return task;
+      createdCount++;
     }
+
+    await this.auditHelper.logAction({
+      entityType: 'HrmOnboardingTask',
+      entityId: emp.id,
+      action: 'GENERATE_CHECKLIST',
+      details: { employeeId: emp.id, createdCount },
+      user,
+    });
+
+    return {
+      message: `Generated ${createdCount} Indian Statutory & IT Onboarding tasks`,
+      createdCount,
+      progress: await this.getProgress(emp.id),
+    };
   }
 
-  async updateTaskStatus(id: string, status: string) {
-    try {
-      const isCompleted = status === 'COMPLETED';
-      const updated = await this.prisma.hrmOnboardingTask.update({
-        where: { id },
-        data: { isCompleted },
-      });
-      return { ...updated, taskTitle: updated.taskName, status };
-    } catch (err) {}
+  async updateTaskStatus(id: string, status: string, user?: any) {
+    const existing = await this.prisma.hrmOnboardingTask.findUnique({ where: { id } });
+    if (!existing) throw new NotFoundException(`Onboarding task ${id} not found`);
 
-    const task = this.tasks.find((t) => t.id === id);
-    if (!task) throw new NotFoundException('Onboarding task not found');
-    task.status = status;
-    return task;
+    const isDone = (status || '').toUpperCase() === 'COMPLETED';
+    const updated = await this.prisma.hrmOnboardingTask.update({
+      where: { id },
+      data: {
+        isCompleted: isDone,
+        completedDate: isDone ? new Date() : null,
+      },
+    });
+
+    await this.auditHelper.logAction({
+      entityType: 'HrmOnboardingTask',
+      entityId: id,
+      action: 'UPDATE_STATUS',
+      details: { previousCompleted: existing.isCompleted, isCompleted: isDone },
+      user,
+    });
+
+    return {
+      ...updated,
+      status: updated.isCompleted ? 'COMPLETED' : 'PENDING',
+    };
+  }
+
+  async deleteTask(id: string, user?: any) {
+    const existing = await this.prisma.hrmOnboardingTask.findUnique({ where: { id } });
+    if (!existing) throw new NotFoundException(`Onboarding task ${id} not found`);
+    await this.prisma.hrmOnboardingTask.delete({ where: { id } });
+    await this.auditHelper.logAction({
+      entityType: 'HrmOnboardingTask',
+      entityId: id,
+      action: 'DELETE',
+      details: existing,
+      user,
+    });
+    return { message: 'Onboarding task deleted', id };
   }
 }

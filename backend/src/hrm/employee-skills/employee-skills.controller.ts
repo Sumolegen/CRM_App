@@ -1,62 +1,53 @@
 import { Controller, Get, Post, Patch, Delete, Body, Param, Query, UseGuards } from '@nestjs/common';
-import { ApiTags, ApiOperation, ApiResponse, ApiBearerAuth, ApiQuery, ApiParam, ApiBody } from '@nestjs/swagger';
+import { ApiTags, ApiOperation, ApiBearerAuth, ApiParam, ApiQuery } from '@nestjs/swagger';
 import { HrmEmployeeSkillsService } from './employee-skills.service';
 import { JwtAuthGuard } from '../../platform/auth/guards/jwt-auth.guard';
 import { RolesGuard } from '../../common/guards/roles.guard';
+import { CurrentUser } from '../../common/decorators/current-user.decorator';
+import { HrmPermissions, HrmPermissionsGuard } from '../common/hrm-permissions.guard';
 
 @ApiTags('HRM - Employee Skills')
 @ApiBearerAuth('JWT-auth')
-@UseGuards(JwtAuthGuard, RolesGuard)
+@UseGuards(JwtAuthGuard, RolesGuard, HrmPermissionsGuard)
 @Controller('hrm/employee-skills')
 export class HrmEmployeeSkillsController {
   constructor(private readonly service: HrmEmployeeSkillsService) {}
 
   @Get()
-  @ApiOperation({ summary: 'List all employeeskills' })
-  @ApiQuery({ name: 'search', required: false, description: 'Keyword search filter' })
-  @ApiQuery({ name: 'status', required: false, description: 'Status filter' })
-  @ApiResponse({ status: 200, description: 'List of employeeskills' })
-  async findAll(@Query() query: any) {
-    return this.service.findAll(query);
+  @HrmPermissions('hrm.employees:read')
+  @ApiOperation({ summary: 'List employee skills' })
+  @ApiQuery({ name: 'search', required: false })
+  @ApiQuery({ name: 'employeeId', required: false })
+  async findAll(@Query() query: any, @CurrentUser() user: any) {
+    return this.service.findAll(query, user);
   }
 
   @Get(':id')
-  @ApiOperation({ summary: 'Get EmployeeSkill by ID' })
-  @ApiParam({ name: 'id', description: 'Item unique identifier' })
-  @ApiResponse({ status: 200, description: 'EmployeeSkill details' })
-  @ApiResponse({ status: 404, description: 'Item not found' })
+  @HrmPermissions('hrm.employees:read')
+  @ApiOperation({ summary: 'Get employee skill by ID' })
+  @ApiParam({ name: 'id', description: 'Skill ID' })
   async findOne(@Param('id') id: string) {
     return this.service.findOne(id);
   }
 
   @Post()
-  @ApiOperation({ summary: 'Create a new EmployeeSkill' })
-  @ApiBody({ schema: { type: 'object', example: {
-  "id": "sk-01",
-  "employeeId": "emp-101",
-  "skillName": "TypeScript / Node.js",
-  "proficiency": "EXPERT",
-  "yearsOfExperience": 6,
-  "verified": true
-} } })
-  @ApiResponse({ status: 201, description: 'EmployeeSkill created successfully' })
-  async create(@Body() body: any) {
-    return this.service.create(body);
+  @HrmPermissions('hrm.employees:write')
+  @ApiOperation({ summary: 'Add an employee skill' })
+  async create(@Body() body: any, @CurrentUser() user: any) {
+    return this.service.create(body, user);
   }
 
   @Patch(':id')
-  @ApiOperation({ summary: 'Update an existing EmployeeSkill' })
-  @ApiParam({ name: 'id', description: 'Item unique identifier' })
-  @ApiResponse({ status: 200, description: 'EmployeeSkill updated successfully' })
-  async update(@Param('id') id: string, @Body() body: any) {
-    return this.service.update(id, body);
+  @HrmPermissions('hrm.employees:write')
+  @ApiOperation({ summary: 'Update an employee skill' })
+  async update(@Param('id') id: string, @Body() body: any, @CurrentUser() user: any) {
+    return this.service.update(id, body, user);
   }
 
   @Delete(':id')
-  @ApiOperation({ summary: 'Delete a EmployeeSkill' })
-  @ApiParam({ name: 'id', description: 'Item unique identifier' })
-  @ApiResponse({ status: 200, description: 'EmployeeSkill deleted successfully' })
-  async remove(@Param('id') id: string) {
-    return this.service.remove(id);
+  @HrmPermissions('hrm.employees:delete')
+  @ApiOperation({ summary: 'Soft-delete an employee skill' })
+  async remove(@Param('id') id: string, @CurrentUser() user: any) {
+    return this.service.remove(id, user);
   }
 }

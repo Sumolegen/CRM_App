@@ -1,216 +1,152 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import {
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import { PrismaService } from '../../database/prisma.service';
+import { HrmAuditHelper } from '../common/hrm-audit.helper';
 
 @Injectable()
 export class HrmDepartmentsService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly auditHelper: HrmAuditHelper,
+  ) {}
 
-  private items: any[] = [
-    {
-      id: 'dept-01',
-      code: 'ENG',
-      name: 'Engineering & Technology',
-      headOfDepartment: 'Alex Mercer',
-      employeeCount: 42,
-      annualBudget: 4200000,
-      status: 'ACTIVE',
-    },
-    {
-      id: 'dept-02',
-      code: 'SALES',
-      name: 'Global Sales & Partnerships',
-      headOfDepartment: 'Victoria Sterling',
-      employeeCount: 28,
-      annualBudget: 2800000,
-      status: 'ACTIVE',
-    },
-    {
-      id: 'dept-03',
-      code: 'HR',
-      name: 'Human Resources & Talent',
-      headOfDepartment: 'Elena Rostova',
-      employeeCount: 12,
-      annualBudget: 1100000,
-      status: 'ACTIVE',
-    },
-    {
-      id: 'dept-04',
-      code: 'FIN',
-      name: 'Finance & Compliance',
-      headOfDepartment: 'Julian Moore',
-      employeeCount: 15,
-      annualBudget: 1600000,
-      status: 'ACTIVE',
-    },
-    {
-      id: 'dept-05',
-      code: 'OPS',
-      name: 'Operations & Logistics',
-      headOfDepartment: 'Chloe Bennett',
-      employeeCount: 22,
-      annualBudget: 2100000,
-      status: 'ACTIVE',
-    },
-  ];
-
-  async findAll(query?: any) {
-    try {
-      const dbItems = await this.prisma.hrmDepartment.findMany({
-        include: {
-          employees: { select: { id: true } },
-        },
-        orderBy: { createdAt: 'desc' },
-      });
-
-      if (dbItems && dbItems.length > 0) {
-        let result = dbItems.map((d) => ({
-          ...d,
-          employeeCount: d.employees?.length || 0,
-        }));
-
-        if (query?.search) {
-          const q = String(query.search).toLowerCase();
-          result = result.filter(
-            (item) =>
-              item.name?.toLowerCase().includes(q) ||
-              item.code?.toLowerCase().includes(q) ||
-              item.headOfDepartment?.toLowerCase().includes(q),
-          );
-        }
-        if (query?.status) {
-          result = result.filter((item) => item.status === query.status);
-        }
-        return {
-          data: result,
-          meta: { total: result.length },
-        };
-      }
-    } catch (err) {
-      // Fall through to memory
+  async findAll(query?: any, currentUser?: any) {
+    const where: any = { isDeleted: false };
+    if (query?.status) where.status = query.status;
+    if (query?.branchId) where.branchId = query.branchId;
+    if (currentUser?.activeWorkspaceId) {
+      where.OR = [{ workspaceId: null }, { workspaceId: currentUser.activeWorkspaceId }];
     }
 
-    let result = [...this.items];
+    const dbItems = await this.prisma.hrmDepartment.findMany({
+      where,
+      include: {
+        branch: true,
+        employees: { where: { isDeleted: false }, select: { id: true } },
+      },
+      orderBy: { createdAt: 'desc' },
+    });
+
+    let result = dbItems.map((d) => ({
+      ...d,
+      branchName: d.branch?.name || null,
+      employeeCount: d.employees?.length || 0,
+    }));
+
     if (query?.search) {
       const q = String(query.search).toLowerCase();
-      result = result.filter((item) =>
-        Object.values(item).some(
-          (val) => typeof val === 'string' && val.toLowerCase().includes(q),
-        ),
+      result = result.filter(
+        (item) =>
+          item.name?.toLowerCase().includes(q) ||
+          item.code?.toLowerCase().includes(q) ||
+          item.costCenterCode?.toLowerCase().includes(q) ||
+          item.headOfDepartment?.toLowerCase().includes(q),
       );
     }
-    if (query?.status) {
-      result = result.filter((item) => item.status === query.status);
-    }
-    return {
-      data: result,
-      meta: { total: result.length },
-    };
+
+    return { data: result, meta: { total: result.length } };
   }
 
   async findOne(id: string) {
-    try {
-      const item = await this.prisma.hrmDepartment.findFirst({
-        where: { OR: [{ id }, { code: id }] },
-        include: { employees: true },
-      });
-      if (item) {
-        return {
-          ...item,
-          employeeCount: item.employees?.length || 0,
-        };
-      }
-    } catch (err) {
-      // Fall through to memory
-    }
-
-    const item = this.items.find(
-      (i) => i.id === id || i.code === id,
-    );
-    if (!item) {
-      throw new NotFoundException(`Department with ID ${id} not found`);
-    }
-    return item;
+    const item = await this.prisma.hrmDepartment.findFirst({
+      where: { OR: [{ id }, { code: id }], isDeleted: false },
+      include: {
+        branch: true,
+        employees: { where: { isDeleted: false } },
+      },
+    });
+    if (!item) throw new NotFoundException(`Department with ID ${id} not found`);
+    return {
+      ...item,
+      branchName: item.branch?.name || null,
+      employeeCount: item.employees?.length || 0,
+    };
   }
 
-  async create(data: any) {
-    const name = data.name || data.title || 'New Department';
-    const code = data.code || name.substring(0, 4).toUpperCase();
-    const headOfDepartment = data.headOfDepartment || null;
-    const description = data.description || null;
-    const status = data.status || 'ACTIVE';
+  async create(data: any, user?: any) {
+    const name = String(data.name || data.title || '').trim();
+    if (!name) throw new NotFoundException('Department name is required');
+    const code = (data.code || name.replace(/[^a-zA-Z0-9]/g, '').slice(0, 6)).toUpperCase();
 
-    try {
-      const created = await this.prisma.hrmDepartment.create({
-        data: {
-          ...(data.id ? { id: String(data.id) } : {}),
-          name,
-          code,
-          headOfDepartment,
-          description,
-          status,
-        },
-      });
-      this.items.unshift(created);
-      return created;
-    } catch (err) {
-      const newItem = {
-        id: data.id || `dept-${Date.now()}`,
+    const created = await this.prisma.hrmDepartment.create({
+      data: {
         name,
         code,
-        headOfDepartment,
-        description,
-        status,
-        createdAt: new Date().toISOString(),
-        updatedAt: new Date().toISOString(),
-        ...data,
-      };
-      this.items.unshift(newItem);
-      return newItem;
-    }
+        headOfDepartment: data.headOfDepartment || null,
+        parentDepartmentId: data.parentDepartmentId || null,
+        branchId: data.branchId || null,
+        costCenterCode: data.costCenterCode || null,
+        costCenterName: data.costCenterName || null,
+        annualBudget: data.annualBudget ? Number(data.annualBudget) : 0,
+        description: data.description || null,
+        status: data.status || 'ACTIVE',
+        workspaceId: user?.activeWorkspaceId ?? null,
+      },
+      include: { branch: true },
+    });
+
+    await this.auditHelper.logAction({
+      action: 'CREATE',
+      entityType: 'HRM_DEPARTMENT',
+      entityId: created.id,
+      entityName: created.name,
+      user,
+    });
+
+    return { ...created, branchName: created.branch?.name || null, employeeCount: 0 };
   }
 
-  async update(id: string, data: any) {
-    try {
-      const updated = await this.prisma.hrmDepartment.update({
-        where: { id },
-        data: {
-          ...(data.name ? { name: data.name } : {}),
-          ...(data.code !== undefined ? { code: data.code } : {}),
-          ...(data.headOfDepartment !== undefined ? { headOfDepartment: data.headOfDepartment } : {}),
-          ...(data.description !== undefined ? { description: data.description } : {}),
-          ...(data.status ? { status: data.status } : {}),
-        },
-      });
-      const idx = this.items.findIndex((i) => i.id === id);
-      if (idx !== -1) this.items[idx] = { ...this.items[idx], ...updated };
-      return updated;
-    } catch (err) {
-      const index = this.items.findIndex((i) => i.id === id);
-      if (index === -1) {
-        throw new NotFoundException(`Department with ID ${id} not found`);
-      }
-      this.items[index] = {
-        ...this.items[index],
-        ...data,
-        updatedAt: new Date().toISOString(),
-      };
-      return this.items[index];
-    }
+  async update(id: string, data: any, user?: any) {
+    await this.findOne(id);
+    const updated = await this.prisma.hrmDepartment.update({
+      where: { id },
+      data: {
+        ...(data.name !== undefined ? { name: String(data.name).trim() } : {}),
+        ...(data.code !== undefined ? { code: String(data.code).toUpperCase() } : {}),
+        ...(data.headOfDepartment !== undefined ? { headOfDepartment: data.headOfDepartment } : {}),
+        ...(data.parentDepartmentId !== undefined ? { parentDepartmentId: data.parentDepartmentId || null } : {}),
+        ...(data.branchId !== undefined ? { branchId: data.branchId || null } : {}),
+        ...(data.costCenterCode !== undefined ? { costCenterCode: data.costCenterCode } : {}),
+        ...(data.costCenterName !== undefined ? { costCenterName: data.costCenterName } : {}),
+        ...(data.annualBudget !== undefined ? { annualBudget: Number(data.annualBudget) || 0 } : {}),
+        ...(data.description !== undefined ? { description: data.description } : {}),
+        ...(data.status !== undefined ? { status: data.status } : {}),
+      },
+      include: { branch: true, employees: { where: { isDeleted: false }, select: { id: true } } },
+    });
+
+    await this.auditHelper.logAction({
+      action: 'UPDATE',
+      entityType: 'HRM_DEPARTMENT',
+      entityId: updated.id,
+      entityName: updated.name,
+      user,
+    });
+
+    return {
+      ...updated,
+      branchName: updated.branch?.name || null,
+      employeeCount: updated.employees?.length || 0,
+    };
   }
 
-  async remove(id: string) {
-    try {
-      const deleted = await this.prisma.hrmDepartment.delete({ where: { id } });
-      const idx = this.items.findIndex((i) => i.id === id);
-      if (idx !== -1) this.items.splice(idx, 1);
-      return { message: `Department successfully deleted`, item: deleted };
-    } catch (err) {
-      const index = this.items.findIndex((i) => i.id === id);
-      if (index === -1) {
-        throw new NotFoundException(`Department with ID ${id} not found`);
-      }
-      const removed = this.items.splice(index, 1)[0];
-      return { message: `Department successfully deleted`, item: removed };
-    }
+  async remove(id: string, user?: any) {
+    const dept = await this.findOne(id);
+    const updated = await this.prisma.hrmDepartment.update({
+      where: { id },
+      data: { isDeleted: true, deletedAt: new Date(), status: 'INACTIVE' },
+    });
+
+    await this.auditHelper.logAction({
+      action: 'DELETE',
+      entityType: 'HRM_DEPARTMENT',
+      entityId: dept.id,
+      entityName: dept.name,
+      user,
+    });
+
+    return { message: 'Department successfully archived', item: updated };
   }
 }

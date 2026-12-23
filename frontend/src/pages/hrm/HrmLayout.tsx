@@ -14,6 +14,7 @@ export const HRM_NAV_TABS: HrmNavTab[] = [
   { id: 'dashboard', label: 'Dashboard', path: '/hrm/dashboard' },
   { id: 'employees', label: 'Employees', path: '/hrm/employees' },
   { id: 'departments', label: 'Departments', path: '/hrm/departments' },
+  { id: 'branches', label: 'Branches', path: '/hrm/branches' },
   { id: 'designations', label: 'Designations', path: '/hrm/designations' },
   { id: 'attendance', label: 'Attendance', path: '/hrm/attendance' },
   { id: 'leave-management', label: 'Leaves', path: '/hrm/leave-management' },

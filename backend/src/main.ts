@@ -117,6 +117,8 @@ async function bootstrap() {
     .addTag('Help & Support', 'Module 28: Help center, documentation, FAQs, contact support tickets, and user feedback')
     .addTag('HRM - Human Resource Management', 'Enterprise Indian HRMS: employee lifecycle, payroll, attendance, shifts, leave, statutory compliance, and talent')
     .addTag('HRM - Central Statutory Rule Engine', 'Database-driven versioned Indian statutory rules (EPF, ESI, PT, LWF, TDS, Gratuity, Bonus, Minimum Wages)')
+    .addTag('HRM - Branches, Cost Centres & Job Roles', 'Multi-state Indian establishments, cost centres, and job roles')
+    .addTag('HRM - Overtime Management', 'Central & State Shops & Establishments 2x overtime tracking and approvals')
     .build();
 
   const document = SwaggerModule.createDocument(app, config);

@@ -1,63 +1,53 @@
 import { Controller, Get, Post, Patch, Delete, Body, Param, Query, UseGuards } from '@nestjs/common';
-import { ApiTags, ApiOperation, ApiResponse, ApiBearerAuth, ApiQuery, ApiParam, ApiBody } from '@nestjs/swagger';
+import { ApiTags, ApiOperation, ApiBearerAuth, ApiParam, ApiQuery } from '@nestjs/swagger';
 import { HrmEmployeeEducationService } from './employee-education.service';
 import { JwtAuthGuard } from '../../platform/auth/guards/jwt-auth.guard';
 import { RolesGuard } from '../../common/guards/roles.guard';
+import { CurrentUser } from '../../common/decorators/current-user.decorator';
+import { HrmPermissions, HrmPermissionsGuard } from '../common/hrm-permissions.guard';
 
 @ApiTags('HRM - Employee Education')
 @ApiBearerAuth('JWT-auth')
-@UseGuards(JwtAuthGuard, RolesGuard)
+@UseGuards(JwtAuthGuard, RolesGuard, HrmPermissionsGuard)
 @Controller('hrm/employee-education')
 export class HrmEmployeeEducationController {
   constructor(private readonly service: HrmEmployeeEducationService) {}
 
   @Get()
-  @ApiOperation({ summary: 'List all employeeeducation' })
-  @ApiQuery({ name: 'search', required: false, description: 'Keyword search filter' })
-  @ApiQuery({ name: 'status', required: false, description: 'Status filter' })
-  @ApiResponse({ status: 200, description: 'List of employeeeducation' })
-  async findAll(@Query() query: any) {
-    return this.service.findAll(query);
+  @HrmPermissions('hrm.employees:read')
+  @ApiOperation({ summary: 'List employee education history' })
+  @ApiQuery({ name: 'search', required: false })
+  @ApiQuery({ name: 'employeeId', required: false })
+  async findAll(@Query() query: any, @CurrentUser() user: any) {
+    return this.service.findAll(query, user);
   }
 
   @Get(':id')
-  @ApiOperation({ summary: 'Get EmployeeEducation by ID' })
-  @ApiParam({ name: 'id', description: 'Item unique identifier' })
-  @ApiResponse({ status: 200, description: 'EmployeeEducation details' })
-  @ApiResponse({ status: 404, description: 'Item not found' })
+  @HrmPermissions('hrm.employees:read')
+  @ApiOperation({ summary: 'Get employee education record by ID' })
+  @ApiParam({ name: 'id', description: 'Education ID' })
   async findOne(@Param('id') id: string) {
     return this.service.findOne(id);
   }
 
   @Post()
-  @ApiOperation({ summary: 'Create a new EmployeeEducation' })
-  @ApiBody({ schema: { type: 'object', example: {
-  "id": "edu-01",
-  "employeeId": "emp-101",
-  "institution": "University of Texas at Austin",
-  "degree": "Bachelor of Science",
-  "fieldOfStudy": "Computer Science",
-  "graduationYear": 2018,
-  "grade": "3.85 GPA"
-} } })
-  @ApiResponse({ status: 201, description: 'EmployeeEducation created successfully' })
-  async create(@Body() body: any) {
-    return this.service.create(body);
+  @HrmPermissions('hrm.employees:write')
+  @ApiOperation({ summary: 'Add an employee education record' })
+  async create(@Body() body: any, @CurrentUser() user: any) {
+    return this.service.create(body, user);
   }
 
   @Patch(':id')
-  @ApiOperation({ summary: 'Update an existing EmployeeEducation' })
-  @ApiParam({ name: 'id', description: 'Item unique identifier' })
-  @ApiResponse({ status: 200, description: 'EmployeeEducation updated successfully' })
-  async update(@Param('id') id: string, @Body() body: any) {
-    return this.service.update(id, body);
+  @HrmPermissions('hrm.employees:write')
+  @ApiOperation({ summary: 'Update an employee education record' })
+  async update(@Param('id') id: string, @Body() body: any, @CurrentUser() user: any) {
+    return this.service.update(id, body, user);
   }
 
   @Delete(':id')
-  @ApiOperation({ summary: 'Delete a EmployeeEducation' })
-  @ApiParam({ name: 'id', description: 'Item unique identifier' })
-  @ApiResponse({ status: 200, description: 'EmployeeEducation deleted successfully' })
-  async remove(@Param('id') id: string) {
-    return this.service.remove(id);
+  @HrmPermissions('hrm.employees:delete')
+  @ApiOperation({ summary: 'Soft-delete an employee education record' })
+  async remove(@Param('id') id: string, @CurrentUser() user: any) {
+    return this.service.remove(id, user);
   }
 }

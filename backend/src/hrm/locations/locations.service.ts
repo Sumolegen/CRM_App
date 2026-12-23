@@ -1,192 +1,136 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { Injectable, NotFoundException, BadRequestException } from '@nestjs/common';
 import { PrismaService } from '../../database/prisma.service';
+import { HrmAuditHelper } from '../common/hrm-audit.helper';
 
 @Injectable()
 export class HrmLocationsService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly auditHelper: HrmAuditHelper,
+  ) {}
 
-  private items: any[] = [
-    {
-      id: 'loc-01',
-      code: 'ATX-HQ',
-      name: 'Austin Headquarters',
-      address: '100 Congress Ave',
-      city: 'Austin',
-      state: 'TX',
-      country: 'USA',
-      isHeadquarters: true,
-      status: 'ACTIVE',
-    },
-    {
-      id: 'loc-02',
-      code: 'LON-01',
-      name: 'London Office',
-      address: '25 Bank Street, Canary Wharf',
-      city: 'London',
-      state: 'Greater London',
-      country: 'UK',
-      isHeadquarters: false,
-      status: 'ACTIVE',
-    },
-    {
-      id: 'loc-03',
-      code: 'NYC-HUB',
-      name: 'New York Hub',
-      address: '350 5th Ave',
-      city: 'New York',
-      state: 'NY',
-      country: 'USA',
-      isHeadquarters: false,
-      status: 'ACTIVE',
-    },
-    {
-      id: 'loc-04',
-      code: 'REMOTE',
-      name: 'Global Remote Workplace',
-      address: 'Digital Distributed',
-      city: 'Global',
-      state: 'Virtual',
-      country: 'Worldwide',
-      isHeadquarters: false,
-      status: 'ACTIVE',
-    },
-  ];
+  async findAll(query?: any, currentUser?: any) {
+    const where: any = { isDeleted: false };
+    if (query?.status) where.status = query.status;
+    if (query?.branchId) where.branchId = query.branchId;
+    if (currentUser?.activeWorkspaceId) {
+      where.OR = [{ workspaceId: null }, { workspaceId: currentUser.activeWorkspaceId }];
+    }
 
-  async findAll(query?: any) {
-    try {
-      const dbItems = await this.prisma.hrmLocation.findMany({
-        orderBy: { createdAt: 'desc' },
-      });
-      if (dbItems && dbItems.length > 0) {
-        let result = dbItems;
-        if (query?.search) {
-          const q = String(query.search).toLowerCase();
-          result = result.filter(
-            (item) =>
-              item.name?.toLowerCase().includes(q) ||
-              item.city?.toLowerCase().includes(q) ||
-              item.country?.toLowerCase().includes(q) ||
-              item.code?.toLowerCase().includes(q),
-          );
-        }
-        if (query?.status) {
-          result = result.filter((item) => item.status === query.status);
-        }
-        return { data: result, meta: { total: result.length } };
-      }
-    } catch (err) {}
+    let result = await this.prisma.hrmLocation.findMany({
+      where,
+      include: { branch: true, _count: { select: { employees: true } } },
+      orderBy: [{ isHeadquarters: 'desc' }, { createdAt: 'desc' }],
+    });
 
-    let result = [...this.items];
     if (query?.search) {
       const q = String(query.search).toLowerCase();
-      result = result.filter((item) =>
-        Object.values(item).some(
-          (val) => typeof val === 'string' && val.toLowerCase().includes(q),
-        ),
+      result = result.filter(
+        (item) =>
+          item.name?.toLowerCase().includes(q) ||
+          item.city?.toLowerCase().includes(q) ||
+          item.state?.toLowerCase().includes(q) ||
+          item.code?.toLowerCase().includes(q),
       );
     }
-    if (query?.status) {
-      result = result.filter((item) => item.status === query.status);
-    }
-    return { data: result, meta: { total: result.length } };
+
+    return {
+      data: result.map((l) => ({
+        ...l,
+        branchName: l.branch?.name || null,
+        employeeCount: l._count?.employees ?? 0,
+      })),
+      meta: { total: result.length },
+    };
   }
 
   async findOne(id: string) {
-    try {
-      const item = await this.prisma.hrmLocation.findFirst({
-        where: { OR: [{ id }, { code: id }] },
-      });
-      if (item) return item;
-    } catch (err) {}
-
-    const item = this.items.find((i) => i.id === id || i.code === id);
+    const item = await this.prisma.hrmLocation.findFirst({
+      where: { OR: [{ id }, { code: id }], isDeleted: false },
+      include: { branch: true },
+    });
     if (!item) throw new NotFoundException(`Location with ID ${id} not found`);
     return item;
   }
 
-  async create(data: any) {
-    const name = data.name || 'New Location';
-    const code = data.code || name.substring(0, 3).toUpperCase();
-    const address = data.address || null;
-    const city = data.city || null;
-    const state = data.state || null;
-    const country = data.country || null;
-    const isHeadquarters = Boolean(data.isHeadquarters);
-    const status = data.status || 'ACTIVE';
+  async create(data: any, user?: any) {
+    const name = String(data.name || '').trim();
+    if (!name) throw new BadRequestException('Location name is required');
+    const code = (data.code || name.replace(/[^a-zA-Z0-9]/g, '').slice(0, 6)).toUpperCase();
 
-    try {
-      const created = await this.prisma.hrmLocation.create({
-        data: {
-          ...(data.id ? { id: String(data.id) } : {}),
-          name,
-          code,
-          address,
-          city,
-          state,
-          country,
-          isHeadquarters,
-          status,
-        },
-      });
-      this.items.unshift(created);
-      return created;
-    } catch (err) {
-      const newItem = {
-        id: data.id || `loc-${Date.now()}`,
+    const created = await this.prisma.hrmLocation.create({
+      data: {
         name,
         code,
-        address,
-        city,
-        state,
-        country,
-        isHeadquarters,
-        status,
-        createdAt: new Date().toISOString(),
-        updatedAt: new Date().toISOString(),
-        ...data,
-      };
-      this.items.unshift(newItem);
-      return newItem;
-    }
+        branchId: data.branchId || null,
+        address: data.address || null,
+        city: data.city || null,
+        state: data.state || null,
+        pinCode: data.pinCode || null,
+        country: data.country || 'India',
+        timezone: data.timezone || 'Asia/Kolkata',
+        isHeadquarters: Boolean(data.isHeadquarters),
+        status: data.status || 'ACTIVE',
+        workspaceId: user?.activeWorkspaceId ?? null,
+      },
+      include: { branch: true },
+    });
+
+    await this.auditHelper.logAction({
+      action: 'CREATE',
+      entityType: 'HRM_LOCATION',
+      entityId: created.id,
+      entityName: created.name,
+      user,
+    });
+
+    return created;
   }
 
-  async update(id: string, data: any) {
-    try {
-      const updated = await this.prisma.hrmLocation.update({
-        where: { id },
-        data: {
-          ...(data.name ? { name: data.name } : {}),
-          ...(data.code !== undefined ? { code: data.code } : {}),
-          ...(data.address !== undefined ? { address: data.address } : {}),
-          ...(data.city !== undefined ? { city: data.city } : {}),
-          ...(data.state !== undefined ? { state: data.state } : {}),
-          ...(data.country !== undefined ? { country: data.country } : {}),
-          ...(data.isHeadquarters !== undefined ? { isHeadquarters: Boolean(data.isHeadquarters) } : {}),
-          ...(data.status ? { status: data.status } : {}),
-        },
-      });
-      const idx = this.items.findIndex((i) => i.id === id);
-      if (idx !== -1) this.items[idx] = { ...this.items[idx], ...updated };
-      return updated;
-    } catch (err) {
-      const index = this.items.findIndex((i) => i.id === id);
-      if (index === -1) throw new NotFoundException(`Location with ID ${id} not found`);
-      this.items[index] = { ...this.items[index], ...data, updatedAt: new Date().toISOString() };
-      return this.items[index];
-    }
+  async update(id: string, data: any, user?: any) {
+    await this.findOne(id);
+    const updated = await this.prisma.hrmLocation.update({
+      where: { id },
+      data: {
+        ...(data.name !== undefined ? { name: String(data.name).trim() } : {}),
+        ...(data.code !== undefined ? { code: String(data.code).toUpperCase() } : {}),
+        ...(data.branchId !== undefined ? { branchId: data.branchId || null } : {}),
+        ...(data.address !== undefined ? { address: data.address } : {}),
+        ...(data.city !== undefined ? { city: data.city } : {}),
+        ...(data.state !== undefined ? { state: data.state } : {}),
+        ...(data.pinCode !== undefined ? { pinCode: data.pinCode } : {}),
+        ...(data.country !== undefined ? { country: data.country } : {}),
+        ...(data.timezone !== undefined ? { timezone: data.timezone } : {}),
+        ...(data.isHeadquarters !== undefined ? { isHeadquarters: Boolean(data.isHeadquarters) } : {}),
+        ...(data.status !== undefined ? { status: data.status } : {}),
+      },
+      include: { branch: true },
+    });
+
+    await this.auditHelper.logAction({
+      action: 'UPDATE',
+      entityType: 'HRM_LOCATION',
+      entityId: updated.id,
+      entityName: updated.name,
+      user,
+    });
+
+    return updated;
   }
 
-  async remove(id: string) {
-    try {
-      const deleted = await this.prisma.hrmLocation.delete({ where: { id } });
-      const idx = this.items.findIndex((i) => i.id === id);
-      if (idx !== -1) this.items.splice(idx, 1);
-      return { message: 'Location successfully deleted', item: deleted };
-    } catch (err) {
-      const index = this.items.findIndex((i) => i.id === id);
-      if (index === -1) throw new NotFoundException(`Location with ID ${id} not found`);
-      const removed = this.items.splice(index, 1)[0];
-      return { message: 'Location successfully deleted', item: removed };
-    }
+  async remove(id: string, user?: any) {
+    const loc = await this.findOne(id);
+    const updated = await this.prisma.hrmLocation.update({
+      where: { id },
+      data: { isDeleted: true, deletedAt: new Date(), status: 'INACTIVE' },
+    });
+    await this.auditHelper.logAction({
+      action: 'DELETE',
+      entityType: 'HRM_LOCATION',
+      entityId: loc.id,
+      entityName: loc.name,
+      user,
+    });
+    return { message: 'Location archived', item: updated };
   }
 }

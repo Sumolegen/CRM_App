@@ -1,62 +1,50 @@
 import { Controller, Get, Post, Patch, Delete, Body, Param, Query, UseGuards } from '@nestjs/common';
-import { ApiTags, ApiOperation, ApiResponse, ApiBearerAuth, ApiQuery, ApiParam, ApiBody } from '@nestjs/swagger';
+import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
 import { HrmDesignationsService } from './designations.service';
 import { JwtAuthGuard } from '../../platform/auth/guards/jwt-auth.guard';
 import { RolesGuard } from '../../common/guards/roles.guard';
+import { CurrentUser } from '../../common/decorators/current-user.decorator';
+import { HrmPermissions, HrmPermissionsGuard } from '../common/hrm-permissions.guard';
 
 @ApiTags('HRM - Designations')
 @ApiBearerAuth('JWT-auth')
-@UseGuards(JwtAuthGuard, RolesGuard)
+@UseGuards(JwtAuthGuard, RolesGuard, HrmPermissionsGuard)
 @Controller('hrm/designations')
 export class HrmDesignationsController {
   constructor(private readonly service: HrmDesignationsService) {}
 
   @Get()
+  @HrmPermissions('hrm.employees:read')
   @ApiOperation({ summary: 'List all designations' })
-  @ApiQuery({ name: 'search', required: false, description: 'Keyword search filter' })
-  @ApiQuery({ name: 'status', required: false, description: 'Status filter' })
-  @ApiResponse({ status: 200, description: 'List of designations' })
-  async findAll(@Query() query: any) {
-    return this.service.findAll(query);
+  async findAll(@Query() query: any, @CurrentUser() user: any) {
+    return this.service.findAll(query, user);
   }
 
   @Get(':id')
+  @HrmPermissions('hrm.employees:read')
   @ApiOperation({ summary: 'Get Designation by ID' })
-  @ApiParam({ name: 'id', description: 'Item unique identifier' })
-  @ApiResponse({ status: 200, description: 'Designation details' })
-  @ApiResponse({ status: 404, description: 'Item not found' })
   async findOne(@Param('id') id: string) {
     return this.service.findOne(id);
   }
 
   @Post()
+  @HrmPermissions('hrm.org:manage')
   @ApiOperation({ summary: 'Create a new Designation' })
-  @ApiBody({ schema: { type: 'object', example: {
-  "id": "des-01",
-  "code": "SE-L1",
-  "title": "Junior Software Engineer",
-  "department": "Engineering",
-  "rank": 1,
-  "status": "ACTIVE"
-} } })
-  @ApiResponse({ status: 201, description: 'Designation created successfully' })
-  async create(@Body() body: any) {
-    return this.service.create(body);
+  async create(@Body() body: any, @CurrentUser() user: any) {
+    return this.service.create(body, user);
   }
 
   @Patch(':id')
-  @ApiOperation({ summary: 'Update an existing Designation' })
-  @ApiParam({ name: 'id', description: 'Item unique identifier' })
-  @ApiResponse({ status: 200, description: 'Designation updated successfully' })
-  async update(@Param('id') id: string, @Body() body: any) {
-    return this.service.update(id, body);
+  @HrmPermissions('hrm.org:manage')
+  @ApiOperation({ summary: 'Update a Designation' })
+  async update(@Param('id') id: string, @Body() body: any, @CurrentUser() user: any) {
+    return this.service.update(id, body, user);
   }
 
   @Delete(':id')
-  @ApiOperation({ summary: 'Delete a Designation' })
-  @ApiParam({ name: 'id', description: 'Item unique identifier' })
-  @ApiResponse({ status: 200, description: 'Designation deleted successfully' })
-  async remove(@Param('id') id: string) {
-    return this.service.remove(id);
+  @HrmPermissions('hrm.org:manage')
+  @ApiOperation({ summary: 'Soft-delete a Designation' })
+  async remove(@Param('id') id: string, @CurrentUser() user: any) {
+    return this.service.remove(id, user);
   }
 }

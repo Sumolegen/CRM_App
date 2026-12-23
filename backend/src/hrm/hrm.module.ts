@@ -2,6 +2,7 @@ import { Module } from '@nestjs/common';
 import { HrmCommonModule } from './common/hrm-common.module';
 import { HrmStatutoryRulesModule } from './statutory-rules/statutory-rules.module';
 import { HrmDashboardModule } from './dashboard/dashboard.module';
+import { HrmBranchesModule } from './branches/branches.module';
 import { HrmEmployeesModule } from './employees/employees.module';
 import { HrmDepartmentsModule } from './departments/departments.module';
 import { HrmDesignationsModule } from './designations/designations.module';
@@ -16,6 +17,7 @@ import { HrmEmployeeCertificationsModule } from './employee-certifications/emplo
 import { HrmEmployeeHistoryModule } from './employee-history/employee-history.module';
 import { HrmReportingModule } from './reporting/reporting.module';
 import { HrmAttendanceModule } from './attendance/attendance.module';
+import { HrmOvertimeModule } from './overtime/overtime.module';
 import { HrmLeaveManagementModule } from './leave-management/leave-management.module';
 import { HrmShiftsModule } from './shifts/shifts.module';
 import { HrmPayrollModule } from './payroll/payroll.module';
@@ -33,6 +35,7 @@ import { HrmReportsModule } from './reports/reports.module';
     HrmCommonModule,
     HrmStatutoryRulesModule,
     HrmDashboardModule,
+    HrmBranchesModule,
     HrmEmployeesModule,
     HrmDepartmentsModule,
     HrmDesignationsModule,
@@ -47,6 +50,7 @@ import { HrmReportsModule } from './reports/reports.module';
     HrmEmployeeHistoryModule,
     HrmReportingModule,
     HrmAttendanceModule,
+    HrmOvertimeModule,
     HrmLeaveManagementModule,
     HrmShiftsModule,
     HrmPayrollModule,
@@ -63,6 +67,7 @@ import { HrmReportsModule } from './reports/reports.module';
     HrmCommonModule,
     HrmStatutoryRulesModule,
     HrmDashboardModule,
+    HrmBranchesModule,
     HrmEmployeesModule,
     HrmDepartmentsModule,
     HrmDesignationsModule,
@@ -77,6 +82,7 @@ import { HrmReportsModule } from './reports/reports.module';
     HrmEmployeeHistoryModule,
     HrmReportingModule,
     HrmAttendanceModule,
+    HrmOvertimeModule,
     HrmLeaveManagementModule,
     HrmShiftsModule,
     HrmPayrollModule,

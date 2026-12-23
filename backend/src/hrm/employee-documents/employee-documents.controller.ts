@@ -1,63 +1,142 @@
-import { Controller, Get, Post, Patch, Delete, Body, Param, Query, UseGuards } from '@nestjs/common';
-import { ApiTags, ApiOperation, ApiResponse, ApiBearerAuth, ApiQuery, ApiParam, ApiBody } from '@nestjs/swagger';
-import { HrmEmployeeDocumentsService } from './employee-documents.service';
+import {
+  Controller,
+  Get,
+  Post,
+  Patch,
+  Delete,
+  Body,
+  Param,
+  Query,
+  Res,
+  UseGuards,
+  UseInterceptors,
+  UploadedFile,
+  BadRequestException,
+} from '@nestjs/common';
+import { FileInterceptor } from '@nestjs/platform-express';
+import {
+  ApiTags,
+  ApiOperation,
+  ApiBearerAuth,
+  ApiConsumes,
+  ApiBody,
+} from '@nestjs/swagger';
+import type { Response } from 'express';
+import {
+  HrmEmployeeDocumentsService,
+  type UploadedHrmFile,
+} from './employee-documents.service';
 import { JwtAuthGuard } from '../../platform/auth/guards/jwt-auth.guard';
 import { RolesGuard } from '../../common/guards/roles.guard';
+import { CurrentUser } from '../../common/decorators/current-user.decorator';
+import {
+  HrmPermissions,
+  HrmPermissionsGuard,
+} from '../common/hrm-permissions.guard';
 
 @ApiTags('HRM - Employee Documents')
 @ApiBearerAuth('JWT-auth')
-@UseGuards(JwtAuthGuard, RolesGuard)
+@UseGuards(JwtAuthGuard, RolesGuard, HrmPermissionsGuard)
 @Controller('hrm/employee-documents')
 export class HrmEmployeeDocumentsController {
   constructor(private readonly service: HrmEmployeeDocumentsService) {}
 
   @Get()
-  @ApiOperation({ summary: 'List all employeedocuments' })
-  @ApiQuery({ name: 'search', required: false, description: 'Keyword search filter' })
-  @ApiQuery({ name: 'status', required: false, description: 'Status filter' })
-  @ApiResponse({ status: 200, description: 'List of employeedocuments' })
-  async findAll(@Query() query: any) {
-    return this.service.findAll(query);
+  @HrmPermissions('hrm.employees:read')
+  @ApiOperation({ summary: 'List employee KYC, educational & employment documents' })
+  async findAll(@Query() query: any, @CurrentUser() user: any) {
+    return this.service.findAll(query, user);
   }
 
   @Get(':id')
+  @HrmPermissions('hrm.employees:read')
   @ApiOperation({ summary: 'Get EmployeeDocument by ID' })
-  @ApiParam({ name: 'id', description: 'Item unique identifier' })
-  @ApiResponse({ status: 200, description: 'EmployeeDocument details' })
-  @ApiResponse({ status: 404, description: 'Item not found' })
   async findOne(@Param('id') id: string) {
     return this.service.findOne(id);
   }
 
+  @Get(':id/download')
+  @HrmPermissions('hrm.employees:read')
+  @ApiOperation({ summary: 'Download uploaded document binary' })
+  async download(@Param('id') id: string, @Res() res: Response) {
+    const { record } = await this.service.getDownloadInfo(id);
+    return res.download(record.path, record.originalName);
+  }
+
+  @Post('upload')
+  @HrmPermissions('hrm.employees:write')
+  @ApiOperation({ summary: 'Upload an Indian KYC / HR document file securely (PDF/JPG/PNG up to 5MB)' })
+  @ApiConsumes('multipart/form-data')
+  @ApiBody({
+    schema: {
+      type: 'object',
+      properties: {
+        file: { type: 'string', format: 'binary' },
+        employeeId: { type: 'string' },
+        documentType: { type: 'string', example: 'PAN_CARD' },
+        documentNumber: { type: 'string' },
+        title: { type: 'string' },
+      },
+    },
+  })
+  @UseInterceptors(
+    FileInterceptor('file', {
+      limits: { fileSize: 5 * 1024 * 1024 },
+      fileFilter: (_req, file, cb) => {
+        const allowed = [
+          'application/pdf',
+          'image/jpeg',
+          'image/png',
+          'application/msword',
+          'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+        ];
+        if (!allowed.includes(file.mimetype)) {
+          return cb(
+            new BadRequestException('Only PDF, JPG, PNG, and DOC/DOCX files are permitted'),
+            false,
+          );
+        }
+        cb(null, true);
+      },
+    }),
+  )
+  async upload(
+    @UploadedFile() file: UploadedHrmFile,
+    @Body() body: any,
+    @CurrentUser() user: any,
+  ) {
+    return this.service.uploadDocumentFile(file, body, user);
+  }
+
   @Post()
-  @ApiOperation({ summary: 'Create a new EmployeeDocument' })
-  @ApiBody({ schema: { type: 'object', example: {
-  "id": "doc-01",
-  "employeeId": "emp-101",
-  "title": "Employment Agreement 2023",
-  "documentType": "CONTRACT",
-  "fileUrl": "https://files.example.com/contracts/emp-101.pdf",
-  "expiryDate": null,
-  "status": "VERIFIED"
-} } })
-  @ApiResponse({ status: 201, description: 'EmployeeDocument created successfully' })
-  async create(@Body() body: any) {
-    return this.service.create(body);
+  @HrmPermissions('hrm.employees:write')
+  @ApiOperation({ summary: 'Register an EmployeeDocument metadata record' })
+  async create(@Body() body: any, @CurrentUser() user: any) {
+    return this.service.create(body, user);
+  }
+
+  @Patch(':id/verify')
+  @HrmPermissions('hrm.employees:write')
+  @ApiOperation({ summary: 'Verify or reject an employee document' })
+  async verify(
+    @Param('id') id: string,
+    @Body() body: { status: 'VERIFIED' | 'REJECTED'; rejectionReason?: string },
+    @CurrentUser() user: any,
+  ) {
+    return this.service.verifyDocument(id, body, user);
   }
 
   @Patch(':id')
-  @ApiOperation({ summary: 'Update an existing EmployeeDocument' })
-  @ApiParam({ name: 'id', description: 'Item unique identifier' })
-  @ApiResponse({ status: 200, description: 'EmployeeDocument updated successfully' })
+  @HrmPermissions('hrm.employees:write')
+  @ApiOperation({ summary: 'Update an EmployeeDocument' })
   async update(@Param('id') id: string, @Body() body: any) {
     return this.service.update(id, body);
   }
 
   @Delete(':id')
-  @ApiOperation({ summary: 'Delete a EmployeeDocument' })
-  @ApiParam({ name: 'id', description: 'Item unique identifier' })
-  @ApiResponse({ status: 200, description: 'EmployeeDocument deleted successfully' })
-  async remove(@Param('id') id: string) {
-    return this.service.remove(id);
+  @HrmPermissions('hrm.employees:delete')
+  @ApiOperation({ summary: 'Soft-delete an EmployeeDocument' })
+  async remove(@Param('id') id: string, @CurrentUser() user: any) {
+    return this.service.remove(id, user);
   }
 }

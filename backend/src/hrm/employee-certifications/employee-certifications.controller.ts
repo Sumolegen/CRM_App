@@ -1,63 +1,53 @@
 import { Controller, Get, Post, Patch, Delete, Body, Param, Query, UseGuards } from '@nestjs/common';
-import { ApiTags, ApiOperation, ApiResponse, ApiBearerAuth, ApiQuery, ApiParam, ApiBody } from '@nestjs/swagger';
+import { ApiTags, ApiOperation, ApiBearerAuth, ApiParam, ApiQuery } from '@nestjs/swagger';
 import { HrmEmployeeCertificationsService } from './employee-certifications.service';
 import { JwtAuthGuard } from '../../platform/auth/guards/jwt-auth.guard';
 import { RolesGuard } from '../../common/guards/roles.guard';
+import { CurrentUser } from '../../common/decorators/current-user.decorator';
+import { HrmPermissions, HrmPermissionsGuard } from '../common/hrm-permissions.guard';
 
 @ApiTags('HRM - Employee Certifications')
 @ApiBearerAuth('JWT-auth')
-@UseGuards(JwtAuthGuard, RolesGuard)
+@UseGuards(JwtAuthGuard, RolesGuard, HrmPermissionsGuard)
 @Controller('hrm/employee-certifications')
 export class HrmEmployeeCertificationsController {
   constructor(private readonly service: HrmEmployeeCertificationsService) {}
 
   @Get()
-  @ApiOperation({ summary: 'List all employeecertifications' })
-  @ApiQuery({ name: 'search', required: false, description: 'Keyword search filter' })
-  @ApiQuery({ name: 'status', required: false, description: 'Status filter' })
-  @ApiResponse({ status: 200, description: 'List of employeecertifications' })
-  async findAll(@Query() query: any) {
-    return this.service.findAll(query);
+  @HrmPermissions('hrm.employees:read')
+  @ApiOperation({ summary: 'List employee certifications' })
+  @ApiQuery({ name: 'search', required: false })
+  @ApiQuery({ name: 'employeeId', required: false })
+  async findAll(@Query() query: any, @CurrentUser() user: any) {
+    return this.service.findAll(query, user);
   }
 
   @Get(':id')
-  @ApiOperation({ summary: 'Get EmployeeCertification by ID' })
-  @ApiParam({ name: 'id', description: 'Item unique identifier' })
-  @ApiResponse({ status: 200, description: 'EmployeeCertification details' })
-  @ApiResponse({ status: 404, description: 'Item not found' })
+  @HrmPermissions('hrm.employees:read')
+  @ApiOperation({ summary: 'Get employee certification by ID' })
+  @ApiParam({ name: 'id', description: 'Certification ID' })
   async findOne(@Param('id') id: string) {
     return this.service.findOne(id);
   }
 
   @Post()
-  @ApiOperation({ summary: 'Create a new EmployeeCertification' })
-  @ApiBody({ schema: { type: 'object', example: {
-  "id": "cert-01",
-  "employeeId": "emp-101",
-  "certificationName": "AWS Certified Solutions Architect - Professional",
-  "issuingOrganization": "Amazon Web Services",
-  "issueDate": "2022-09-15",
-  "expiryDate": "2025-09-15",
-  "credentialId": "AWS-PSA-99412"
-} } })
-  @ApiResponse({ status: 201, description: 'EmployeeCertification created successfully' })
-  async create(@Body() body: any) {
-    return this.service.create(body);
+  @HrmPermissions('hrm.employees:write')
+  @ApiOperation({ summary: 'Add an employee certification' })
+  async create(@Body() body: any, @CurrentUser() user: any) {
+    return this.service.create(body, user);
   }
 
   @Patch(':id')
-  @ApiOperation({ summary: 'Update an existing EmployeeCertification' })
-  @ApiParam({ name: 'id', description: 'Item unique identifier' })
-  @ApiResponse({ status: 200, description: 'EmployeeCertification updated successfully' })
-  async update(@Param('id') id: string, @Body() body: any) {
-    return this.service.update(id, body);
+  @HrmPermissions('hrm.employees:write')
+  @ApiOperation({ summary: 'Update an employee certification' })
+  async update(@Param('id') id: string, @Body() body: any, @CurrentUser() user: any) {
+    return this.service.update(id, body, user);
   }
 
   @Delete(':id')
-  @ApiOperation({ summary: 'Delete a EmployeeCertification' })
-  @ApiParam({ name: 'id', description: 'Item unique identifier' })
-  @ApiResponse({ status: 200, description: 'EmployeeCertification deleted successfully' })
-  async remove(@Param('id') id: string) {
-    return this.service.remove(id);
+  @HrmPermissions('hrm.employees:delete')
+  @ApiOperation({ summary: 'Soft-delete an employee certification' })
+  async remove(@Param('id') id: string, @CurrentUser() user: any) {
+    return this.service.remove(id, user);
   }
 }
