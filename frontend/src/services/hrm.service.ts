@@ -67,6 +67,9 @@ export const hrmService = {
   async getDashboardOverview(): Promise<any> {
     return api.get<any>('/hrm/dashboard/overview');
   },
+  async getDashboardRecentActivity(): Promise<any[]> {
+    return api.get<any[]>('/hrm/dashboard/recent-activity');
+  },
 
   // 1b. Branches, Cost Centres & Job Roles
   async getBranches(params?: any): Promise<{ data: HrmBranch[]; meta: { total: number } }> {
@@ -743,6 +746,38 @@ export const hrmService = {
   },
   async getPayrollReport(): Promise<any> {
     return api.get('/hrm/reports/payroll-summary');
+  },
+  async generateReport(params: Record<string, any>): Promise<any> {
+    return api.get(`/hrm/reports/generate${toQuery(params)}`);
+  },
+  async downloadReportExport(params: Record<string, any>, format: 'csv' | 'excel' | 'html'): Promise<void> {
+    const ext = format === 'excel' ? 'xls' : format;
+    return api.downloadFile(
+      `/hrm/reports/export${toQuery({ ...params, format })}`,
+      `${params.type || 'hrm_report'}.${ext}`,
+    );
+  },
+
+  // 26b. Unified Statutory Compliance Register (Module 22)
+  async getComplianceRegister(params?: Record<string, any>): Promise<{ data: any[]; summary: any }> {
+    return api.get(`/hrm/indian-compliance/register${toQuery(params)}`);
+  },
+  async syncComplianceRegister(data: { month: number; year: number; branchId?: string }): Promise<any> {
+    return api.post('/hrm/indian-compliance/register/sync', data);
+  },
+  async createComplianceRegisterItem(data: any): Promise<any> {
+    return api.post('/hrm/indian-compliance/register', data);
+  },
+  async updateComplianceRegisterItem(id: string, data: any): Promise<any> {
+    return api.patch(`/hrm/indian-compliance/register/${id}`, data);
+  },
+
+  // 26c. HR & Statutory Alerts / Notifications (Module 26)
+  async getHrmNotificationFeed(): Promise<{ liveAlerts: any[]; inAppNotifications: any[]; unreadCount: number }> {
+    return api.get('/hrm/notifications/feed');
+  },
+  async scanHrmAlerts(sendEmails = false): Promise<any> {
+    return api.post('/hrm/notifications/scan', { sendEmails });
   },
 
   // 27. Maternity Benefits (Restricted)

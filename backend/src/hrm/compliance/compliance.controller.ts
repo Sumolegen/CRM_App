@@ -18,13 +18,17 @@ import { HrmPermissions, HrmPermissionsGuard } from '../common/hrm-permissions.g
 import { HrmStatutoryContribService } from './pf-esi-pt-lwf.service';
 import { HrmTaxTdsService } from './tds-tax.service';
 import { HrmBenefitsComplianceService } from './gratuity-bonus-minwage.service';
+import { HrmComplianceRegisterService } from './compliance-register.service';
 import {
   ComputeBonusBatchDto,
   ComputeGratuityDto,
+  CreateComplianceRecordDto,
   GenerateChallanDto,
   PayGratuityDto,
   RecordChallanPaymentDto,
   RunMinWageAuditDto,
+  SyncComplianceRegisterDto,
+  UpdateComplianceRecordDto,
   UpsertTaxDeclarationDto,
   VerifyTaxDeclarationDto,
 } from './dto/compliance.dto';
@@ -38,6 +42,7 @@ export class HrmIndianComplianceController {
     private readonly contribService: HrmStatutoryContribService,
     private readonly taxService: HrmTaxTdsService,
     private readonly benefitsService: HrmBenefitsComplianceService,
+    private readonly registerService: HrmComplianceRegisterService,
   ) {}
 
   // ==================== EPF / EPS / EDLI + ECR ====================
@@ -278,5 +283,39 @@ export class HrmIndianComplianceController {
     @CurrentUser() user: any,
   ) {
     return this.benefitsService.updateMinWageAlert(id, alertStatus || 'ACKNOWLEDGED', user);
+  }
+
+  // ==================== UNIFIED COMPLIANCE REGISTER (MODULE 22) ====================
+
+  @Get('register')
+  @HrmPermissions('hrm.compliance:read')
+  @ApiOperation({ summary: 'List Indian statutory compliance register (filtered by applicability, state, frequency & status)' })
+  async listRegister(@Query() query: any, @CurrentUser() user: any) {
+    return this.registerService.listComplianceRecords(query, user);
+  }
+
+  @Post('register/sync')
+  @HrmPermissions('hrm.compliance:manage')
+  @ApiOperation({ summary: 'Auto-generate applicable compliance obligations for branch state, headcount & establishment type' })
+  async syncRegister(@Body() dto: SyncComplianceRegisterDto, @CurrentUser() user: any) {
+    return this.registerService.syncComplianceRegister(dto, user);
+  }
+
+  @Post('register')
+  @HrmPermissions('hrm.compliance:manage')
+  @ApiOperation({ summary: 'Create a custom statutory compliance obligation entry' })
+  async createRegisterItem(@Body() dto: CreateComplianceRecordDto, @CurrentUser() user: any) {
+    return this.registerService.createComplianceRecord(dto, user);
+  }
+
+  @Patch('register/:id')
+  @HrmPermissions('hrm.compliance:manage')
+  @ApiOperation({ summary: 'Update compliance payment status, filing status, challan & acknowledgement numbers' })
+  async updateRegisterItem(
+    @Param('id') id: string,
+    @Body() dto: UpdateComplianceRecordDto,
+    @CurrentUser() user: any,
+  ) {
+    return this.registerService.updateComplianceRecord(id, dto, user);
   }
 }

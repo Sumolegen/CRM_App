@@ -30,6 +30,7 @@ import { HrmExpensesModule } from './expenses/expenses.module';
 import { HrmAssetsModule } from './assets/assets.module';
 import { HrmTrainingModule } from './training/training.module';
 import { HrmHelpdeskModule } from './helpdesk/helpdesk.module';
+import { HrmNotificationsModule } from './notifications/hrm-notifications.module';
 import { HrmReportsModule } from './reports/reports.module';
 
 @Module({
@@ -65,6 +66,7 @@ import { HrmReportsModule } from './reports/reports.module';
     HrmAssetsModule,
     HrmTrainingModule,
     HrmHelpdeskModule,
+    HrmNotificationsModule,
     HrmReportsModule,
   ],
   exports: [
@@ -99,6 +101,7 @@ import { HrmReportsModule } from './reports/reports.module';
     HrmAssetsModule,
     HrmTrainingModule,
     HrmHelpdeskModule,
+    HrmNotificationsModule,
     HrmReportsModule,
   ],
 })

@@ -247,3 +247,101 @@ export class RunMinWageAuditDto {
   @IsString()
   branchId?: string;
 }
+
+export class SyncComplianceRegisterDto {
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  @Max(12)
+  month: number;
+
+  @Type(() => Number)
+  @IsInt()
+  @Min(2000)
+  year: number;
+
+  @IsOptional()
+  @IsString()
+  branchId?: string;
+}
+
+export class CreateComplianceRecordDto {
+  @IsString()
+  complianceName: string;
+
+  @IsString()
+  complianceCode: string;
+
+  @IsString()
+  statutoryCategory: string;
+
+  @IsOptional()
+  @IsString()
+  branchId?: string;
+
+  @IsOptional()
+  @IsString()
+  state?: string;
+
+  @IsOptional()
+  @IsString()
+  establishmentType?: string;
+
+  @IsIn(['MONTHLY', 'QUARTERLY', 'HALF_YEARLY', 'ANNUAL', 'EVENT_BASED'])
+  frequency: string;
+
+  @IsString()
+  periodLabel: string;
+
+  @IsDateString()
+  dueDate: string;
+
+  @IsOptional()
+  @IsString()
+  responsiblePersonName?: string;
+
+  @IsOptional()
+  @Type(() => Number)
+  @IsNumber()
+  @Min(0)
+  amountPayable?: number;
+
+  @IsOptional()
+  @IsString()
+  applicabilityReason?: string;
+}
+
+export class UpdateComplianceRecordDto {
+  @IsOptional()
+  @IsIn(['PENDING', 'PAID', 'OVERDUE', 'NOT_APPLICABLE'])
+  paymentStatus?: string;
+
+  @IsOptional()
+  @IsIn(['PENDING', 'PREPARED', 'FILED', 'ACKNOWLEDGED'])
+  filingStatus?: string;
+
+  @IsOptional()
+  @Type(() => Number)
+  @IsNumber()
+  @Min(0)
+  amountPayable?: number;
+
+  @IsOptional()
+  @IsString()
+  challanNumber?: string;
+
+  @IsOptional()
+  @IsString()
+  acknowledgementNumber?: string;
+
+  @IsOptional()
+  supportingDocuments?: any;
+
+  @IsOptional()
+  @IsString()
+  responsiblePersonName?: string;
+
+  @IsOptional()
+  @IsString()
+  remarks?: string;
+}

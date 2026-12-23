@@ -317,4 +317,45 @@ export class EmailService {
             );
         }
     }
+
+    async sendSystemNotificationEmail(
+        email: string,
+        subject: string,
+        heading: string,
+        bodyText: string,
+        actionLink?: string,
+    ): Promise<void> {
+        if (!email || !email.includes('@')) {
+            return;
+        }
+
+        if (!this.isConfigured || !this.transporter) {
+            this.logger.log(`[DEV MODE] Notification email to ${email}: [${subject}] ${bodyText}`);
+            return;
+        }
+
+        const safeHeading = this.escapeHtml(heading);
+        const safeBody = this.escapeHtml(bodyText);
+
+        try {
+            await this.transporter.sendMail({
+                from: this.sender,
+                to: email,
+                subject,
+                text: `${heading}\n\n${bodyText}${actionLink ? `\n\nOpen: ${actionLink}` : ''}`,
+                html: `
+          <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; max-width: 580px; margin: 0 auto; padding: 24px; border: 1px solid #e2e8f0; border-radius: 10px; background: #ffffff; color: #1e293b;">
+            <h2 style="color: #065f46; margin: 0 0 12px 0; font-size: 18px;">${safeHeading}</h2>
+            <p style="font-size: 14px; line-height: 1.6;">${safeBody}</p>
+            ${actionLink ? `<p style="margin-top: 18px;"><a href="${this.escapeHtml(actionLink)}" style="background:#10b981;color:#fff;padding:10px 20px;border-radius:6px;text-decoration:none;font-size:13px;font-weight:600;">View in HRMS</a></p>` : ''}
+          </div>
+        `,
+            });
+        } catch (error) {
+            this.logger.error(
+                `Failed to send system notification email to ${email}`,
+                error instanceof Error ? error.stack : String(error),
+            );
+        }
+    }
 }

@@ -14,10 +14,10 @@ import {
   FileTextIcon,
 } from '../../../components/common/Icons';
 
-type CompTab = 'epf' | 'esi' | 'pt_lwf' | 'challans' | 'tds' | 'gratuity' | 'bonus' | 'min_wages' | 'rules';
+type CompTab = 'register' | 'epf' | 'esi' | 'pt_lwf' | 'challans' | 'tds' | 'gratuity' | 'bonus' | 'min_wages' | 'rules';
 
 export const IndianCompliancePage: React.FC = () => {
-  const [activeTab, setActiveTab] = useState<CompTab>('epf');
+  const [activeTab, setActiveTab] = useState<CompTab>('register');
   const [employees, setEmployees] = useState<HrmEmployee[]>([]);
   const [branches, setBranches] = useState<HrmBranch[]>([]);
 
@@ -26,6 +26,18 @@ export const IndianCompliancePage: React.FC = () => {
   const [year, setYear] = useState(now.getFullYear());
   const [financialYear, setFinancialYear] = useState('2026-27');
   const [stateFilter, setStateFilter] = useState('ALL');
+
+  const [registerData, setRegisterData] = useState<{ data: any[]; summary: any }>({ data: [], summary: {} });
+  const [registerCatFilter, setRegisterCatFilter] = useState('ALL');
+  const [editRegModal, setEditRegModal] = useState<any>(null);
+  const [regForm, setRegForm] = useState({
+    paymentStatus: 'PAID',
+    filingStatus: 'FILED',
+    challanNumber: '',
+    acknowledgementNumber: '',
+    amountPayable: '',
+    remarks: '',
+  });
 
   const [pfData, setPfData] = useState<any>({ data: [], summary: {} });
   const [ecrPreview, setEcrPreview] = useState<any>(null);
@@ -73,10 +85,14 @@ export const IndianCompliancePage: React.FC = () => {
       setLoading(true);
       setError(null);
       const [
-        empRes, brRes, pfRes, esiRes, ptRes, lwfRes, chRes, declRes, tcRes, grRes, bnRes, mwRes, rlRes,
+        empRes, brRes, regRes, pfRes, esiRes, ptRes, lwfRes, chRes, declRes, tcRes, grRes, bnRes, mwRes, rlRes,
       ] = await Promise.all([
         hrmService.getEmployees().catch(() => ({ data: [] })),
         hrmService.getBranches().catch(() => ({ data: [] })),
+        hrmService.getComplianceRegister({
+          ...(stateFilter !== 'ALL' ? { state: stateFilter } : {}),
+          ...(registerCatFilter !== 'ALL' ? { statutoryCategory: registerCatFilter } : {}),
+        }).catch(() => ({ data: [], summary: {} })),
         hrmService.getPfLedger().catch(() => ({ data: [], summary: {} })),
         hrmService.getEsiLedger().catch(() => ({ data: [], summary: {} })),
         hrmService.getPtLedger(stateFilter !== 'ALL' ? { state: stateFilter } : undefined).catch(() => ({ data: [], stateBreakdown: [], configuredStateSlabs: [], totalPtPayable: 0 })),
@@ -92,6 +108,7 @@ export const IndianCompliancePage: React.FC = () => {
 
       setEmployees((empRes as any)?.data || []);
       setBranches((brRes as any)?.data || []);
+      setRegisterData(regRes);
       setPfData(pfRes);
       setEsiData(esiRes);
       setPtData(ptRes);
@@ -108,7 +125,7 @@ export const IndianCompliancePage: React.FC = () => {
     } finally {
       setLoading(false);
     }
-  }, [financialYear, stateFilter]);
+  }, [financialYear, stateFilter, registerCatFilter]);
 
   useEffect(() => {
     loadData();
@@ -178,6 +195,7 @@ export const IndianCompliancePage: React.FC = () => {
       <div className="hrm-toolbar-card" style={{ marginBottom: 16 }}>
         <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
           {([
+            ['register', `Compliance Calendar (${registerData.summary?.total || 0})`],
             ['epf', 'EPF / EPS / ECR'],
             ['esi', 'ESIC'],
             ['pt_lwf', 'PT & LWF (State)'],
@@ -212,6 +230,148 @@ export const IndianCompliancePage: React.FC = () => {
           </select>
         </div>
       </div>
+
+      {/* 0. UNIFIED STATUTORY COMPLIANCE CALENDAR & REGISTER */}
+      {activeTab === 'register' && (
+        <>
+          <div className="erp-stats-grid" style={{ marginBottom: 14 }}>
+            <div className="erp-stat-card"><div className="erp-stat-header">Applicable Obligations</div><div className="erp-stat-value">{registerData.summary?.total ?? 0}</div></div>
+            <div className="erp-stat-card"><div className="erp-stat-header">Due Within 7 Days</div><div className="erp-stat-value" style={{ color: '#d97706' }}>{registerData.summary?.upcoming7DaysCount ?? 0}</div></div>
+            <div className="erp-stat-card"><div className="erp-stat-header">Overdue Compliance</div><div className="erp-stat-value" style={{ color: '#dc2626' }}>{registerData.summary?.overdueCount ?? 0}</div></div>
+            <div className="erp-stat-card"><div className="erp-stat-header">Pending Payable (₹)</div><div className="erp-stat-value" style={{ color: '#059669' }}>{formatInr(registerData.summary?.totalAmountPayable ?? 0)}</div></div>
+          </div>
+
+          <div style={{ display: 'flex', gap: 10, alignItems: 'center', justifyContent: 'space-between', marginBottom: 14, flexWrap: 'wrap' }}>
+            <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+              <button
+                type="button"
+                className="erp-btn erp-btn-primary"
+                onClick={async () => {
+                  try {
+                    const res = await hrmService.syncComplianceRegister({ month, year });
+                    setSuccess(res.message || 'Synchronized applicable Indian statutory compliance obligations');
+                    loadData();
+                  } catch (err: any) {
+                    setError(err?.message || 'Failed to sync compliance obligations');
+                  }
+                }}
+              >
+                <ZapIcon size={14} /><span>Sync Applicable Statutory Obligations ({month}/{year})</span>
+              </button>
+              <select className="hrm-filter-select" value={registerCatFilter} onChange={(e) => setRegisterCatFilter(e.target.value)}>
+                <option value="ALL">All Categories</option>
+                <option value="EPF">EPF / EPS / EDLI</option>
+                <option value="ESI">ESIC</option>
+                <option value="PT">Professional Tax</option>
+                <option value="LWF">Labour Welfare Fund</option>
+                <option value="TDS">TDS / Form 24Q</option>
+                <option value="WAGE_REGISTER">Wage Register</option>
+                <option value="SHOPS_ESTABLISHMENT">Shops &amp; Establishments</option>
+                <option value="FACTORY">Factories Act</option>
+                <option value="CONTRACT_LABOUR">Contract Labour (CLRA)</option>
+                <option value="POSH">POSH Annual Return</option>
+              </select>
+            </div>
+            <span style={{ fontSize: 12, color: '#64748b' }}>Auto-evaluates branch state, establishment type &amp; active headcount rules</span>
+          </div>
+
+          <div className="hrm-table-card" style={{ marginBottom: 16 }}>
+            <div className="hrm-table-scroll">
+              <table className="hrm-data-table">
+                <thead>
+                  <tr>
+                    <th>Compliance &amp; Applicability</th>
+                    <th>Category · State</th>
+                    <th>Freq / Period</th>
+                    <th>Due Date</th>
+                    <th className="is-right">Payable (₹)</th>
+                    <th>Payment / Filing</th>
+                    <th>Action</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {registerData.data.length === 0 ? (
+                    <tr><td colSpan={7} style={{ textAlign: 'center', padding: 28, color: '#64748b' }}>Click &ldquo;Sync Applicable Statutory Obligations&rdquo; to build the compliance register from your active branches &amp; staff.</td></tr>
+                  ) : registerData.data.map((r) => (
+                    <tr key={r.id}>
+                      <td>
+                        <strong>{r.complianceName}</strong>
+                        <div style={{ fontSize: 11, color: '#64748b' }}>{r.applicabilityReason || r.complianceCode}</div>
+                      </td>
+                      <td>
+                        <span className="hrm-id-badge">{r.statutoryCategory}</span>
+                        <div style={{ fontSize: 11, color: '#475569' }}>{r.state}</div>
+                      </td>
+                      <td>{r.frequency} · {r.periodLabel}</td>
+                      <td>{formatIndianDate(r.dueDate)}</td>
+                      <td className="is-right"><strong>{formatInr(r.amountPayable || 0)}</strong></td>
+                      <td>
+                        <span className={`erp-badge ${r.paymentStatus === 'PAID' ? 'erp-badge-success' : r.paymentStatus === 'OVERDUE' ? 'erp-badge-danger' : 'erp-badge-warning'}`}>
+                          {r.paymentStatus}
+                        </span>{' '}
+                        <span className="erp-badge erp-badge-secondary">{r.filingStatus}</span>
+                        {r.acknowledgementNumber && <div style={{ fontSize: 11, color: '#059669' }}>Ack: {r.acknowledgementNumber}</div>}
+                      </td>
+                      <td>
+                        <button
+                          type="button"
+                          className="erp-btn erp-btn-sm erp-btn-secondary"
+                          onClick={() => {
+                            setRegForm({
+                              paymentStatus: r.paymentStatus === 'OVERDUE' ? 'PAID' : r.paymentStatus,
+                              filingStatus: r.filingStatus === 'PENDING' ? 'FILED' : r.filingStatus,
+                              challanNumber: r.challanNumber || '',
+                              acknowledgementNumber: r.acknowledgementNumber || '',
+                              amountPayable: String(r.amountPayable || 0),
+                              remarks: '',
+                            });
+                            setEditRegModal(r);
+                          }}
+                        >Record Filing</button>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          {editRegModal && (
+            <div className="erp-modal-overlay" onClick={(e) => { if (e.target === e.currentTarget) setEditRegModal(null); }}>
+              <div className="erp-modal">
+                <div className="erp-modal-header"><h2 className="erp-modal-title">Update Compliance Record — {editRegModal.complianceCode}</h2><button type="button" className="erp-modal-close" onClick={() => setEditRegModal(null)}><XIcon size={18} /></button></div>
+                <form
+                  onSubmit={async (e) => {
+                    e.preventDefault();
+                    await hrmService.updateComplianceRegisterItem(editRegModal.id, {
+                      paymentStatus: regForm.paymentStatus,
+                      filingStatus: regForm.filingStatus,
+                      challanNumber: regForm.challanNumber || undefined,
+                      acknowledgementNumber: regForm.acknowledgementNumber || undefined,
+                      amountPayable: Number(regForm.amountPayable || 0),
+                      remarks: regForm.remarks || undefined,
+                    });
+                    setSuccess(`Updated compliance record ${editRegModal.complianceCode}`);
+                    setEditRegModal(null);
+                    loadData();
+                  }}
+                  className="erp-modal-body"
+                >
+                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10, marginBottom: 12 }}>
+                    <div className="erp-form-group"><label className="erp-form-label">Payment Status</label><select className="erp-form-select" value={regForm.paymentStatus} onChange={(e) => setRegForm({ ...regForm, paymentStatus: e.target.value })}><option value="PENDING">Pending</option><option value="PAID">Paid</option><option value="OVERDUE">Overdue</option><option value="NOT_APPLICABLE">Not Applicable</option></select></div>
+                    <div className="erp-form-group"><label className="erp-form-label">Filing Status</label><select className="erp-form-select" value={regForm.filingStatus} onChange={(e) => setRegForm({ ...regForm, filingStatus: e.target.value })}><option value="PENDING">Pending</option><option value="PREPARED">Prepared</option><option value="FILED">Filed</option><option value="ACKNOWLEDGED">Acknowledged</option></select></div>
+                    <div className="erp-form-group"><label className="erp-form-label">Challan / TRRN #</label><input className="erp-form-input" value={regForm.challanNumber} onChange={(e) => setRegForm({ ...regForm, challanNumber: e.target.value })} /></div>
+                    <div className="erp-form-group"><label className="erp-form-label">Acknowledgement #</label><input className="erp-form-input" value={regForm.acknowledgementNumber} onChange={(e) => setRegForm({ ...regForm, acknowledgementNumber: e.target.value })} /></div>
+                  </div>
+                  <div className="erp-form-group" style={{ marginBottom: 10 }}><label className="erp-form-label">Amount Payable (₹)</label><input type="number" className="erp-form-input" value={regForm.amountPayable} onChange={(e) => setRegForm({ ...regForm, amountPayable: e.target.value })} /></div>
+                  <div className="erp-form-group" style={{ marginBottom: 14 }}><label className="erp-form-label">Filing Audit Remark</label><input className="erp-form-input" value={regForm.remarks} onChange={(e) => setRegForm({ ...regForm, remarks: e.target.value })} /></div>
+                  <div className="erp-modal-footer"><button type="button" className="erp-btn erp-btn-secondary" onClick={() => setEditRegModal(null)}>Cancel</button><button type="submit" className="erp-btn erp-btn-primary">Save Compliance Filing</button></div>
+                </form>
+              </div>
+            </div>
+          )}
+        </>
+      )}
 
       {/* 1. EPF & ECR */}
       {activeTab === 'epf' && (
