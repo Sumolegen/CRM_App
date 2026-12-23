@@ -18,7 +18,7 @@ export class HrmAttendanceService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly auditHelper: HrmAuditHelper,
-  ) {}
+  ) { }
 
   private formatAttendanceRow(a: any) {
     return {
