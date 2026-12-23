@@ -120,6 +120,7 @@ async function bootstrap() {
     .addTag('HRM - Branches, Cost Centres & Job Roles', 'Multi-state Indian establishments, cost centres, and job roles')
     .addTag('HRM - Overtime Management', 'Central & State Shops & Establishments 2x overtime tracking and approvals')
     .addTag('HRM - Indian Statutory Compliance', 'EPF ECR, ESIC, State PT/LWF, Income-tax Act 2025 TDS/Form 16, Gratuity, Bonus & Minimum Wages')
+    .addTag('HRM - Maternity, POSH & Exit F&F', 'Maternity Benefit Act, Confidential POSH IC & Resignation Full & Final Settlement')
     .build();
 
   const document = SwaggerModule.createDocument(app, config);

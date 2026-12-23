@@ -23,6 +23,7 @@ import { HrmShiftsModule } from './shifts/shifts.module';
 import { HrmPayrollModule } from './payroll/payroll.module';
 import { HrmIndianComplianceModule } from './compliance/compliance.module';
 import { HrmRecruitmentModule } from './recruitment/recruitment.module';
+import { HrmOperationsModule } from './operations/operations.module';
 import { HrmOnboardingModule } from './onboarding/onboarding.module';
 import { HrmPerformanceModule } from './performance/performance.module';
 import { HrmExpensesModule } from './expenses/expenses.module';
@@ -57,6 +58,7 @@ import { HrmReportsModule } from './reports/reports.module';
     HrmPayrollModule,
     HrmIndianComplianceModule,
     HrmRecruitmentModule,
+    HrmOperationsModule,
     HrmOnboardingModule,
     HrmPerformanceModule,
     HrmExpensesModule,
@@ -90,6 +92,7 @@ import { HrmReportsModule } from './reports/reports.module';
     HrmPayrollModule,
     HrmIndianComplianceModule,
     HrmRecruitmentModule,
+    HrmOperationsModule,
     HrmOnboardingModule,
     HrmPerformanceModule,
     HrmExpensesModule,

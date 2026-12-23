@@ -25,5 +25,8 @@ export { PerformancePage } from './performance';
 export { ExpensesPage } from './expenses';
 export { AssetsPage } from './assets';
 export { TrainingPage } from './training';
+export { MaternityPage } from './maternity';
+export { PoshCompliancePage } from './posh';
+export { ExitsFnfPage } from './exits';
 export { HelpdeskPage } from './helpdesk';
 export { ReportsPage } from './reports';

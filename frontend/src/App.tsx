@@ -170,6 +170,9 @@ import {
   ExpensesPage,
   AssetsPage,
   TrainingPage,
+  MaternityPage,
+  PoshCompliancePage,
+  ExitsFnfPage,
   HelpdeskPage,
   ReportsPage,
 } from './pages/hrm';
@@ -498,6 +501,9 @@ export function App() {
         <Route path="/hrm/expenses" element={<ExpensesPage />} />
         <Route path="/hrm/assets" element={<AssetsPage />} />
         <Route path="/hrm/training" element={<TrainingPage />} />
+        <Route path="/hrm/maternity" element={<MaternityPage />} />
+        <Route path="/hrm/posh" element={<PoshCompliancePage />} />
+        <Route path="/hrm/exits" element={<ExitsFnfPage />} />
         <Route path="/hrm/helpdesk" element={<HelpdeskPage />} />
         <Route path="/hrm/reports" element={<ReportsPage />} />
 

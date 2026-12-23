@@ -628,10 +628,13 @@ export interface HrmJobPosting {
   title?: string;
   departmentId?: string | null;
   department?: string | null;
+  jobGrade?: string | null;
   openingsCount: number;
   openings?: number;
   employmentType?: string;
+  location?: string | null;
   description?: string | null;
+  hiringManager?: string | null;
   status: 'OPEN' | 'CLOSED' | 'ON_HOLD';
   postedAt?: string;
   applicantsCount?: number;
@@ -640,14 +643,55 @@ export interface HrmJobPosting {
 
 export interface HrmCandidate {
   id: string;
-  jobId: string;
-  jobTitle?: string;
+  jobId?: string | null;
+  jobTitle?: string | null;
   name: string;
+  fullName?: string;
   email: string;
-  phone?: string;
-  currentStage: 'APPLIED' | 'SCREENING' | 'INTERVIEW' | 'OFFER' | 'HIRED' | 'REJECTED';
+  phone?: string | null;
+  resumeUrl?: string | null;
+  currentCompany?: string | null;
+  experienceYears?: number;
+  expectedCtc?: number | null;
+  noticePeriodDays?: number;
+  currentStage: 'APPLIED' | 'SCREENING' | 'INTERVIEW' | 'SELECTED' | 'OFFER' | 'HIRED' | 'REJECTED';
   rating?: number;
+  convertedEmployeeId?: string | null;
+  interviews?: HrmInterview[];
+  offers?: HrmOfferLetter[];
   appliedDate: string;
+}
+
+export interface HrmInterview {
+  id: string;
+  candidateId: string;
+  candidateName?: string;
+  jobTitle?: string | null;
+  roundName: string;
+  interviewerName?: string | null;
+  interviewerId?: string | null;
+  scheduledAt: string;
+  meetingLink?: string | null;
+  feedback?: string | null;
+  score?: number | null;
+  recommendation?: 'STRONG_HIRE' | 'HIRE' | 'HOLD' | 'NO_HIRE' | null;
+  status: string;
+}
+
+export interface HrmOfferLetter {
+  id: string;
+  candidateId: string;
+  jobId?: string | null;
+  offeredCtc: number;
+  designation: string;
+  joiningDate?: string | null;
+  letterType: 'OFFER_LETTER' | 'APPOINTMENT_LETTER';
+  letterContent?: string | null;
+  status: 'ISSUED' | 'ACCEPTED' | 'DECLINED';
+  issuedAt?: string;
+  respondedAt?: string | null;
+  candidate?: { id: string; fullName: string; email: string; convertedEmployeeId?: string | null };
+  jobPosting?: { jobTitle: string } | null;
 }
 
 export interface HrmOnboardingTask {
@@ -667,16 +711,42 @@ export interface HrmOnboardingTask {
   createdAt?: string;
 }
 
+export interface HrmEmployeeGoal {
+  id: string;
+  employeeId: string;
+  employeeName?: string;
+  employeeNumber?: string;
+  cycleName: string;
+  title: string;
+  kpiMetric?: string | null;
+  targetValue?: string | null;
+  achievedValue?: string | null;
+  weightagePercent: number;
+  progressPercent: number;
+  status: 'DRAFT' | 'IN_PROGRESS' | 'COMPLETED' | 'CANCELLED';
+  createdAt?: string;
+}
+
 export interface HrmPerformanceReview {
   id: string;
   employeeId: string;
   employeeName?: string;
+  employeeNumber?: string;
   reviewerId?: string | null;
   reviewerName?: string | null;
   cycleName: string;
+  reviewPeriod?: string;
+  selfRating?: number | null;
+  selfAssessmentNotes?: string | null;
+  managerRating?: number | null;
   rating?: number | null;
   reviewNotes?: string | null;
-  status: 'DRAFT' | 'SUBMITTED' | 'COMPLETED';
+  incrementRecommendPct?: number | null;
+  promotionRecommended?: boolean;
+  recommendedDesignation?: string | null;
+  isPipRecommended?: boolean;
+  pipDetails?: any;
+  status: 'DRAFT' | 'SELF_SUBMITTED' | 'MANAGER_REVIEWED' | 'SUBMITTED' | 'COMPLETED';
   createdAt?: string;
 }
 
@@ -714,13 +784,38 @@ export interface HrmAsset {
 export interface HrmTrainingProgram {
   id: string;
   title: string;
+  description?: string | null;
+  category?: 'TECHNICAL' | 'COMPLIANCE' | 'POSH' | 'SAFETY' | 'LEADERSHIP' | string;
+  isMandatoryCompliance?: boolean;
+  complianceType?: string | null;
   trainer?: string | null;
+  instructor?: string | null;
   startDate: string;
-  endDate: string;
+  endDate?: string | null;
   enrolledCount?: number;
+  completedCount?: number;
+  completionRate?: number;
+  totalSpend?: number;
   capacity?: number;
-  status: 'UPCOMING' | 'ONGOING' | 'COMPLETED';
+  costPerSeat?: number;
+  status: 'UPCOMING' | 'SCHEDULED' | 'IN_PROGRESS' | 'ONGOING' | 'COMPLETED';
   createdAt?: string;
+}
+
+export interface HrmTrainingEnrollment {
+  id: string;
+  programId: string;
+  programTitle?: string;
+  category?: string;
+  isMandatoryCompliance?: boolean;
+  employeeId: string;
+  employeeName?: string;
+  employeeNumber?: string;
+  attendanceStatus: 'ENROLLED' | 'ATTENDED' | 'COMPLETED' | 'ABSENT';
+  completionDate?: string | null;
+  certificateUrl?: string | null;
+  trainingExpenseAmt?: number;
+  feedbackRating?: number | null;
 }
 
 export interface HrmHelpdeskTicket {
@@ -746,4 +841,133 @@ export interface HrmDashboardStats {
   pendingLeavesCount: number;
   openJobPostingsCount: number;
   pendingExpensesCount: number;
+}
+
+// ==================== PHASE 6: MATERNITY, POSH & EXIT F&F ====================
+
+export interface HrmMaternityCase {
+  id: string;
+  employeeId: string;
+  employee?: {
+    id: string;
+    employeeNumber: string;
+    firstName: string;
+    lastName: string;
+    department?: { id: string; name: string } | null;
+    designation?: { id: string; name: string } | null;
+    branch?: { id: string; name: string; state: string } | null;
+  };
+  daysWorkedLast12M: number;
+  isEligible: boolean;
+  claimCategory: 'FIRST_TWO_CHILDREN' | 'THIRD_OR_SUBSEQUENT' | 'ADOPTING_MOTHER' | 'COMMISSIONING_MOTHER' | 'MISCARRIAGE';
+  entitlementWeeks: number;
+  expectedDeliveryDate?: string | null;
+  actualDeliveryDate?: string | null;
+  leaveStartDate: string;
+  leaveEndDate: string;
+  actualReturnDate?: string | null;
+  medicalBonusAmount: number;
+  benefitAmountEstimate: number;
+  status: 'APPLIED' | 'APPROVED' | 'ON_LEAVE' | 'RETURNED' | 'REJECTED';
+  notes?: string | null;
+}
+
+export interface HrmPoshCommitteeMember {
+  id: string;
+  branchId?: string | null;
+  branch?: { id: string; name: string; state?: string } | null;
+  userId?: string | null;
+  employeeId?: string | null;
+  name: string;
+  email?: string | null;
+  role: 'PRESIDING_OFFICER' | 'INTERNAL_MEMBER' | 'EXTERNAL_NGO_MEMBER';
+  designation?: string | null;
+  appointedAt: string;
+  termEndDate?: string | null;
+  isActive: boolean;
+}
+
+export interface HrmPoshComplaint {
+  id: string;
+  caseNumber: string;
+  complainantAlias: string;
+  branchId?: string | null;
+  branch?: { id: string; name: string; state?: string } | null;
+  incidentDate: string;
+  reportedDate: string;
+  inquiryDeadline?: string | null;
+  daysRemaining?: number | null;
+  conciliationRequested: boolean;
+  interimReliefGranted?: string | null;
+  status: 'REGISTERED' | 'CONCILIATION' | 'INQUIRY_IN_PROGRESS' | 'REPORT_SUBMITTED' | 'ACTION_TAKEN' | 'CLOSED';
+  actionRecommended?: string | null;
+  actionTaken?: string | null;
+  closedAt?: string | null;
+  isConfidential: boolean;
+  respondentDetails?: string | null;
+  description?: string | null;
+  findingSummary?: string | null;
+  logs?: Array<{ id: string; eventType: string; eventDate: string; notes?: string | null }>;
+}
+
+export interface HrmFnfSettlement {
+  id: string;
+  exitRecordId: string;
+  employeeId: string;
+  settlementNumber: string;
+  settlementDate: string;
+  workedDaysInFinalMonth: number;
+  pendingSalary: number;
+  leaveEncashmentDays: number;
+  leaveEncashmentAmount: number;
+  gratuityPayable: number;
+  bonusPayable: number;
+  reimbursementsPayable: number;
+  otherEarnings: number;
+  grossPayable: number;
+  noticeShortfallRecovery: number;
+  loanAdvanceRecovery: number;
+  statutoryDeductions: number;
+  otherDeductions: number;
+  totalDeductions: number;
+  netSettlementAmount: number;
+  calculationSnapshot?: any;
+  status: 'DRAFT' | 'APPROVED' | 'PAID';
+  paymentDate?: string | null;
+  paymentReference?: string | null;
+}
+
+export interface HrmExitRecord {
+  id: string;
+  employeeId: string;
+  employee?: {
+    id: string;
+    employeeNumber: string;
+    firstName: string;
+    lastName: string;
+    joiningDate?: string | null;
+    noticePeriodDays: number;
+    employmentCategory?: string;
+    salary?: number | null;
+    department?: { id: string; name: string } | null;
+    designation?: { id: string; name: string } | null;
+    branch?: { id: string; name: string; state: string } | null;
+  };
+  resignationDate: string;
+  noticePeriodDays: number;
+  requestedLastDay: string;
+  approvedLastDay?: string | null;
+  noticeWaiverDays: number;
+  noticeShortfallDays: number;
+  exitType: string;
+  reason?: string | null;
+  exitInterviewNotes?: string | null;
+  assetClearanceStatus: 'PENDING' | 'CLEARED';
+  itAccessRevoked: boolean;
+  relievingLetterUrl?: string | null;
+  experienceCertUrl?: string | null;
+  status: 'SUBMITTED' | 'APPROVED' | 'CLEARANCE_IN_PROGRESS' | 'FNF_PENDING' | 'COMPLETED' | 'WITHDRAWN';
+  statutoryDueDate?: string | null;
+  settlement?: HrmFnfSettlement | null;
+  fnfSettlement?: HrmFnfSettlement | null;
 }
