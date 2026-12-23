@@ -12,6 +12,7 @@ import {
   ShieldIcon,
   SearchIcon,
   FileTextIcon,
+  XIcon,
 } from '../../../components/common/Icons';
 
 type ReportCategory = 'EMPLOYEE' | 'ATTENDANCE' | 'PAYROLL' | 'STATUTORY';
@@ -171,70 +172,129 @@ export const ReportsPage: React.FC = () => {
         </>
       }
     >
-      {/* Category Switcher */}
-      <div className="hrm-toolbar-card" style={{ marginBottom: 12 }}>
-        <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
-          {([
-            ['EMPLOYEE', 'Employee Reports', <UsersIcon key="e" size={14} />],
-            ['ATTENDANCE', 'Attendance & Leave', <CalendarIcon key="a" size={14} />],
-            ['PAYROLL', 'Payroll Reports', <DollarSignIcon key="p" size={14} />],
-            ['STATUTORY', 'Statutory Registers', <ShieldIcon key="s" size={14} />],
-          ] as [ReportCategory, string, React.ReactNode][]).map(([cat, lbl, icon]) => (
+      {/* Category & Period Filters Card */}
+      <div
+        className="hrm-toolbar-card"
+        style={{
+          marginBottom: 14,
+          flexDirection: 'column',
+          alignItems: 'stretch',
+          gap: 12,
+        }}
+      >
+        <div
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            flexWrap: 'wrap',
+            gap: 12,
+          }}
+        >
+          <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', alignItems: 'center' }}>
+            {([
+              ['EMPLOYEE', 'Employee Reports', <UsersIcon key="e" size={14} />],
+              ['ATTENDANCE', 'Attendance & Leave', <CalendarIcon key="a" size={14} />],
+              ['PAYROLL', 'Payroll Reports', <DollarSignIcon key="p" size={14} />],
+              ['STATUTORY', 'Statutory Registers', <ShieldIcon key="s" size={14} />],
+            ] as [ReportCategory, string, React.ReactNode][]).map(([cat, lbl, icon]) => (
+              <button
+                key={cat}
+                type="button"
+                className={`erp-btn erp-btn-sm ${category === cat ? 'erp-btn-primary' : 'erp-btn-secondary'}`}
+                onClick={() => {
+                  setCategory(cat);
+                  setReportType(REPORT_CATALOG[cat][0].type);
+                }}
+              >{icon}<span>{lbl}</span></button>
+            ))}
+          </div>
+
+          <div className="hrm-toolbar-controls" style={{ flexWrap: 'wrap', gap: 8 }}>
+            <select
+              className="hrm-filter-select"
+              style={{ minWidth: 96 }}
+              value={month}
+              onChange={(e) => setMonth(Number(e.target.value))}
+              aria-label="Month"
+            >
+              {Array.from({ length: 12 }, (_, i) => i + 1).map((m) => (
+                <option key={m} value={m}>{new Date(2026, m - 1, 1).toLocaleString('en-IN', { month: 'short' })}</option>
+              ))}
+            </select>
+            <input
+              type="number"
+              className="erp-form-input"
+              style={{ width: 84, height: 40, padding: '0 10px' }}
+              value={year}
+              onChange={(e) => setYear(Number(e.target.value))}
+              aria-label="Year"
+            />
+            <input
+              className="erp-form-input"
+              style={{ width: 92, height: 40, padding: '0 10px' }}
+              value={financialYear}
+              onChange={(e) => setFinancialYear(e.target.value)}
+              title="Financial Year"
+              aria-label="Financial Year"
+            />
+            <select
+              className="hrm-filter-select"
+              style={{ minWidth: 140 }}
+              value={stateFilter}
+              onChange={(e) => setStateFilter(e.target.value)}
+              aria-label="State Filter"
+            >
+              <option value="ALL">All States</option>
+              {INDIAN_STATES.map((s) => <option key={s} value={s}>{s}</option>)}
+            </select>
+            <select
+              className="hrm-filter-select"
+              style={{ minWidth: 145 }}
+              value={branchId}
+              onChange={(e) => setBranchId(e.target.value)}
+              aria-label="Branch Filter"
+            >
+              <option value="">All Branches</option>
+              {branches.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}
+            </select>
+          </div>
+        </div>
+
+        {/* Report Type Selector Pills */}
+        <div
+          style={{
+            display: 'flex',
+            gap: 6,
+            flexWrap: 'wrap',
+            alignItems: 'center',
+            paddingTop: 10,
+            borderTop: '1px solid rgba(16, 185, 129, 0.14)',
+          }}
+        >
+          {REPORT_CATALOG[category].map((item) => (
             <button
-              key={cat}
+              key={item.type}
               type="button"
-              className={`erp-btn erp-btn-sm ${category === cat ? 'erp-btn-primary' : 'erp-btn-secondary'}`}
-              onClick={() => {
-                setCategory(cat);
-                setReportType(REPORT_CATALOG[cat][0].type);
-              }}
-            >{icon}<span>{lbl}</span></button>
+              className={`erp-btn erp-btn-sm ${reportType === item.type ? 'erp-btn-primary' : 'erp-btn-secondary'}`}
+              onClick={() => setReportType(item.type)}
+            >{item.label}</button>
           ))}
         </div>
-
-        <div className="hrm-toolbar-controls" style={{ flexWrap: 'wrap' }}>
-          <select className="hrm-filter-select" value={month} onChange={(e) => setMonth(Number(e.target.value))}>
-            {Array.from({ length: 12 }, (_, i) => i + 1).map((m) => (
-              <option key={m} value={m}>{new Date(2026, m - 1, 1).toLocaleString('en-IN', { month: 'short' })}</option>
-            ))}
-          </select>
-          <input type="number" className="erp-form-input" style={{ width: 80 }} value={year} onChange={(e) => setYear(Number(e.target.value))} />
-          <input className="erp-form-input" style={{ width: 92 }} value={financialYear} onChange={(e) => setFinancialYear(e.target.value)} title="Financial Year" />
-          <select className="hrm-filter-select" value={stateFilter} onChange={(e) => setStateFilter(e.target.value)}>
-            <option value="ALL">All States</option>
-            {INDIAN_STATES.map((s) => <option key={s} value={s}>{s}</option>)}
-          </select>
-          <select className="hrm-filter-select" value={branchId} onChange={(e) => setBranchId(e.target.value)}>
-            <option value="">All Branches</option>
-            {branches.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}
-          </select>
-        </div>
-      </div>
-
-      {/* Report Type Selector Pills */}
-      <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginBottom: 14 }}>
-        {REPORT_CATALOG[category].map((item) => (
-          <button
-            key={item.type}
-            type="button"
-            className={`erp-btn erp-btn-sm ${reportType === item.type ? 'erp-btn-primary' : 'erp-btn-secondary'}`}
-            onClick={() => setReportType(item.type)}
-          >{item.label}</button>
-        ))}
       </div>
 
       {/* Non-Filing Statutory Notice */}
       {report?.disclaimer && (
-        <div style={{ padding: '9px 14px', borderRadius: 8, background: '#fef3c7', border: '1px solid #f59e0b', fontSize: 12, color: '#78350f', marginBottom: 14 }}>
+        <div style={{ padding: '9px 14px', borderRadius: 10, background: '#fef3c7', border: '1px solid #f59e0b', fontSize: 12, color: '#78350f', marginBottom: 14 }}>
           <strong>Statutory Preparation Notice:</strong> {report.disclaimer}
         </div>
       )}
 
-      {/* Report Meta + Search */}
+      {/* Report Meta + Date Range + Search */}
       <div className="hrm-toolbar-card" style={{ marginBottom: 14 }}>
-        <div>
-          <strong style={{ fontSize: 15 }}>{report?.title || 'Loading Report...'}</strong>
-          <div style={{ fontSize: 12, color: '#64748b' }}>
+        <div style={{ minWidth: 220, flex: '1 1 280px' }}>
+          <strong style={{ fontSize: 15, display: 'block', lineHeight: 1.3 }}>{report?.title || 'Loading Report...'}</strong>
+          <div style={{ fontSize: 12, color: '#64748b', marginTop: 2 }}>
             Period: {report?.periodLabel || '—'} · Matching Rows: <strong>{processedRows.length}</strong>
             {report?.totals && (
               <>
@@ -244,13 +304,50 @@ export const ReportsPage: React.FC = () => {
             )}
           </div>
         </div>
-        <div className="hrm-toolbar-controls">
-          <input type="date" className="erp-form-input" value={fromDate} onChange={(e) => setFromDate(e.target.value)} title="From Date" />
-          <input type="date" className="erp-form-input" value={toDate} onChange={(e) => setToDate(e.target.value)} title="To Date" />
-          <div className="erp-search-box" style={{ minWidth: 200 }}>
-            <SearchIcon size={14} />
-            <input placeholder="Filter report rows..." value={search} onChange={(e) => { setSearch(e.target.value); setPage(1); }} />
+
+        <div className="hrm-toolbar-controls" style={{ flexWrap: 'wrap', gap: 10, flex: '1 1 420px', justifyContent: 'flex-end' }}>
+          <input
+            type="date"
+            className="erp-form-input"
+            style={{ width: 144, height: 40, padding: '0 10px' }}
+            value={fromDate}
+            onChange={(e) => setFromDate(e.target.value)}
+            title="From Date"
+            aria-label="From Date"
+          />
+          <input
+            type="date"
+            className="erp-form-input"
+            style={{ width: 144, height: 40, padding: '0 10px' }}
+            value={toDate}
+            onChange={(e) => setToDate(e.target.value)}
+            title="To Date"
+            aria-label="To Date"
+          />
+          <div className="hrm-search-field" style={{ flex: '1 1 220px', maxWidth: 280, minWidth: 200 }}>
+            <SearchIcon size={16} className="hrm-search-field-icon" aria-hidden="true" />
+            <input
+              type="text"
+              className="hrm-search-field-input"
+              placeholder="Filter report rows..."
+              value={search}
+              onChange={(e) => { setSearch(e.target.value); setPage(1); }}
+              aria-label="Filter report rows"
+            />
+            {search && (
+              <button
+                type="button"
+                className="hrm-search-clear-btn"
+                onClick={() => { setSearch(''); setPage(1); }}
+                aria-label="Clear filter"
+              >
+                <XIcon size={14} />
+              </button>
+            )}
           </div>
+          <span className="hrm-count-pill">
+            {processedRows.length} {processedRows.length === 1 ? 'row' : 'rows'}
+          </span>
         </div>
       </div>
 
