@@ -20,6 +20,7 @@ export const HRM_NAV_TABS: HrmNavTab[] = [
   { id: 'leave-management', label: 'Leaves', path: '/hrm/leave-management' },
   { id: 'shifts', label: 'Shifts', path: '/hrm/shifts' },
   { id: 'payroll', label: 'Payroll', path: '/hrm/payroll' },
+  { id: 'compliance', label: 'Statutory & Tax', path: '/hrm/compliance' },
   { id: 'recruitment', label: 'Recruitment', path: '/hrm/recruitment' },
   { id: 'onboarding', label: 'Onboarding', path: '/hrm/onboarding' },
   { id: 'performance', label: 'Performance', path: '/hrm/performance' },

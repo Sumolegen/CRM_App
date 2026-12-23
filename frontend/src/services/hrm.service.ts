@@ -488,6 +488,98 @@ export const hrmService = {
     return api.get(`/hrm/payroll/slips/${id}`);
   },
 
+  // 18b. Indian Statutory Compliance & Central Rule Engine
+  async getStatutoryRules(params?: any): Promise<{ data: any[]; meta: { total: number } }> {
+    return api.get(`/hrm/statutory-rules${toQuery(params)}`);
+  },
+  async reviseStatutoryRule(id: string, data: Record<string, any>): Promise<any> {
+    return api.post(`/hrm/statutory-rules/${id}/revise`, data);
+  },
+  async getPfLedger(params?: any): Promise<{ data: any[]; summary: any }> {
+    return api.get(`/hrm/indian-compliance/epf/ledger${toQuery(params)}`);
+  },
+  async previewEpfoEcr(month: number, year: number, branchId?: string): Promise<any> {
+    return api.get(`/hrm/indian-compliance/epf/ecr${toQuery({ month, year, branchId })}`);
+  },
+  async downloadEpfoEcr(month: number, year: number, branchId?: string): Promise<void> {
+    return api.downloadFile(
+      `/hrm/indian-compliance/epf/ecr/download${toQuery({ month, year, branchId })}`,
+      `EPFO_ECR_${year}_${String(month).padStart(2, '0')}.txt`,
+    );
+  },
+  async getEsiLedger(params?: any): Promise<{ data: any[]; summary: any }> {
+    return api.get(`/hrm/indian-compliance/esi/ledger${toQuery(params)}`);
+  },
+  async getPtLedger(params?: any): Promise<{ data: any[]; stateBreakdown: any[]; configuredStateSlabs: any[]; totalPtPayable: number }> {
+    return api.get(`/hrm/indian-compliance/pt/ledger${toQuery(params)}`);
+  },
+  async getLwfLedger(params?: any): Promise<{ data: any[]; configuredStateRules: any[]; summary: any }> {
+    return api.get(`/hrm/indian-compliance/lwf/ledger${toQuery(params)}`);
+  },
+  async getStatutoryChallans(params?: any): Promise<{ data: any[] }> {
+    return api.get(`/hrm/indian-compliance/challans${toQuery(params)}`);
+  },
+  async generateStatutoryChallan(data: Record<string, any>): Promise<any> {
+    return api.post('/hrm/indian-compliance/challans/generate', data);
+  },
+  async recordChallanPayment(id: string, data: Record<string, any>): Promise<any> {
+    return api.patch(`/hrm/indian-compliance/challans/${id}/payment`, data);
+  },
+  async getTaxDeclarations(params?: any): Promise<{ data: any[] }> {
+    return api.get(`/hrm/indian-compliance/tax/declarations${toQuery(params)}`);
+  },
+  async upsertTaxDeclaration(data: Record<string, any>): Promise<any> {
+    return api.post('/hrm/indian-compliance/tax/declarations', data);
+  },
+  async verifyTaxDeclaration(id: string, status: 'VERIFIED' | 'REJECTED', remarks?: string): Promise<any> {
+    return api.patch(`/hrm/indian-compliance/tax/declarations/${id}/verify`, { status, remarks });
+  },
+  async compareTaxRegimes(employeeId: string, financialYear = '2026-27'): Promise<any> {
+    return api.get(`/hrm/indian-compliance/tax/compare${toQuery({ employeeId, financialYear })}`);
+  },
+  async getTaxCalculations(params?: any): Promise<{ data: any[] }> {
+    return api.get(`/hrm/indian-compliance/tax/calculations${toQuery(params)}`);
+  },
+  async getForm16Statement(employeeId: string, financialYear = '2026-27'): Promise<any> {
+    return api.get(`/hrm/indian-compliance/tax/form16${toQuery({ employeeId, financialYear })}`);
+  },
+  async getForm24QSummary(financialYear = '2026-27', quarter = 'ALL'): Promise<any> {
+    return api.get(`/hrm/indian-compliance/tax/form24q${toQuery({ financialYear, quarter })}`);
+  },
+  async getGratuityRecords(params?: any): Promise<{ data: any[]; summary: any }> {
+    return api.get(`/hrm/indian-compliance/gratuity${toQuery(params)}`);
+  },
+  async calculateGratuity(data: Record<string, any>): Promise<any> {
+    return api.post('/hrm/indian-compliance/gratuity/calculate', data);
+  },
+  async valuateAllGratuity(): Promise<any> {
+    return api.post('/hrm/indian-compliance/gratuity/valuate-all', {});
+  },
+  async payGratuity(id: string, paymentRef: string): Promise<any> {
+    return api.post(`/hrm/indian-compliance/gratuity/${id}/pay`, { paymentRef });
+  },
+  async getBonusRecords(params?: any): Promise<{ data: any[] }> {
+    return api.get(`/hrm/indian-compliance/bonus${toQuery(params)}`);
+  },
+  async computeBonusBatch(data: Record<string, any>): Promise<any> {
+    return api.post('/hrm/indian-compliance/bonus/compute', data);
+  },
+  async approveBonus(id: string): Promise<any> {
+    return api.post(`/hrm/indian-compliance/bonus/${id}/approve`, {});
+  },
+  async payBonus(id: string): Promise<any> {
+    return api.post(`/hrm/indian-compliance/bonus/${id}/pay`, {});
+  },
+  async getMinimumWageChecks(params?: any): Promise<{ data: any[]; summary: any }> {
+    return api.get(`/hrm/indian-compliance/minimum-wages${toQuery(params)}`);
+  },
+  async runMinimumWageAudit(data?: { month?: number; year?: number; branchId?: string }): Promise<any> {
+    return api.post('/hrm/indian-compliance/minimum-wages/audit', data || {});
+  },
+  async updateMinWageAlert(id: string, alertStatus: 'ACKNOWLEDGED' | 'RESOLVED'): Promise<any> {
+    return api.patch(`/hrm/indian-compliance/minimum-wages/${id}/alert`, { alertStatus });
+  },
+
   // 19. Recruitment
   async getJobPostings(): Promise<{ data: HrmJobPosting[]; meta: { total: number } }> {
     return api.get('/hrm/recruitment/jobs');

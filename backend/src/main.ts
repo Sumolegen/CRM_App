@@ -119,6 +119,7 @@ async function bootstrap() {
     .addTag('HRM - Central Statutory Rule Engine', 'Database-driven versioned Indian statutory rules (EPF, ESI, PT, LWF, TDS, Gratuity, Bonus, Minimum Wages)')
     .addTag('HRM - Branches, Cost Centres & Job Roles', 'Multi-state Indian establishments, cost centres, and job roles')
     .addTag('HRM - Overtime Management', 'Central & State Shops & Establishments 2x overtime tracking and approvals')
+    .addTag('HRM - Indian Statutory Compliance', 'EPF ECR, ESIC, State PT/LWF, Income-tax Act 2025 TDS/Form 16, Gratuity, Bonus & Minimum Wages')
     .build();
 
   const document = SwaggerModule.createDocument(app, config);

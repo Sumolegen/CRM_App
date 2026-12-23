@@ -1,0 +1,1 @@
+export { IndianCompliancePage } from './IndianCompliancePage';

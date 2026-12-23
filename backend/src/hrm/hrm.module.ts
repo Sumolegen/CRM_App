@@ -21,6 +21,7 @@ import { HrmOvertimeModule } from './overtime/overtime.module';
 import { HrmLeaveManagementModule } from './leave-management/leave-management.module';
 import { HrmShiftsModule } from './shifts/shifts.module';
 import { HrmPayrollModule } from './payroll/payroll.module';
+import { HrmIndianComplianceModule } from './compliance/compliance.module';
 import { HrmRecruitmentModule } from './recruitment/recruitment.module';
 import { HrmOnboardingModule } from './onboarding/onboarding.module';
 import { HrmPerformanceModule } from './performance/performance.module';
@@ -54,6 +55,7 @@ import { HrmReportsModule } from './reports/reports.module';
     HrmLeaveManagementModule,
     HrmShiftsModule,
     HrmPayrollModule,
+    HrmIndianComplianceModule,
     HrmRecruitmentModule,
     HrmOnboardingModule,
     HrmPerformanceModule,
@@ -86,6 +88,7 @@ import { HrmReportsModule } from './reports/reports.module';
     HrmLeaveManagementModule,
     HrmShiftsModule,
     HrmPayrollModule,
+    HrmIndianComplianceModule,
     HrmRecruitmentModule,
     HrmOnboardingModule,
     HrmPerformanceModule,

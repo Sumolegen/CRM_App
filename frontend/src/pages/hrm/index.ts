@@ -18,6 +18,7 @@ export { AttendancePage } from './attendance';
 export { LeaveManagementPage } from './leave-management';
 export { ShiftsPage } from './shifts';
 export { PayrollPage } from './payroll';
+export { IndianCompliancePage } from './compliance';
 export { RecruitmentPage } from './recruitment';
 export { OnboardingPage } from './onboarding';
 export { PerformancePage } from './performance';

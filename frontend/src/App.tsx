@@ -163,6 +163,7 @@ import {
   LeaveManagementPage,
   ShiftsPage,
   PayrollPage,
+  IndianCompliancePage,
   RecruitmentPage,
   OnboardingPage,
   PerformancePage,
@@ -490,6 +491,7 @@ export function App() {
         <Route path="/hrm/leave-management" element={<LeaveManagementPage />} />
         <Route path="/hrm/shifts" element={<ShiftsPage />} />
         <Route path="/hrm/payroll" element={<PayrollPage />} />
+        <Route path="/hrm/compliance" element={<IndianCompliancePage />} />
         <Route path="/hrm/recruitment" element={<RecruitmentPage />} />
         <Route path="/hrm/onboarding" element={<OnboardingPage />} />
         <Route path="/hrm/performance" element={<PerformancePage />} />
