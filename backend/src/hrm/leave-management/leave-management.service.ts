@@ -306,8 +306,11 @@ export class HrmLeaveManagementService implements OnModuleInit {
             select: { id: true },
           });
           where.employeeId = { in: [selfEmp.id, ...subs.map((s) => s.id)] };
+        } else {
+          return { data: [], meta: { total: 0 } };
         }
-      } else if (selfEmp) {
+      } else {
+        if (!selfEmp) return { data: [], meta: { total: 0 } };
         where.employeeId = selfEmp.id;
       }
     }
@@ -758,11 +761,12 @@ export class HrmLeaveManagementService implements OnModuleInit {
     const where: any = { year };
     if (query?.employeeId) where.employeeId = query.employeeId;
 
-    if (currentUser && !this.isHrOrAdmin(currentUser) && !query?.employeeId) {
+    if (currentUser && !this.isHrOrAdmin(currentUser)) {
       const selfEmp = await this.prisma.hrmEmployee.findFirst({
         where: { isDeleted: false, userId: currentUser.id || currentUser.userId },
       });
-      if (selfEmp) where.employeeId = selfEmp.id;
+      if (!selfEmp) return { data: [], meta: { total: 0 } };
+      where.employeeId = selfEmp.id;
     }
 
     const balances = await this.prisma.hrmLeaveBalance.findMany({

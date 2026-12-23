@@ -25,6 +25,7 @@ export class HrmStatutoryRulesService implements OnModuleInit {
   ) {}
 
   async onModuleInit() {
+    if (process.env.VITEST || process.env.NODE_ENV === 'test') return;
     this.seedDefaultRules().catch((err) =>
       this.logger.warn(`Deferred statutory rule seed notice: ${err?.message}`),
     );

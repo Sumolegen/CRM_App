@@ -13,6 +13,7 @@ export class HrmRbacSeedService implements OnModuleInit {
   constructor(private readonly prisma: PrismaService) {}
 
   async onModuleInit() {
+    if (process.env.VITEST || process.env.NODE_ENV === 'test') return;
     // Non-blocking seed on startup so DB pool startup stays resilient
     this.ensureRbacSeeded().catch((err) =>
       this.logger.warn(`Deferred HRM RBAC seeding warning: ${err?.message}`),

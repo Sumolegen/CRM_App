@@ -61,10 +61,15 @@ export class HrmTaxTdsService {
     }
 
     if (currentUser && isSelfServiceOnlyRole(currentUser)) {
-      const self = await this.prisma.hrmEmployee.findFirst({
-        where: { isDeleted: false, OR: [{ userId: currentUser.id }, { email: currentUser.email }] },
-      });
-      if (self) where.employeeId = self.id;
+      const uid = currentUser.userId || currentUser.id;
+      const orConds: any[] = [];
+      if (uid) orConds.push({ userId: uid });
+      if (currentUser.email) orConds.push({ email: currentUser.email });
+      const self = orConds.length
+        ? await this.prisma.hrmEmployee.findFirst({ where: { isDeleted: false, OR: orConds } })
+        : null;
+      if (!self) return { data: [], meta: { total: 0 } };
+      where.employeeId = self.id;
     }
 
     const items = await this.prisma.hrmTaxDeclaration.findMany({
@@ -281,10 +286,15 @@ export class HrmTaxTdsService {
     }
 
     if (currentUser && isSelfServiceOnlyRole(currentUser)) {
-      const self = await this.prisma.hrmEmployee.findFirst({
-        where: { isDeleted: false, OR: [{ userId: currentUser.id }, { email: currentUser.email }] },
-      });
-      if (self) where.employeeId = self.id;
+      const uid = currentUser.userId || currentUser.id;
+      const orConds: any[] = [];
+      if (uid) orConds.push({ userId: uid });
+      if (currentUser.email) orConds.push({ email: currentUser.email });
+      const self = orConds.length
+        ? await this.prisma.hrmEmployee.findFirst({ where: { isDeleted: false, OR: orConds } })
+        : null;
+      if (!self) return { data: [], meta: { total: 0 } };
+      where.employeeId = self.id;
     }
 
     const items = await this.prisma.hrmTaxCalculation.findMany({

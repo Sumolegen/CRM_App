@@ -129,10 +129,15 @@ export class HrmAttendanceService {
     }
 
     if (currentUser && isSelfServiceOnlyRole(currentUser)) {
-      const self = await this.prisma.hrmEmployee.findFirst({
-        where: { OR: [{ userId: currentUser.id }, { email: currentUser.email }], isDeleted: false },
-      });
-      if (self) where.employeeId = self.id;
+      const uid = currentUser.userId || currentUser.id;
+      const orConds: any[] = [];
+      if (uid) orConds.push({ userId: uid });
+      if (currentUser.email) orConds.push({ email: currentUser.email });
+      const self = orConds.length
+        ? await this.prisma.hrmEmployee.findFirst({ where: { OR: orConds, isDeleted: false } })
+        : null;
+      if (!self) return { data: [], meta: { total: 0 } };
+      where.employeeId = self.id;
     }
 
     const dbItems = await this.prisma.hrmAttendance.findMany({
@@ -368,10 +373,15 @@ export class HrmAttendanceService {
     if (query?.employeeId) where.employeeId = query.employeeId;
 
     if (currentUser && isSelfServiceOnlyRole(currentUser)) {
-      const self = await this.prisma.hrmEmployee.findFirst({
-        where: { OR: [{ userId: currentUser.id }, { email: currentUser.email }], isDeleted: false },
-      });
-      if (self) where.employeeId = self.id;
+      const uid = currentUser.userId || currentUser.id;
+      const orConds: any[] = [];
+      if (uid) orConds.push({ userId: uid });
+      if (currentUser.email) orConds.push({ email: currentUser.email });
+      const self = orConds.length
+        ? await this.prisma.hrmEmployee.findFirst({ where: { OR: orConds, isDeleted: false } })
+        : null;
+      if (!self) return { data: [], meta: { total: 0 } };
+      where.employeeId = self.id;
     }
 
     const items = await this.prisma.hrmAttendanceRegularization.findMany({
