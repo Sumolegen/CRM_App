@@ -1663,6 +1663,21 @@ html.dark .hrm-section-header,
   white-space: nowrap;
 }
 
+.hrm-type-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 10px;
+  border-radius: 7px;
+  background: #f0fdf4;
+  border: 1px solid rgba(16, 185, 129, 0.25);
+  color: #065f46;
+  font-family: inherit;
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+}
+
 .hrm-emp-cell {
   display: flex;
   align-items: center;
@@ -1838,8 +1853,10 @@ html.dark .hrm-cell-text,
 }
 
 html.dark .hrm-id-badge,
+html.dark .hrm-type-badge,
 html.dark .hrm-count-pill,
 [data-theme="dark"] .hrm-id-badge,
+[data-theme="dark"] .hrm-type-badge,
 [data-theme="dark"] .hrm-count-pill {
   background: rgba(16, 185, 129, 0.18);
   border-color: rgba(52, 211, 153, 0.3);
@@ -3082,5 +3099,612 @@ html.dark .hrm-statutory-item,
 
 html.dark .hrm-statutory-value,
 [data-theme="dark"] .hrm-statutory-value {
+  color: #f8fafc;
+}
+
+/* ==========================================================================
+   HRM FLOATING ACTION TOAST & INLINE MODAL ERROR FEEDBACK
+   ========================================================================== */
+
+.hrm-action-toolbar {
+  position: relative;
+  z-index: 2;
+}
+
+.hrm-action-toolbar .erp-btn {
+  position: relative;
+  z-index: 2;
+  pointer-events: auto !important;
+}
+
+.hrm-toast-stack {
+  position: fixed;
+  right: 24px;
+  bottom: 24px;
+  z-index: 100050;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  max-width: min(440px, calc(100vw - 32px));
+  pointer-events: none;
+}
+
+.hrm-toast {
+  pointer-events: auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 13px 16px;
+  border-radius: 12px;
+  font-size: 13.5px;
+  font-weight: 600;
+  line-height: 1.4;
+  box-shadow: 0 18px 36px -8px rgba(6, 46, 3, 0.24), 0 4px 12px rgba(0, 0, 0, 0.1);
+  border: 1px solid transparent;
+  animation: erpModalPopIn 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.hrm-toast.is-success {
+  background: #ecfdf5;
+  color: #065f46;
+  border-color: rgba(16, 185, 129, 0.45);
+}
+
+.hrm-toast.is-error {
+  background: #fef2f2;
+  color: #991b1b;
+  border-color: rgba(239, 68, 68, 0.4);
+}
+
+.hrm-toast-close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 9999px;
+  border: none;
+  background: rgba(0, 0, 0, 0.06);
+  color: inherit;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: background-color 0.15s ease;
+}
+
+.hrm-toast-close:hover {
+  background: rgba(0, 0, 0, 0.12);
+}
+
+.hrm-modal-error {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 14px;
+  margin-bottom: 14px;
+  border-radius: 10px;
+  background: #fef2f2;
+  border: 1px solid rgba(239, 68, 68, 0.35);
+  color: #991b1b;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+html.dark .hrm-toast.is-success,
+[data-theme="dark"] .hrm-toast.is-success {
+  background: #0b2919;
+  color: #6ee7b7;
+  border-color: rgba(52, 211, 153, 0.45);
+}
+
+html.dark .hrm-toast.is-error,
+[data-theme="dark"] .hrm-toast.is-error {
+  background: #2f1215;
+  color: #fca5a5;
+  border-color: rgba(248, 113, 113, 0.45);
+}
+
+html.dark .hrm-toast-close,
+[data-theme="dark"] .hrm-toast-close {
+  background: rgba(255, 255, 255, 0.1);
+}
+
+html.dark .hrm-toast-close:hover,
+[data-theme="dark"] .hrm-toast-close:hover {
+  background: rgba(255, 255, 255, 0.18);
+}
+
+html.dark .hrm-modal-error,
+[data-theme="dark"] .hrm-modal-error {
+  background: rgba(239, 68, 68, 0.14);
+  border-color: rgba(248, 113, 113, 0.4);
+  color: #fca5a5;
+}
+
+/* ==========================================================================
+   HRM PAYROLL MODAL STRUCTURED PANELS (LIGHT & DARK MODE)
+   ========================================================================== */
+
+.hrm-payroll-meta-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: #f8fcfa;
+  border: 1px solid rgba(16, 185, 129, 0.2);
+  font-size: 12.5px;
+  color: #334155;
+  margin-bottom: 16px;
+}
+
+@media (max-width: 680px) {
+  .hrm-payroll-meta-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.hrm-payroll-split-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  margin-bottom: 16px;
+}
+
+@media (max-width: 720px) {
+  .hrm-payroll-split-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.hrm-payroll-panel {
+  border: 1px solid rgba(16, 185, 129, 0.18);
+  border-radius: 12px;
+  overflow: hidden;
+  background: #ffffff;
+}
+
+.hrm-payroll-preview-box {
+  padding: 14px 16px;
+  border-radius: 12px;
+  background: #f0fdf4;
+  border: 1px solid rgba(16, 185, 129, 0.28);
+  font-size: 13px;
+  color: #1e293b;
+}
+
+.hrm-payroll-preview-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+@media (max-width: 640px) {
+  .hrm-payroll-preview-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.hrm-payroll-summary-box {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 14px;
+  padding: 16px 18px;
+  border-radius: 12px;
+  background: #f0fdf4;
+  border: 1px solid rgba(16, 185, 129, 0.3);
+}
+
+.hrm-payroll-summary-meta {
+  font-size: 12.5px;
+  color: #475569;
+  line-height: 1.5;
+}
+
+.hrm-payroll-summary-net-label {
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: #047857;
+  font-weight: 700;
+}
+
+.hrm-payroll-summary-net-val {
+  font-size: 24px;
+  font-weight: 800;
+  color: #062e03;
+  letter-spacing: -0.02em;
+}
+
+.hrm-payroll-stat-bar {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: #f8fcfa;
+  border: 1px solid rgba(16, 185, 129, 0.2);
+  font-size: 13px;
+  color: #334155;
+  margin-bottom: 14px;
+}
+
+html.dark .hrm-payroll-meta-grid,
+html.dark .hrm-payroll-stat-bar,
+html.dark .hrm-payroll-panel,
+[data-theme="dark"] .hrm-payroll-meta-grid,
+[data-theme="dark"] .hrm-payroll-stat-bar,
+[data-theme="dark"] .hrm-payroll-panel {
+  background: #122217;
+  border-color: rgba(52, 211, 153, 0.2);
+  color: #cbd5e1;
+}
+
+html.dark .hrm-payroll-preview-box,
+html.dark .hrm-payroll-summary-box,
+[data-theme="dark"] .hrm-payroll-preview-box,
+[data-theme="dark"] .hrm-payroll-summary-box {
+  background: rgba(16, 185, 129, 0.12);
+  border-color: rgba(52, 211, 153, 0.3);
+  color: #e2e8f0;
+}
+
+html.dark .hrm-payroll-summary-meta,
+[data-theme="dark"] .hrm-payroll-summary-meta {
+  color: #cbd5e1;
+}
+
+html.dark .hrm-payroll-summary-net-label,
+[data-theme="dark"] .hrm-payroll-summary-net-label {
+  color: #34d399;
+}
+
+html.dark .hrm-payroll-summary-net-val,
+[data-theme="dark"] .hrm-payroll-summary-net-val {
+  color: #f8fafc;
+}
+
+/* ==========================================================================
+   HRM COMPLIANCE TOOLBAR, PANEL HEADERS & SCROLLABLE TABS
+   ========================================================================== */
+
+.hrm-toolbar-stacked {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 12px;
+}
+
+.hrm-segmented-tabs-scroll {
+  width: 100%;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.hrm-segmented-tabs-scroll::-webkit-scrollbar {
+  display: none;
+  width: 0;
+  height: 0;
+}
+
+.hrm-segmented-tabs-scroll .hrm-segmented-tabs {
+  flex-wrap: nowrap;
+  width: max-content;
+  min-width: 100%;
+}
+
+.hrm-filter-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  width: 100%;
+}
+
+.hrm-filter-controls {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.hrm-year-input {
+  width: 96px !important;
+  min-width: 96px !important;
+  max-width: 96px !important;
+  flex: 0 0 96px !important;
+  height: 40px !important;
+  padding: 0 12px !important;
+  border-radius: 10px !important;
+  background-color: #f8fcfa !important;
+  border: 1px solid rgba(16, 185, 129, 0.24) !important;
+  color: #0f172a !important;
+  font-size: 13.5px !important;
+  font-weight: 600 !important;
+  box-sizing: border-box !important;
+  outline: none !important;
+}
+
+.hrm-year-input:focus {
+  background-color: #ffffff !important;
+  border-color: #10b981 !important;
+  box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.16) !important;
+}
+
+.hrm-filter-note {
+  white-space: nowrap;
+}
+
+html.dark .hrm-year-input,
+[data-theme="dark"] .hrm-year-input {
+  background-color: #122217 !important;
+  border-color: rgba(52, 211, 153, 0.26) !important;
+  color: #f8fafc !important;
+}
+
+/* Custom Downward-Opening Dropdown (Never Flips Upward) */
+.hrm-select-trigger {
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  height: 40px;
+  min-width: 176px;
+  padding: 0 12px 0 14px;
+  border-radius: 10px;
+  background-color: #f8fcfa;
+  border: 1px solid rgba(16, 185, 129, 0.25);
+  color: #062e03;
+  font-size: 13.5px;
+  font-weight: 600;
+  font-family: inherit;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease;
+  box-sizing: border-box;
+}
+
+.hrm-select-trigger:hover,
+.hrm-select-trigger.is-open {
+  border-color: #10b981;
+  background-color: #ffffff;
+  box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.14);
+}
+
+.hrm-select-trigger svg {
+  color: #059669;
+  stroke: #059669;
+  flex-shrink: 0;
+  transition: transform 0.15s ease;
+}
+
+.hrm-select-trigger.is-open svg {
+  transform: rotate(180deg);
+}
+
+.hrm-select-menu {
+  position: fixed;
+  z-index: 200000 !important;
+  min-width: 180px;
+  padding: 6px;
+  border-radius: 12px;
+  background: #ffffff;
+  border: 1px solid rgba(16, 185, 129, 0.24);
+  box-shadow: 0 14px 32px -6px rgba(6, 46, 3, 0.18), 0 2px 8px rgba(6, 46, 3, 0.08);
+  overflow-y: auto;
+  overflow-x: hidden;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  box-sizing: border-box;
+}
+
+.hrm-select-menu::-webkit-scrollbar {
+  display: none;
+  width: 0;
+  height: 0;
+}
+
+.hrm-select-group-label {
+  padding: 7px 11px 4px;
+  font-size: 10.5px;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: #64748b;
+  user-select: none;
+}
+
+.hrm-select-empty {
+  padding: 10px 12px;
+  font-size: 12.5px;
+  color: #64748b;
+  text-align: center;
+}
+
+.hrm-select-option {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  padding: 8px 11px;
+  border-radius: 8px;
+  border: none;
+  background: transparent;
+  color: #1e293b;
+  font-size: 13px;
+  font-weight: 500;
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 0.12s ease, color 0.12s ease;
+  white-space: nowrap;
+}
+
+.hrm-select-option-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.hrm-select-option:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.hrm-select-option:hover:not(:disabled),
+.hrm-select-option.is-highlighted:not(:disabled) {
+  background: #ecfdf5;
+  color: #062e03;
+}
+
+.hrm-select-option.is-selected {
+  background: #10b981;
+  color: #ffffff;
+  font-weight: 700;
+}
+
+.hrm-select-option.is-selected svg {
+  color: #ffffff;
+  stroke: #ffffff;
+  flex-shrink: 0;
+}
+
+/* Global Enhanced <select> Trigger Styling (Matches Reference States Dropdown) */
+select:not([multiple]):not([data-native-select="true"]) {
+  appearance: none !important;
+  -webkit-appearance: none !important;
+  -moz-appearance: none !important;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23059669' stroke-width='2.25' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E") !important;
+  background-repeat: no-repeat !important;
+  background-position: right 12px center !important;
+  background-size: 15px 15px !important;
+  padding-right: 36px !important;
+  cursor: pointer !important;
+}
+
+select[data-crm-select-open="true"] {
+  border-color: #10b981 !important;
+  box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.16) !important;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23059669' stroke-width='2.25' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='18 15 12 9 6 15'%3E%3C/polyline%3E%3C/svg%3E") !important;
+}
+
+html.dark select:not([multiple]):not([data-native-select="true"]),
+[data-theme="dark"] select:not([multiple]):not([data-native-select="true"]) {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%2334d399' stroke-width='2.25' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E") !important;
+}
+
+html.dark select[data-crm-select-open="true"],
+[data-theme="dark"] select[data-crm-select-open="true"] {
+  border-color: #34d399 !important;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%2334d399' stroke-width='2.25' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='18 15 12 9 6 15'%3E%3C/polyline%3E%3C/svg%3E") !important;
+}
+
+html.dark .hrm-select-group-label,
+html.dark .hrm-select-empty,
+[data-theme="dark"] .hrm-select-group-label,
+[data-theme="dark"] .hrm-select-empty {
+  color: #94a3b8;
+}
+
+html.dark .hrm-select-option.is-highlighted:not(:disabled),
+[data-theme="dark"] .hrm-select-option.is-highlighted:not(:disabled) {
+  background: rgba(16, 185, 129, 0.18);
+  color: #ffffff;
+}
+
+html.dark .hrm-select-trigger,
+[data-theme="dark"] .hrm-select-trigger {
+  background-color: #122217;
+  border-color: rgba(52, 211, 153, 0.28);
+  color: #f8fafc;
+}
+
+html.dark .hrm-select-trigger:hover,
+html.dark .hrm-select-trigger.is-open,
+[data-theme="dark"] .hrm-select-trigger:hover,
+[data-theme="dark"] .hrm-select-trigger.is-open {
+  background-color: #162b1d;
+  border-color: #34d399;
+}
+
+html.dark .hrm-select-trigger svg,
+[data-theme="dark"] .hrm-select-trigger svg {
+  color: #34d399;
+  stroke: #34d399;
+}
+
+html.dark .hrm-select-menu,
+[data-theme="dark"] .hrm-select-menu {
+  background: #0d1a10;
+  border-color: rgba(52, 211, 153, 0.28);
+  box-shadow: 0 18px 36px rgba(0, 0, 0, 0.55);
+}
+
+html.dark .hrm-select-option,
+[data-theme="dark"] .hrm-select-option {
+  color: #e2e8f0;
+}
+
+html.dark .hrm-select-option:hover,
+[data-theme="dark"] .hrm-select-option:hover {
+  background: rgba(16, 185, 129, 0.18);
+  color: #ffffff;
+}
+
+html.dark .hrm-select-option.is-selected,
+[data-theme="dark"] .hrm-select-option.is-selected {
+  background: #10b981;
+  color: #ffffff;
+}
+
+.hrm-panel-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 13px 18px;
+  font-size: 13.5px;
+  font-weight: 700;
+  color: #062e03;
+  border-bottom: 1px solid #e5ece8;
+  background: #f8fcfa;
+  flex-wrap: wrap;
+}
+
+.hrm-code-pre {
+  background: #0f172a;
+  color: #e2e8f0;
+  padding: 14px 16px;
+  border-radius: 12px;
+  font-size: 12px;
+  line-height: 1.55;
+  max-height: 320px;
+  overflow: auto;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+  margin: 0;
+}
+
+.hrm-code-pre::-webkit-scrollbar {
+  display: none;
+  width: 0;
+  height: 0;
+}
+
+html.dark .hrm-panel-header,
+[data-theme="dark"] .hrm-panel-header {
+  background: #122217;
+  border-bottom-color: rgba(52, 211, 153, 0.16);
   color: #f8fafc;
 }

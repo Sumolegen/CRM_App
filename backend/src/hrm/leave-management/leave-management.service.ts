@@ -791,107 +791,166 @@ export class HrmLeaveManagementService implements OnModuleInit {
   }
 
   async allocateBalances(dto: AllocateLeaveBalanceDto, user?: any) {
-    const employees = await this.prisma.hrmEmployee.findMany({
-      where: {
-        isDeleted: false,
-        status: { in: ['ACTIVE', 'ON_LEAVE'] },
-        ...(dto.employeeId ? { id: dto.employeeId } : {}),
-      },
-    });
-    const leaveTypes = await this.prisma.hrmLeaveType.findMany({
-      where: {
-        isDeleted: false,
-        status: 'ACTIVE',
-        ...(dto.leaveTypeId ? { id: dto.leaveTypeId } : {}),
-      },
-    });
+    const [employees, leaveTypes, existingBalances] = await Promise.all([
+      this.prisma.hrmEmployee.findMany({
+        where: {
+          isDeleted: false,
+          status: { in: ['ACTIVE', 'ON_LEAVE'] },
+          ...(dto.employeeId ? { id: dto.employeeId } : {}),
+        },
+        select: { id: true, gender: true, workspaceId: true },
+      }),
+      this.prisma.hrmLeaveType.findMany({
+        where: {
+          isDeleted: false,
+          status: 'ACTIVE',
+          ...(dto.leaveTypeId ? { id: dto.leaveTypeId } : {}),
+        },
+      }),
+      this.prisma.hrmLeaveBalance.findMany({
+        where: {
+          year: dto.year,
+          ...(dto.employeeId ? { employeeId: dto.employeeId } : {}),
+          ...(dto.leaveTypeId ? { leaveTypeId: dto.leaveTypeId } : {}),
+        },
+        select: { employeeId: true, leaveTypeId: true },
+      }),
+    ]);
 
-    let createdCount = 0;
+    const existingKeys = new Set(
+      existingBalances.map((b) => `${b.employeeId}::${b.leaveTypeId}`),
+    );
+    const toCreate: any[] = [];
+
     for (const emp of employees) {
       for (const lt of leaveTypes) {
-        if (lt.applicableGender !== 'ALL' && emp.gender && emp.gender.toUpperCase() !== lt.applicableGender) {
+        if (
+          lt.applicableGender !== 'ALL' &&
+          emp.gender &&
+          emp.gender.toUpperCase() !== lt.applicableGender
+        ) {
           continue;
         }
+        const key = `${emp.id}::${lt.id}`;
+        if (existingKeys.has(key)) continue;
+
         const initialAlloc = lt.accrualFrequency === 'MONTHLY' ? 0 : lt.annualQuota;
-        const existing = await this.prisma.hrmLeaveBalance.findUnique({
-          where: {
-            employeeId_leaveTypeId_year: {
-              employeeId: emp.id,
-              leaveTypeId: lt.id,
-              year: dto.year,
-            },
-          },
+        toCreate.push({
+          employeeId: emp.id,
+          leaveTypeId: lt.id,
+          year: dto.year,
+          allocated: initialAlloc,
+          balance: initialAlloc,
+          workspaceId: emp.workspaceId || user?.activeWorkspaceId || null,
         });
-        if (!existing) {
-          await this.prisma.hrmLeaveBalance.create({
-            data: {
-              employeeId: emp.id,
-              leaveTypeId: lt.id,
-              year: dto.year,
-              allocated: initialAlloc,
-              balance: initialAlloc,
-              workspaceId: emp.workspaceId || user?.activeWorkspaceId || null,
-            },
-          });
-          createdCount++;
-        }
       }
     }
 
+    let createdCount = 0;
+    if (toCreate.length > 0) {
+      const result = await this.prisma.hrmLeaveBalance.createMany({
+        data: toCreate,
+        skipDuplicates: true,
+      });
+      createdCount = result.count;
+    }
+
+    await this.auditHelper.logAction({
+      entityType: 'HrmLeaveBalance',
+      entityId: `${dto.year}`,
+      action: 'ALLOCATE',
+      details: { year: dto.year, allocatedCount: createdCount, employees: employees.length },
+      user,
+    });
+
     return {
-      message: `Leave balance allocation completed for year ${dto.year}`,
+      message:
+        createdCount > 0
+          ? `Allocated ${createdCount} leave balance record(s) for ${dto.year}`
+          : `All leave quotas for ${dto.year} are already allocated (${existingBalances.length} existing record(s))`,
       allocatedCount: createdCount,
     };
   }
 
   async runMonthlyAccrual(dto: AccrueLeaveDto, user?: any) {
-    const monthlyTypes = await this.prisma.hrmLeaveType.findMany({
-      where: { isDeleted: false, status: 'ACTIVE', accrualFrequency: 'MONTHLY' },
-    });
-    const employees = await this.prisma.hrmEmployee.findMany({
+    const [monthlyTypes, employees] = await Promise.all([
+      this.prisma.hrmLeaveType.findMany({
+        where: { isDeleted: false, status: 'ACTIVE', accrualFrequency: 'MONTHLY' },
+      }),
+      this.prisma.hrmEmployee.findMany({
+        where: {
+          isDeleted: false,
+          status: { in: ['ACTIVE', 'ON_LEAVE'] },
+          ...(dto.employeeId ? { id: dto.employeeId } : {}),
+        },
+        select: { id: true, workspaceId: true },
+      }),
+    ]);
+
+    if (monthlyTypes.length === 0 || employees.length === 0) {
+      return {
+        message: 'No active monthly-accrual leave policies or eligible employees found',
+        updatedCount: 0,
+      };
+    }
+
+    const existingBalances = await this.prisma.hrmLeaveBalance.findMany({
       where: {
-        isDeleted: false,
-        status: { in: ['ACTIVE', 'ON_LEAVE'] },
-        ...(dto.employeeId ? { id: dto.employeeId } : {}),
+        year: dto.year,
+        leaveTypeId: { in: monthlyTypes.map((lt) => lt.id) },
+        ...(dto.employeeId ? { employeeId: dto.employeeId } : {}),
       },
     });
+    const existingMap = new Map(
+      existingBalances.map((b) => [`${b.employeeId}::${b.leaveTypeId}`, b]),
+    );
 
-    let updatedCount = 0;
+    const toCreate: any[] = [];
+    const toUpdate: Array<() => Promise<any>> = [];
+
     for (const emp of employees) {
       for (const lt of monthlyTypes) {
         const monthlyCredit = Number((lt.annualQuota / 12).toFixed(2));
-        const existing = await this.prisma.hrmLeaveBalance.findUnique({
-          where: {
-            employeeId_leaveTypeId_year: {
-              employeeId: emp.id,
-              leaveTypeId: lt.id,
-              year: dto.year,
-            },
-          },
-        });
+        const existing = existingMap.get(`${emp.id}::${lt.id}`);
         if (existing) {
-          const nextAccrued = Math.min(lt.annualQuota, Number((existing.accrued + monthlyCredit).toFixed(2)));
-          await this.prisma.hrmLeaveBalance.update({
-            where: { id: existing.id },
-            data: {
-              accrued: nextAccrued,
-              balance: this.computeBalanceAvailable({ ...existing, accrued: nextAccrued }),
-            },
+          const nextAccrued = Math.min(
+            lt.annualQuota,
+            Number((existing.accrued + monthlyCredit).toFixed(2)),
+          );
+          const nextBalance = this.computeBalanceAvailable({
+            ...existing,
+            accrued: nextAccrued,
           });
+          toUpdate.push(() =>
+            this.prisma.hrmLeaveBalance.update({
+              where: { id: existing.id },
+              data: { accrued: nextAccrued, balance: nextBalance },
+            }),
+          );
         } else {
-          await this.prisma.hrmLeaveBalance.create({
-            data: {
-              employeeId: emp.id,
-              leaveTypeId: lt.id,
-              year: dto.year,
-              accrued: monthlyCredit,
-              balance: monthlyCredit,
-              workspaceId: emp.workspaceId || user?.activeWorkspaceId || null,
-            },
+          toCreate.push({
+            employeeId: emp.id,
+            leaveTypeId: lt.id,
+            year: dto.year,
+            accrued: monthlyCredit,
+            balance: monthlyCredit,
+            workspaceId: emp.workspaceId || user?.activeWorkspaceId || null,
           });
         }
-        updatedCount++;
       }
+    }
+
+    let updatedCount = 0;
+    if (toCreate.length > 0) {
+      const created = await this.prisma.hrmLeaveBalance.createMany({
+        data: toCreate,
+        skipDuplicates: true,
+      });
+      updatedCount += created.count;
+    }
+    if (toUpdate.length > 0) {
+      await Promise.all(toUpdate.map((fn) => fn()));
+      updatedCount += toUpdate.length;
     }
 
     await this.auditHelper.logAction({
@@ -902,7 +961,10 @@ export class HrmLeaveManagementService implements OnModuleInit {
       user,
     });
 
-    return { message: 'Monthly leave accrual processed', updatedCount };
+    return {
+      message: `Monthly accrual processed for ${updatedCount} leave balance record(s)`,
+      updatedCount,
+    };
   }
 
   async runCarryForward(dto: CarryForwardLeaveDto, user?: any) {
@@ -918,6 +980,13 @@ export class HrmLeaveManagementService implements OnModuleInit {
       },
       include: { leaveType: true },
     });
+
+    if (oldBalances.length === 0) {
+      return {
+        message: `No carry-forward eligible leave balances found for ${dto.fromYear}`,
+        carriedCount: 0,
+      };
+    }
 
     let carriedCount = 0;
     for (const old of oldBalances) {
@@ -973,7 +1042,10 @@ export class HrmLeaveManagementService implements OnModuleInit {
       user,
     });
 
-    return { message: `Carry-forward completed (${dto.fromYear} -> ${dto.toYear})`, carriedCount };
+    return {
+      message: `Carry-forward completed: ${carriedCount} balance(s) moved (${dto.fromYear} → ${dto.toYear})`,
+      carriedCount,
+    };
   }
 
   async encashLeave(dto: EncashLeaveDto, user?: any) {
@@ -1096,29 +1168,37 @@ export class HrmLeaveManagementService implements OnModuleInit {
       { name: 'Christmas Day', date: `${y}-12-25`, state: 'ALL', holidayType: 'FESTIVAL', isOptional: false },
     ];
 
+    const existing = await this.prisma.hrmHoliday.findMany({
+      where: { year: y },
+      select: { name: true, state: true },
+    });
+    const existingKeys = new Set(existing.map((h) => `${h.name}::${h.state}`));
+
+    const toCreate = defaults
+      .filter((h) => !(dto.state && dto.state !== 'ALL' && h.state !== 'ALL' && h.state !== dto.state))
+      .filter((h) => !existingKeys.has(`${h.name}::${h.state}`))
+      .map((h) => ({
+        name: h.name,
+        date: new Date(h.date),
+        year: y,
+        state: h.state,
+        holidayType: h.holidayType,
+        isOptional: h.isOptional,
+        workspaceId: user?.activeWorkspaceId || null,
+      }));
+
     let created = 0;
-    for (const h of defaults) {
-      if (dto.state && dto.state !== 'ALL' && h.state !== 'ALL' && h.state !== dto.state) continue;
-      const dt = new Date(h.date);
-      const exists = await this.prisma.hrmHoliday.findFirst({
-        where: { name: h.name, year: y, state: h.state },
-      });
-      if (!exists) {
-        await this.prisma.hrmHoliday.create({
-          data: {
-            name: h.name,
-            date: dt,
-            year: y,
-            state: h.state,
-            holidayType: h.holidayType,
-            isOptional: h.isOptional,
-            workspaceId: user?.activeWorkspaceId || null,
-          },
-        });
-        created++;
-      }
+    if (toCreate.length > 0) {
+      const res = await this.prisma.hrmHoliday.createMany({ data: toCreate });
+      created = res.count;
     }
 
-    return { message: `Seeded ${created} Indian public holidays for ${y}`, createdCount: created };
+    return {
+      message:
+        created > 0
+          ? `Seeded ${created} Indian public holiday(s) for ${y}`
+          : `All standard Indian public holidays for ${y} are already present (${existing.length} holiday(s))`,
+      createdCount: created,
+    };
   }
 }

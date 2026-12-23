@@ -178,6 +178,7 @@ import {
 } from './pages/hrm';
 import { NotFoundPage } from './pages/NotFoundPage';
 import { ApiConfigBanner } from './components/common/ApiConfigBanner';
+import { GlobalSelectEnhancer } from './components/common/GlobalSelectEnhancer';
 
 export function App() {
   const { isAuthenticated, isLoading } = useAuth();
@@ -185,6 +186,7 @@ export function App() {
   return (
     <>
       <ApiConfigBanner />
+      <GlobalSelectEnhancer />
       <Routes>
       {/* Root redirect depending on authentication state */}
       <Route

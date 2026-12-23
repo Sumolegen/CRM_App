@@ -534,6 +534,8 @@ export interface HrmPayrollRun {
   financialYear?: string | null;
   branchId?: string | null;
   branch?: { id: string; name: string; state: string } | null;
+  branches?: Array<{ id: string; name: string; state: string }>;
+  unassignedBranchCount?: number;
   totalCtc?: number;
   totalGross: number;
   totalDeductions: number;

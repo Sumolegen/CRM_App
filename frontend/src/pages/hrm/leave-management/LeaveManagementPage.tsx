@@ -1,4 +1,5 @@
 import React, { useEffect, useState, useCallback, useMemo } from 'react';
+import { createPortal } from 'react-dom';
 import { HrmLayout } from '../HrmLayout';
 import { hrmService } from '../../../services/hrm.service';
 import type {
@@ -32,15 +33,27 @@ const getInitials = (name?: string) => {
   return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase();
 };
 
+const getErrorMessage = (err: any, fallback: string) => {
+  if (Array.isArray(err?.validationErrors) && err.validationErrors.length > 0) {
+    return err.validationErrors.join(', ');
+  }
+  return err?.message || fallback;
+};
+
 export const LeaveManagementPage: React.FC = () => {
+  const currentYear = new Date().getFullYear();
   const [activeTab, setActiveTab] = useState<LeaveTab>('requests');
   const [employees, setEmployees] = useState<HrmEmployee[]>([]);
   const [requests, setRequests] = useState<HrmLeaveRequest[]>([]);
   const [balances, setBalances] = useState<HrmLeaveBalance[]>([]);
   const [leaveTypes, setLeaveTypes] = useState<HrmLeaveType[]>([]);
   const [holidays, setHolidays] = useState<HrmHoliday[]>([]);
-  const [year, setYear] = useState(new Date().getFullYear());
+  const [year, setYear] = useState(currentYear);
+  const [yearInput, setYearInput] = useState(String(currentYear));
   const [loading, setLoading] = useState(true);
+  const [actionLoading, setActionLoading] = useState<string | null>(null);
+  const [modalLoading, setModalLoading] = useState(false);
+  const [modalError, setModalError] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
   const [search, setSearch] = useState('');
@@ -62,7 +75,7 @@ export const LeaveManagementPage: React.FC = () => {
   const [showHolidayModal, setShowHolidayModal] = useState(false);
   const [holidayForm, setHolidayForm] = useState({
     name: '',
-    date: `${new Date().getFullYear()}-01-26`,
+    date: `${currentYear}-01-26`,
     state: 'ALL',
     holidayType: 'STATE' as HrmHoliday['holidayType'],
     isOptional: false,
@@ -72,10 +85,19 @@ export const LeaveManagementPage: React.FC = () => {
   const [showEncashModal, setShowEncashModal] = useState(false);
   const [encashForm, setEncashForm] = useState({ employeeId: '', leaveTypeId: '', days: '5' });
 
-  const loadData = useCallback(async () => {
+  // Auto-dismiss success toast after 5s
+  useEffect(() => {
+    if (!success) return;
+    const timer = window.setTimeout(() => setSuccess(null), 5000);
+    return () => window.clearTimeout(timer);
+  }, [success]);
+
+  const loadData = useCallback(async (opts?: { preserveMessages?: boolean }) => {
     try {
       setLoading(true);
-      setError(null);
+      if (!opts?.preserveMessages) {
+        setError(null);
+      }
       const [reqRes, balRes, typeRes, holRes, empRes] = await Promise.all([
         hrmService.getLeaveRequests(),
         hrmService.getLeaveBalances({ year }).catch(() => ({ data: [] })),
@@ -89,7 +111,7 @@ export const LeaveManagementPage: React.FC = () => {
       setHolidays((holRes as any)?.data || []);
       setEmployees((empRes as any)?.data || []);
     } catch (err: any) {
-      setError(err?.message || 'Failed to load leave management data');
+      setError(getErrorMessage(err, 'Failed to load leave management data'));
     } finally {
       setLoading(false);
     }
@@ -99,9 +121,82 @@ export const LeaveManagementPage: React.FC = () => {
     loadData();
   }, [loadData]);
 
+  const runAction = useCallback(
+    async (key: string, fn: () => Promise<string>, fallbackErr: string) => {
+      if (actionLoading) return;
+      try {
+        setActionLoading(key);
+        setError(null);
+        const msg = await fn();
+        setSuccess(msg);
+        await loadData({ preserveMessages: true });
+      } catch (err: any) {
+        setSuccess(null);
+        setError(getErrorMessage(err, fallbackErr));
+      } finally {
+        setActionLoading(null);
+      }
+    },
+    [actionLoading, loadData],
+  );
+
+  const handleYearChange = (raw: string) => {
+    setYearInput(raw);
+    if (/^\d{4}$/.test(raw)) {
+      const parsed = Number(raw);
+      if (parsed >= 2000 && parsed <= 2100) {
+        setYear(parsed);
+      }
+    }
+  };
+
+  const handleYearBlur = () => {
+    const parsed = Number(yearInput);
+    if (Number.isInteger(parsed) && parsed >= 2000 && parsed <= 2100) {
+      setYear(parsed);
+      setYearInput(String(parsed));
+    } else {
+      setYearInput(String(year));
+    }
+  };
+
+  const openLeaveModal = () => {
+    setModalError(null);
+    setLeaveForm({
+      ...leaveForm,
+      employeeId: leaveForm.employeeId || employees[0]?.id || '',
+      leaveType: leaveTypes.find((lt) => lt.code === leaveForm.leaveType)?.code || leaveTypes[0]?.code || 'CL',
+    });
+    setShowLeaveModal(true);
+  };
+
+  const openHolidayModal = () => {
+    setModalError(null);
+    setHolidayForm({
+      name: '',
+      date: `${year}-01-26`,
+      state: 'ALL',
+      holidayType: 'STATE',
+      isOptional: false,
+    });
+    setShowHolidayModal(true);
+  };
+
+  const openEncashModal = () => {
+    setModalError(null);
+    setEncashForm({
+      employeeId: employees[0]?.id || '',
+      leaveTypeId: leaveTypes.find((t) => t.encashmentAllowed)?.id || leaveTypes[0]?.id || '',
+      days: '5',
+    });
+    setShowEncashModal(true);
+  };
+
   const handleApplyLeave = async (e: React.FormEvent) => {
     e.preventDefault();
     try {
+      setModalLoading(true);
+      setModalError(null);
       await hrmService.submitLeaveRequest({
         employeeId: leaveForm.employeeId,
         leaveType: leaveForm.leaveType,
@@ -113,27 +208,35 @@ export const LeaveManagementPage: React.FC = () => {
       });
       setSuccess('Leave application submitted (working days calculated automatically)');
       setShowLeaveModal(false);
-      loadData();
+      await loadData({ preserveMessages: true });
     } catch (err: any) {
-      setError(err?.message || 'Failed to submit leave request');
+      setModalError(getErrorMessage(err, 'Failed to submit leave request'));
+    } finally {
+      setModalLoading(false);
     }
   };
 
   const handleCreateHoliday = async (e: React.FormEvent) => {
     e.preventDefault();
     try {
+      setModalLoading(true);
+      setModalError(null);
       await hrmService.createHoliday(holidayForm);
       setSuccess(`Holiday "${holidayForm.name}" added`);
       setShowHolidayModal(false);
-      loadData();
+      await loadData({ preserveMessages: true });
     } catch (err: any) {
-      setError(err?.message || 'Failed to add holiday');
+      setModalError(getErrorMessage(err, 'Failed to add holiday'));
+    } finally {
+      setModalLoading(false);
     }
   };
 
   const handleEncash = async (e: React.FormEvent) => {
     e.preventDefault();
     try {
+      setModalLoading(true);
+      setModalError(null);
       const res = await hrmService.encashLeave({
         employeeId: encashForm.employeeId,
         leaveTypeId: encashForm.leaveTypeId,
@@ -144,15 +247,22 @@ export const LeaveManagementPage: React.FC = () => {
         `Encashed ${res.encashedDays} day(s) — Estimated payout: ${formatInr(res.encashmentAmount)}`,
       );
       setShowEncashModal(false);
-      loadData();
+      await loadData({ preserveMessages: true });
     } catch (err: any) {
-      setError(err?.message || 'Encashment failed');
+      setModalError(getErrorMessage(err, 'Encashment failed'));
+    } finally {
+      setModalLoading(false);
     }
   };
 
   const pendingCount = useMemo(
     () => requests.filter((r) => r.status === 'PENDING').length,
     [requests],
+  );
+
+  const encashableLeaveTypes = useMemo(
+    () => leaveTypes.filter((lt) => lt.encashmentAllowed),
+    [leaveTypes],
   );
 
   const filteredRequests = useMemo(() => {
@@ -168,6 +278,8 @@ export const LeaveManagementPage: React.FC = () => {
     });
   }, [requests, search, statusFilter]);
 
+  const busy = actionLoading !== null;
+
   return (
     <HrmLayout
       title="Indian Leave Policies, Balances & Holiday Calendar"
@@ -181,10 +293,7 @@ export const LeaveManagementPage: React.FC = () => {
         <>
           <button
             type="button"
-            onClick={() => {
-              setLeaveForm({ ...leaveForm, employeeId: employees[0]?.id || '' });
-              setShowLeaveModal(true);
-            }}
+            onClick={openLeaveModal}
             className="erp-btn erp-btn-primary"
           >
             <PlusIcon size={15} />
@@ -192,9 +301,9 @@ export const LeaveManagementPage: React.FC = () => {
           </button>
           <button
             type="button"
-            onClick={loadData}
+            onClick={() => loadData()}
             className="erp-btn erp-btn-secondary"
-            disabled={loading}
+            disabled={loading || busy}
           >
             <RefreshCwIcon size={15} className={loading ? 'icon-spin' : ''} />
             <span>Refresh</span>
@@ -338,10 +447,13 @@ export const LeaveManagementPage: React.FC = () => {
           {(activeTab === 'balances' || activeTab === 'holidays') && (
             <input
               type="number"
+              min={2000}
+              max={2100}
               className="hrm-form-control"
               style={{ width: 96 }}
-              value={year}
-              onChange={(e) => setYear(Number(e.target.value))}
+              value={yearInput}
+              onChange={(e) => handleYearChange(e.target.value)}
+              onBlur={handleYearBlur}
               aria-label="Calendar year"
             />
           )}
@@ -426,11 +538,17 @@ export const LeaveManagementPage: React.FC = () => {
                                 type="button"
                                 className="erp-btn-icon erp-btn-icon-edit"
                                 title="Approve"
-                                onClick={async () => {
-                                  await hrmService.approveLeave(r.id);
-                                  setSuccess('Leave approved & balance deducted');
-                                  loadData();
-                                }}
+                                disabled={busy}
+                                onClick={() =>
+                                  runAction(
+                                    `approve-${r.id}`,
+                                    async () => {
+                                      await hrmService.approveLeave(r.id);
+                                      return 'Leave approved & balance deducted';
+                                    },
+                                    'Failed to approve leave request',
+                                  )
+                                }
                               >
                                 <CheckIcon size={14} />
                               </button>
@@ -438,12 +556,21 @@ export const LeaveManagementPage: React.FC = () => {
                                 type="button"
                                 className="erp-btn-icon erp-btn-icon-danger"
                                 title="Reject"
-                                onClick={async () => {
-                                  const reason =
-                                    window.prompt('Rejection reason:') || 'Project coverage required';
-                                  await hrmService.rejectLeave(r.id, reason);
-                                  setSuccess('Leave rejected');
-                                  loadData();
+                                disabled={busy}
+                                onClick={() => {
+                                  const reason = window.prompt('Rejection reason:');
+                                  if (reason === null) return;
+                                  runAction(
+                                    `reject-${r.id}`,
+                                    async () => {
+                                      await hrmService.rejectLeave(
+                                        r.id,
+                                        reason.trim() || 'Project coverage required',
+                                      );
+                                      return 'Leave rejected';
+                                    },
+                                    'Failed to reject leave request',
+                                  );
                                 }}
                               >
                                 <XIcon size={14} />
@@ -454,13 +581,19 @@ export const LeaveManagementPage: React.FC = () => {
                             <button
                               type="button"
                               className="erp-btn erp-btn-sm erp-btn-secondary"
-                              onClick={async () => {
-                                await hrmService.cancelLeave(r.id);
-                                setSuccess('Leave cancelled & balance restored');
-                                loadData();
-                              }}
+                              disabled={busy}
+                              onClick={() =>
+                                runAction(
+                                  `cancel-${r.id}`,
+                                  async () => {
+                                    await hrmService.cancelLeave(r.id);
+                                    return 'Leave cancelled & balance restored';
+                                  },
+                                  'Failed to cancel leave request',
+                                )
+                              }
                             >
-                              Cancel
+                              {actionLoading === `cancel-${r.id}` ? 'Cancelling...' : 'Cancel'}
                             </button>
                           )}
                         </div>
@@ -477,60 +610,89 @@ export const LeaveManagementPage: React.FC = () => {
       {/* BALANCES TAB */}
       {activeTab === 'balances' && (
         <>
-          <div className="hrm-toolbar-card">
+          <div className="hrm-toolbar-card hrm-action-toolbar">
             <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
               <button
                 type="button"
                 className="erp-btn erp-btn-primary"
-                onClick={async () => {
-                  const res = await hrmService.allocateLeaveBalances({ year });
-                  setSuccess(res.message || `Allocated quotas for ${year}`);
-                  loadData();
-                }}
+                disabled={busy}
+                onClick={() =>
+                  runAction(
+                    'allocate',
+                    async () => {
+                      const res = await hrmService.allocateLeaveBalances({ year });
+                      return res?.message || `Allocated quotas for ${year}`;
+                    },
+                    `Failed to allocate quotas for ${year}`,
+                  )
+                }
               >
-                Allocate {year} Quotas
+                {actionLoading === 'allocate' && <RefreshCwIcon size={14} className="icon-spin" />}
+                <span>
+                  {actionLoading === 'allocate'
+                    ? `Allocating ${year}...`
+                    : `Allocate ${year} Quotas`}
+                </span>
               </button>
               <button
                 type="button"
                 className="erp-btn erp-btn-secondary"
-                onClick={async () => {
-                  const res = await hrmService.runLeaveAccrual({
-                    year,
-                    month: new Date().getMonth() + 1,
-                  });
-                  setSuccess(res.message || 'Monthly EL accrual done');
-                  loadData();
-                }}
+                disabled={busy}
+                onClick={() =>
+                  runAction(
+                    'accrue',
+                    async () => {
+                      const res = await hrmService.runLeaveAccrual({
+                        year,
+                        month: new Date().getMonth() + 1,
+                      });
+                      return res?.message || 'Monthly EL accrual done';
+                    },
+                    'Failed to run monthly accrual',
+                  )
+                }
               >
-                <SlidersIcon size={14} />
-                <span>Run Monthly Accrual</span>
+                {actionLoading === 'accrue' ? (
+                  <RefreshCwIcon size={14} className="icon-spin" />
+                ) : (
+                  <SlidersIcon size={14} />
+                )}
+                <span>
+                  {actionLoading === 'accrue' ? 'Running Accrual...' : 'Run Monthly Accrual'}
+                </span>
               </button>
               <button
                 type="button"
                 className="erp-btn erp-btn-secondary"
-                onClick={async () => {
-                  const res = await hrmService.runLeaveCarryForward({
-                    fromYear: year - 1,
-                    toYear: year,
-                  });
-                  setSuccess(res.message || 'Carry forward completed');
-                  loadData();
-                }}
+                disabled={busy}
+                onClick={() =>
+                  runAction(
+                    'carry-forward',
+                    async () => {
+                      const res = await hrmService.runLeaveCarryForward({
+                        fromYear: year - 1,
+                        toYear: year,
+                      });
+                      return res?.message || 'Carry forward completed';
+                    },
+                    `Failed to carry forward balances (${year - 1} → ${year})`,
+                  )
+                }
               >
-                Carry Forward {year - 1} → {year}
+                {actionLoading === 'carry-forward' && (
+                  <RefreshCwIcon size={14} className="icon-spin" />
+                )}
+                <span>
+                  {actionLoading === 'carry-forward'
+                    ? 'Carrying Forward...'
+                    : `Carry Forward ${year - 1} → ${year}`}
+                </span>
               </button>
               <button
                 type="button"
                 className="erp-btn erp-btn-secondary"
-                onClick={() => {
-                  setEncashForm({
-                    employeeId: employees[0]?.id || '',
-                    leaveTypeId:
-                      leaveTypes.find((t) => t.encashmentAllowed)?.id || leaveTypes[0]?.id || '',
-                    days: '5',
-                  });
-                  setShowEncashModal(true);
-                }}
+                disabled={busy}
+                onClick={openEncashModal}
               >
                 <DollarSignIcon size={14} />
                 <span>Encash Earned Leave</span>
@@ -650,12 +812,13 @@ export const LeaveManagementPage: React.FC = () => {
       {/* HOLIDAY CALENDAR TAB */}
       {activeTab === 'holidays' && (
         <>
-          <div className="hrm-toolbar-card">
+          <div className="hrm-toolbar-card hrm-action-toolbar">
             <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
               <button
                 type="button"
                 className="erp-btn erp-btn-primary"
-                onClick={() => setShowHolidayModal(true)}
+                disabled={busy}
+                onClick={openHolidayModal}
               >
                 <CalendarIcon size={15} />
                 <span>Add Holiday</span>
@@ -663,13 +826,26 @@ export const LeaveManagementPage: React.FC = () => {
               <button
                 type="button"
                 className="erp-btn erp-btn-secondary"
-                onClick={async () => {
-                  const res = await hrmService.seedIndianHolidays({ year });
-                  setSuccess(res.message);
-                  loadData();
-                }}
+                disabled={busy}
+                onClick={() =>
+                  runAction(
+                    'seed-holidays',
+                    async () => {
+                      const res = await hrmService.seedIndianHolidays({ year });
+                      return res?.message || `Seeded holidays for ${year}`;
+                    },
+                    `Failed to seed holidays for ${year}`,
+                  )
+                }
               >
-                Seed {year} National &amp; State Holidays
+                {actionLoading === 'seed-holidays' && (
+                  <RefreshCwIcon size={14} className="icon-spin" />
+                )}
+                <span>
+                  {actionLoading === 'seed-holidays'
+                    ? 'Seeding Holidays...'
+                    : `Seed ${year} National & State Holidays`}
+                </span>
               </button>
             </div>
           </div>
@@ -700,18 +876,24 @@ export const LeaveManagementPage: React.FC = () => {
                         <td className="hrm-emp-name">{h.name}</td>
                         <td>{h.state}</td>
                         <td>
-                          <span className="hrm-id-badge">{h.holidayType}</span>
+                          <span className="hrm-type-badge">{h.holidayType}</span>
                         </td>
                         <td className="is-right">
                           <button
                             type="button"
                             className="erp-btn-icon erp-btn-icon-danger"
                             title="Remove holiday"
-                            onClick={async () => {
-                              await hrmService.deleteHoliday(h.id);
-                              setSuccess('Holiday removed');
-                              loadData();
-                            }}
+                            disabled={busy}
+                            onClick={() =>
+                              runAction(
+                                `del-hol-${h.id}`,
+                                async () => {
+                                  await hrmService.deleteHoliday(h.id);
+                                  return 'Holiday removed';
+                                },
+                                'Failed to remove holiday',
+                              )
+                            }
                           >
                             <TrashIcon size={14} />
                           </button>
@@ -726,347 +908,417 @@ export const LeaveManagementPage: React.FC = () => {
         </>
       )}
 
-      {/* APPLY LEAVE MODAL */}
-      {showLeaveModal && (
-        <div
-          className="erp-modal-overlay"
-          onClick={(e) => {
-            if (e.target === e.currentTarget) setShowLeaveModal(false);
-          }}
-        >
-          <div className="erp-modal hrm-lifecycle-modal" role="dialog" aria-modal="true">
-            <div className="hrm-profile-header">
-              <div className="hrm-profile-identity">
-                <span className="hrm-profile-avatar" aria-hidden="true">
-                  <CalendarIcon size={18} />
-                </span>
-                <div className="hrm-profile-heading-group">
-                  <h2 className="hrm-profile-name">Apply for Leave</h2>
-                  <div className="hrm-profile-meta">
-                    <span>Working days are calculated excluding holidays</span>
-                  </div>
-                </div>
-              </div>
-              <button
-                type="button"
-                className="erp-modal-close"
-                onClick={() => setShowLeaveModal(false)}
-                aria-label="Close modal"
-              >
-                <XIcon size={18} />
-              </button>
-            </div>
-            <form onSubmit={handleApplyLeave} className="hrm-edit-form">
-              <div className="hrm-edit-body">
-                <div className="hrm-form-stack">
-                  <div className="hrm-form-field">
-                    <label className="hrm-form-label">Employee *</label>
-                    <select
-                      className="hrm-form-control"
-                      required
-                      value={leaveForm.employeeId}
-                      onChange={(e) => setLeaveForm({ ...leaveForm, employeeId: e.target.value })}
-                    >
-                      <option value="">Select Employee</option>
-                      {employees.map((e) => (
-                        <option key={e.id} value={e.id}>
-                          {e.firstName} {e.lastName} ({e.employeeNumber})
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-                  <div className="hrm-form-field">
-                    <label className="hrm-form-label">Leave Type *</label>
-                    <select
-                      className="hrm-form-control"
-                      value={leaveForm.leaveType}
-                      onChange={(e) => setLeaveForm({ ...leaveForm, leaveType: e.target.value })}
-                    >
-                      {leaveTypes.map((lt) => (
-                        <option key={lt.id} value={lt.code}>
-                          {lt.code} — {lt.name}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-                  <label className="hrm-check-card">
-                    <input
-                      type="checkbox"
-                      checked={leaveForm.isHalfDay}
-                      onChange={(e) => setLeaveForm({ ...leaveForm, isHalfDay: e.target.checked })}
-                    />
-                    <span>Apply for Half-Day Leave (0.5 day)</span>
-                  </label>
-                  <div className="hrm-form-grid-2">
-                    <div className="hrm-form-field">
-                      <label className="hrm-form-label">
-                        {leaveForm.isHalfDay ? 'Leave Date *' : 'From Date *'}
-                      </label>
-                      <input
-                        type="date"
-                        className="hrm-form-control"
-                        required
-                        value={leaveForm.startDate}
-                        onChange={(e) => setLeaveForm({ ...leaveForm, startDate: e.target.value })}
-                      />
-                    </div>
-                    {leaveForm.isHalfDay ? (
-                      <div className="hrm-form-field">
-                        <label className="hrm-form-label">Session</label>
-                        <select
-                          className="hrm-form-control"
-                          value={leaveForm.halfDaySession}
-                          onChange={(e) =>
-                            setLeaveForm({ ...leaveForm, halfDaySession: e.target.value })
-                          }
-                        >
-                          <option value="FIRST_HALF">First Half (Forenoon)</option>
-                          <option value="SECOND_HALF">Second Half (Afternoon)</option>
-                        </select>
-                      </div>
-                    ) : (
-                      <div className="hrm-form-field">
-                        <label className="hrm-form-label">To Date *</label>
-                        <input
-                          type="date"
-                          className="hrm-form-control"
-                          required
-                          value={leaveForm.endDate}
-                          onChange={(e) => setLeaveForm({ ...leaveForm, endDate: e.target.value })}
-                        />
-                      </div>
-                    )}
-                  </div>
-                  <div className="hrm-form-field">
-                    <label className="hrm-form-label">Reason</label>
-                    <textarea
-                      className="hrm-form-textarea"
-                      value={leaveForm.reason}
-                      onChange={(e) => setLeaveForm({ ...leaveForm, reason: e.target.value })}
-                      placeholder="Brief reason for leave request..."
-                    />
-                  </div>
-                </div>
-              </div>
-              <div className="hrm-edit-footer">
+      {/* Floating Feedback Toast (always visible regardless of scroll position) */}
+      {(success || error) &&
+        createPortal(
+          <div className="hrm-toast-stack" aria-live="polite">
+            {error && (
+              <div className="hrm-toast is-error" role="alert">
+                <span>{error}</span>
                 <button
                   type="button"
-                  className="erp-btn erp-btn-secondary"
-                  onClick={() => setShowLeaveModal(false)}
+                  className="hrm-toast-close"
+                  onClick={() => setError(null)}
+                  aria-label="Dismiss error"
                 >
-                  Cancel
-                </button>
-                <button type="submit" className="erp-btn erp-btn-primary">
-                  Submit Application
+                  <XIcon size={14} />
                 </button>
               </div>
-            </form>
-          </div>
-        </div>
-      )}
+            )}
+            {success && (
+              <div className="hrm-toast is-success" role="status">
+                <span>{success}</span>
+                <button
+                  type="button"
+                  className="hrm-toast-close"
+                  onClick={() => setSuccess(null)}
+                  aria-label="Dismiss notification"
+                >
+                  <XIcon size={14} />
+                </button>
+              </div>
+            )}
+          </div>,
+          document.body,
+        )}
 
-      {/* ADD HOLIDAY MODAL */}
-      {showHolidayModal && (
-        <div
-          className="erp-modal-overlay"
-          onClick={(e) => {
-            if (e.target === e.currentTarget) setShowHolidayModal(false);
-          }}
-        >
-          <div className="erp-modal hrm-lifecycle-modal" role="dialog" aria-modal="true">
-            <div className="hrm-profile-header">
-              <div className="hrm-profile-identity">
-                <span className="hrm-profile-avatar" aria-hidden="true">
-                  <CalendarIcon size={18} />
-                </span>
-                <div className="hrm-profile-heading-group">
-                  <h2 className="hrm-profile-name">Add National / State Holiday</h2>
-                  <div className="hrm-profile-meta">
-                    <span>Excluded automatically from leave working days</span>
+      {/* APPLY LEAVE MODAL */}
+      {showLeaveModal &&
+        createPortal(
+          <div
+            className="erp-modal-overlay"
+            onClick={(e) => {
+              if (e.target === e.currentTarget && !modalLoading) setShowLeaveModal(false);
+            }}
+          >
+            <div className="erp-modal hrm-lifecycle-modal" role="dialog" aria-modal="true">
+              <div className="hrm-profile-header">
+                <div className="hrm-profile-identity">
+                  <span className="hrm-profile-avatar" aria-hidden="true">
+                    <CalendarIcon size={18} />
+                  </span>
+                  <div className="hrm-profile-heading-group">
+                    <h2 className="hrm-profile-name">Apply for Leave</h2>
+                    <div className="hrm-profile-meta">
+                      <span>Working days are calculated excluding holidays</span>
+                    </div>
                   </div>
                 </div>
+                <button
+                  type="button"
+                  className="erp-modal-close"
+                  disabled={modalLoading}
+                  onClick={() => setShowLeaveModal(false)}
+                  aria-label="Close modal"
+                >
+                  <XIcon size={18} />
+                </button>
               </div>
-              <button
-                type="button"
-                className="erp-modal-close"
-                onClick={() => setShowHolidayModal(false)}
-                aria-label="Close modal"
-              >
-                <XIcon size={18} />
-              </button>
-            </div>
-            <form onSubmit={handleCreateHoliday} className="hrm-edit-form">
-              <div className="hrm-edit-body">
-                <div className="hrm-form-stack">
-                  <div className="hrm-form-field">
-                    <label className="hrm-form-label">Holiday Name *</label>
-                    <input
-                      className="hrm-form-control"
-                      required
-                      value={holidayForm.name}
-                      onChange={(e) => setHolidayForm({ ...holidayForm, name: e.target.value })}
-                      placeholder="Pongal / Karnataka Rajyotsava"
-                    />
-                  </div>
-                  <div className="hrm-form-grid-2">
-                    <div className="hrm-form-field">
-                      <label className="hrm-form-label">Date *</label>
-                      <input
-                        type="date"
-                        className="hrm-form-control"
-                        required
-                        value={holidayForm.date}
-                        onChange={(e) => setHolidayForm({ ...holidayForm, date: e.target.value })}
-                      />
+              <form onSubmit={handleApplyLeave} className="hrm-edit-form">
+                <div className="hrm-edit-body">
+                  {modalError && (
+                    <div className="hrm-modal-error" role="alert">
+                      <span>{modalError}</span>
                     </div>
+                  )}
+                  <div className="hrm-form-stack">
                     <div className="hrm-form-field">
-                      <label className="hrm-form-label">Applicable State</label>
+                      <label className="hrm-form-label">Employee *</label>
                       <select
                         className="hrm-form-control"
-                        value={holidayForm.state}
-                        onChange={(e) => setHolidayForm({ ...holidayForm, state: e.target.value })}
+                        required
+                        value={leaveForm.employeeId}
+                        onChange={(e) => setLeaveForm({ ...leaveForm, employeeId: e.target.value })}
                       >
-                        <option value="ALL">ALL (Pan-India)</option>
-                        {INDIAN_STATES.map((s) => (
-                          <option key={s} value={s}>
-                            {s}
+                        <option value="">Select Employee</option>
+                        {employees.map((e) => (
+                          <option key={e.id} value={e.id}>
+                            {e.firstName} {e.lastName} ({e.employeeNumber})
                           </option>
                         ))}
                       </select>
                     </div>
-                  </div>
-                  <div className="hrm-form-field">
-                    <label className="hrm-form-label">Holiday Type</label>
-                    <select
-                      className="hrm-form-control"
-                      value={holidayForm.holidayType}
-                      onChange={(e) =>
-                        setHolidayForm({ ...holidayForm, holidayType: e.target.value as any })
-                      }
-                    >
-                      <option value="NATIONAL">National Holiday</option>
-                      <option value="STATE">State Public Holiday</option>
-                      <option value="FESTIVAL">Festival Holiday</option>
-                      <option value="RESTRICTED">Restricted / Optional</option>
-                    </select>
-                  </div>
-                </div>
-              </div>
-              <div className="hrm-edit-footer">
-                <button
-                  type="button"
-                  className="erp-btn erp-btn-secondary"
-                  onClick={() => setShowHolidayModal(false)}
-                >
-                  Cancel
-                </button>
-                <button type="submit" className="erp-btn erp-btn-primary">
-                  Add Holiday
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
-
-      {/* ENCASH LEAVE MODAL */}
-      {showEncashModal && (
-        <div
-          className="erp-modal-overlay"
-          onClick={(e) => {
-            if (e.target === e.currentTarget) setShowEncashModal(false);
-          }}
-        >
-          <div className="erp-modal hrm-lifecycle-modal" role="dialog" aria-modal="true">
-            <div className="hrm-profile-header">
-              <div className="hrm-profile-identity">
-                <span className="hrm-profile-avatar" aria-hidden="true">
-                  <DollarSignIcon size={18} />
-                </span>
-                <div className="hrm-profile-heading-group">
-                  <h2 className="hrm-profile-name">Encash Earned / Privilege Leave</h2>
-                  <div className="hrm-profile-meta">
-                    <span>Compute estimated payout for eligible leave balance</span>
-                  </div>
-                </div>
-              </div>
-              <button
-                type="button"
-                className="erp-modal-close"
-                onClick={() => setShowEncashModal(false)}
-                aria-label="Close modal"
-              >
-                <XIcon size={18} />
-              </button>
-            </div>
-            <form onSubmit={handleEncash} className="hrm-edit-form">
-              <div className="hrm-edit-body">
-                <div className="hrm-form-stack">
-                  <div className="hrm-form-field">
-                    <label className="hrm-form-label">Employee *</label>
-                    <select
-                      className="hrm-form-control"
-                      required
-                      value={encashForm.employeeId}
-                      onChange={(e) => setEncashForm({ ...encashForm, employeeId: e.target.value })}
-                    >
-                      <option value="">Select Employee</option>
-                      {employees.map((e) => (
-                        <option key={e.id} value={e.id}>
-                          {e.firstName} {e.lastName} ({e.employeeNumber})
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-                  <div className="hrm-form-field">
-                    <label className="hrm-form-label">Encashable Leave Type *</label>
-                    <select
-                      className="hrm-form-control"
-                      required
-                      value={encashForm.leaveTypeId}
-                      onChange={(e) =>
-                        setEncashForm({ ...encashForm, leaveTypeId: e.target.value })
-                      }
-                    >
-                      {leaveTypes
-                        .filter((lt) => lt.encashmentAllowed)
-                        .map((lt) => (
-                          <option key={lt.id} value={lt.id}>
-                            {lt.code} — {lt.name} (max {lt.maxEncashmentDays}d)
+                    <div className="hrm-form-field">
+                      <label className="hrm-form-label">Leave Type *</label>
+                      <select
+                        className="hrm-form-control"
+                        value={leaveForm.leaveType}
+                        onChange={(e) => setLeaveForm({ ...leaveForm, leaveType: e.target.value })}
+                      >
+                        {leaveTypes.map((lt) => (
+                          <option key={lt.id} value={lt.code}>
+                            {lt.code} — {lt.name}
                           </option>
                         ))}
-                    </select>
-                  </div>
-                  <div className="hrm-form-field">
-                    <label className="hrm-form-label">Days to Encash *</label>
-                    <input
-                      type="number"
-                      step="0.5"
-                      min="0.5"
-                      className="hrm-form-control"
-                      required
-                      value={encashForm.days}
-                      onChange={(e) => setEncashForm({ ...encashForm, days: e.target.value })}
-                    />
+                      </select>
+                    </div>
+                    <label className="hrm-check-card">
+                      <input
+                        type="checkbox"
+                        checked={leaveForm.isHalfDay}
+                        onChange={(e) => setLeaveForm({ ...leaveForm, isHalfDay: e.target.checked })}
+                      />
+                      <span>Apply for Half-Day Leave (0.5 day)</span>
+                    </label>
+                    <div className="hrm-form-grid-2">
+                      <div className="hrm-form-field">
+                        <label className="hrm-form-label">
+                          {leaveForm.isHalfDay ? 'Leave Date *' : 'From Date *'}
+                        </label>
+                        <input
+                          type="date"
+                          className="hrm-form-control"
+                          required
+                          value={leaveForm.startDate}
+                          onChange={(e) => setLeaveForm({ ...leaveForm, startDate: e.target.value })}
+                        />
+                      </div>
+                      {leaveForm.isHalfDay ? (
+                        <div className="hrm-form-field">
+                          <label className="hrm-form-label">Session</label>
+                          <select
+                            className="hrm-form-control"
+                            value={leaveForm.halfDaySession}
+                            onChange={(e) =>
+                              setLeaveForm({ ...leaveForm, halfDaySession: e.target.value })
+                            }
+                          >
+                            <option value="FIRST_HALF">First Half (Forenoon)</option>
+                            <option value="SECOND_HALF">Second Half (Afternoon)</option>
+                          </select>
+                        </div>
+                      ) : (
+                        <div className="hrm-form-field">
+                          <label className="hrm-form-label">To Date *</label>
+                          <input
+                            type="date"
+                            className="hrm-form-control"
+                            required
+                            value={leaveForm.endDate}
+                            onChange={(e) => setLeaveForm({ ...leaveForm, endDate: e.target.value })}
+                          />
+                        </div>
+                      )}
+                    </div>
+                    <div className="hrm-form-field">
+                      <label className="hrm-form-label">Reason</label>
+                      <textarea
+                        className="hrm-form-textarea"
+                        value={leaveForm.reason}
+                        onChange={(e) => setLeaveForm({ ...leaveForm, reason: e.target.value })}
+                        placeholder="Brief reason for leave request..."
+                      />
+                    </div>
                   </div>
                 </div>
-              </div>
-              <div className="hrm-edit-footer">
+                <div className="hrm-edit-footer">
+                  <button
+                    type="button"
+                    className="erp-btn erp-btn-secondary"
+                    disabled={modalLoading}
+                    onClick={() => setShowLeaveModal(false)}
+                  >
+                    Cancel
+                  </button>
+                  <button type="submit" className="erp-btn erp-btn-primary" disabled={modalLoading}>
+                    {modalLoading && <RefreshCwIcon size={14} className="icon-spin" />}
+                    <span>{modalLoading ? 'Submitting...' : 'Submit Application'}</span>
+                  </button>
+                </div>
+              </form>
+            </div>
+          </div>,
+          document.body,
+        )}
+
+      {/* ADD HOLIDAY MODAL */}
+      {showHolidayModal &&
+        createPortal(
+          <div
+            className="erp-modal-overlay"
+            onClick={(e) => {
+              if (e.target === e.currentTarget && !modalLoading) setShowHolidayModal(false);
+            }}
+          >
+            <div className="erp-modal hrm-lifecycle-modal" role="dialog" aria-modal="true">
+              <div className="hrm-profile-header">
+                <div className="hrm-profile-identity">
+                  <span className="hrm-profile-avatar" aria-hidden="true">
+                    <CalendarIcon size={18} />
+                  </span>
+                  <div className="hrm-profile-heading-group">
+                    <h2 className="hrm-profile-name">Add National / State Holiday</h2>
+                    <div className="hrm-profile-meta">
+                      <span>Excluded automatically from leave working days</span>
+                    </div>
+                  </div>
+                </div>
                 <button
                   type="button"
-                  className="erp-btn erp-btn-secondary"
-                  onClick={() => setShowEncashModal(false)}
+                  className="erp-modal-close"
+                  disabled={modalLoading}
+                  onClick={() => setShowHolidayModal(false)}
+                  aria-label="Close modal"
                 >
-                  Cancel
-                </button>
-                <button type="submit" className="erp-btn erp-btn-primary">
-                  Compute &amp; Encash
+                  <XIcon size={18} />
                 </button>
               </div>
-            </form>
-          </div>
-        </div>
-      )}
+              <form onSubmit={handleCreateHoliday} className="hrm-edit-form">
+                <div className="hrm-edit-body">
+                  {modalError && (
+                    <div className="hrm-modal-error" role="alert">
+                      <span>{modalError}</span>
+                    </div>
+                  )}
+                  <div className="hrm-form-stack">
+                    <div className="hrm-form-field">
+                      <label className="hrm-form-label">Holiday Name *</label>
+                      <input
+                        className="hrm-form-control"
+                        required
+                        value={holidayForm.name}
+                        onChange={(e) => setHolidayForm({ ...holidayForm, name: e.target.value })}
+                        placeholder="Pongal / Karnataka Rajyotsava"
+                      />
+                    </div>
+                    <div className="hrm-form-grid-2">
+                      <div className="hrm-form-field">
+                        <label className="hrm-form-label">Date *</label>
+                        <input
+                          type="date"
+                          className="hrm-form-control"
+                          required
+                          value={holidayForm.date}
+                          onChange={(e) => setHolidayForm({ ...holidayForm, date: e.target.value })}
+                        />
+                      </div>
+                      <div className="hrm-form-field">
+                        <label className="hrm-form-label">Applicable State</label>
+                        <select
+                          className="hrm-form-control"
+                          value={holidayForm.state}
+                          onChange={(e) => setHolidayForm({ ...holidayForm, state: e.target.value })}
+                        >
+                          <option value="ALL">ALL (Pan-India)</option>
+                          {INDIAN_STATES.map((s) => (
+                            <option key={s} value={s}>
+                              {s}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+                    </div>
+                    <div className="hrm-form-field">
+                      <label className="hrm-form-label">Holiday Type</label>
+                      <select
+                        className="hrm-form-control"
+                        value={holidayForm.holidayType}
+                        onChange={(e) =>
+                          setHolidayForm({ ...holidayForm, holidayType: e.target.value as any })
+                        }
+                      >
+                        <option value="NATIONAL">National Holiday</option>
+                        <option value="STATE">State Public Holiday</option>
+                        <option value="FESTIVAL">Festival Holiday</option>
+                        <option value="RESTRICTED">Restricted / Optional</option>
+                      </select>
+                    </div>
+                  </div>
+                </div>
+                <div className="hrm-edit-footer">
+                  <button
+                    type="button"
+                    className="erp-btn erp-btn-secondary"
+                    disabled={modalLoading}
+                    onClick={() => setShowHolidayModal(false)}
+                  >
+                    Cancel
+                  </button>
+                  <button type="submit" className="erp-btn erp-btn-primary" disabled={modalLoading}>
+                    {modalLoading && <RefreshCwIcon size={14} className="icon-spin" />}
+                    <span>{modalLoading ? 'Adding...' : 'Add Holiday'}</span>
+                  </button>
+                </div>
+              </form>
+            </div>
+          </div>,
+          document.body,
+        )}
+
+      {/* ENCASH LEAVE MODAL */}
+      {showEncashModal &&
+        createPortal(
+          <div
+            className="erp-modal-overlay"
+            onClick={(e) => {
+              if (e.target === e.currentTarget && !modalLoading) setShowEncashModal(false);
+            }}
+          >
+            <div className="erp-modal hrm-lifecycle-modal" role="dialog" aria-modal="true">
+              <div className="hrm-profile-header">
+                <div className="hrm-profile-identity">
+                  <span className="hrm-profile-avatar" aria-hidden="true">
+                    <DollarSignIcon size={18} />
+                  </span>
+                  <div className="hrm-profile-heading-group">
+                    <h2 className="hrm-profile-name">Encash Earned / Privilege Leave</h2>
+                    <div className="hrm-profile-meta">
+                      <span>Compute estimated payout for eligible leave balance ({year})</span>
+                    </div>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  className="erp-modal-close"
+                  disabled={modalLoading}
+                  onClick={() => setShowEncashModal(false)}
+                  aria-label="Close modal"
+                >
+                  <XIcon size={18} />
+                </button>
+              </div>
+              <form onSubmit={handleEncash} className="hrm-edit-form">
+                <div className="hrm-edit-body">
+                  {modalError && (
+                    <div className="hrm-modal-error" role="alert">
+                      <span>{modalError}</span>
+                    </div>
+                  )}
+                  <div className="hrm-form-stack">
+                    <div className="hrm-form-field">
+                      <label className="hrm-form-label">Employee *</label>
+                      <select
+                        className="hrm-form-control"
+                        required
+                        value={encashForm.employeeId}
+                        onChange={(e) => setEncashForm({ ...encashForm, employeeId: e.target.value })}
+                      >
+                        <option value="">Select Employee</option>
+                        {employees.map((e) => (
+                          <option key={e.id} value={e.id}>
+                            {e.firstName} {e.lastName} ({e.employeeNumber})
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                    <div className="hrm-form-field">
+                      <label className="hrm-form-label">Encashable Leave Type *</label>
+                      <select
+                        className="hrm-form-control"
+                        required
+                        value={encashForm.leaveTypeId}
+                        onChange={(e) =>
+                          setEncashForm({ ...encashForm, leaveTypeId: e.target.value })
+                        }
+                      >
+                        {encashableLeaveTypes.length === 0 ? (
+                          <option value="">No encashable leave policies configured</option>
+                        ) : (
+                          encashableLeaveTypes.map((lt) => (
+                            <option key={lt.id} value={lt.id}>
+                              {lt.code} — {lt.name} (max {lt.maxEncashmentDays}d)
+                            </option>
+                          ))
+                        )}
+                      </select>
+                    </div>
+                    <div className="hrm-form-field">
+                      <label className="hrm-form-label">Days to Encash *</label>
+                      <input
+                        type="number"
+                        step="0.5"
+                        min="0.5"
+                        className="hrm-form-control"
+                        required
+                        value={encashForm.days}
+                        onChange={(e) => setEncashForm({ ...encashForm, days: e.target.value })}
+                      />
+                    </div>
+                  </div>
+                </div>
+                <div className="hrm-edit-footer">
+                  <button
+                    type="button"
+                    className="erp-btn erp-btn-secondary"
+                    disabled={modalLoading}
+                    onClick={() => setShowEncashModal(false)}
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="submit"
+                    className="erp-btn erp-btn-primary"
+                    disabled={modalLoading || encashableLeaveTypes.length === 0}
+                  >
+                    {modalLoading && <RefreshCwIcon size={14} className="icon-spin" />}
+                    <span>{modalLoading ? 'Processing...' : 'Compute & Encash'}</span>
+                  </button>
+                </div>
+              </form>
+            </div>
+          </div>,
+          document.body,
+        )}
     </HrmLayout>
   );
 };
