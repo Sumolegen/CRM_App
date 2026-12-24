@@ -119,6 +119,67 @@ const MAIN_MODULES: NavModuleItem[] = [
   },
 ];
 
+interface InvNavSubGroup {
+  key: 'purchase' | 'sales' | 'stock';
+  label: string;
+  items: { label: string; path: string; phase?: string }[];
+}
+
+const INVENTORY_FLAT_TOP_ITEMS = [
+  { label: 'Dashboard', path: '/inventory' },
+  { label: 'Products', path: '/inventory/products' },
+  { label: 'Categories', path: '/inventory/categories' },
+  { label: 'Brands', path: '/inventory/brands' },
+  { label: 'Units of Measurement', path: '/inventory/units' },
+  { label: 'Warehouses', path: '/inventory/warehouses' },
+  { label: 'Warehouse Locations', path: '/inventory/warehouse-locations' },
+  { label: 'Suppliers', path: '/inventory/suppliers' },
+  { label: 'Customers', path: '/inventory/customers' },
+];
+
+const INVENTORY_SUB_GROUPS: InvNavSubGroup[] = [
+  {
+    key: 'purchase',
+    label: 'Purchase Management',
+    items: [
+      { label: 'Purchase Requisitions', path: '/inventory/purchase-requisitions', phase: 'P2' },
+      { label: 'Purchase Orders', path: '/inventory/purchase-orders', phase: 'P2' },
+      { label: 'Goods Receipt Notes', path: '/inventory/goods-receipts', phase: 'P2' },
+      { label: 'Purchase Invoices', path: '/inventory/purchase-invoices', phase: 'P2' },
+      { label: 'Purchase Returns', path: '/inventory/purchase-returns', phase: 'P2' },
+    ],
+  },
+  {
+    key: 'sales',
+    label: 'Sales Management',
+    items: [
+      { label: 'Sales Orders', path: '/inventory/sales-orders', phase: 'P4' },
+      { label: 'Delivery Challans', path: '/inventory/delivery-challans', phase: 'P4' },
+      { label: 'Sales Invoices', path: '/inventory/sales-invoices', phase: 'P4' },
+      { label: 'Sales Returns', path: '/inventory/sales-returns', phase: 'P4' },
+    ],
+  },
+  {
+    key: 'stock',
+    label: 'Stock Management',
+    items: [
+      { label: 'Stock Overview', path: '/inventory/stock-overview', phase: 'P3' },
+      { label: 'Stock Inward', path: '/inventory/stock-inward', phase: 'P3' },
+      { label: 'Stock Outward', path: '/inventory/stock-outward', phase: 'P3' },
+      { label: 'Stock Transfers', path: '/inventory/stock-transfers', phase: 'P3' },
+      { label: 'Stock Adjustments', path: '/inventory/stock-adjustments', phase: 'P3' },
+      { label: 'Stock Ledger', path: '/inventory/stock-ledger', phase: 'P3' },
+      { label: 'Stock Reservations', path: '/inventory/stock-reservations', phase: 'P3' },
+    ],
+  },
+];
+
+const INVENTORY_FLAT_BOTTOM_ITEMS = [
+  { label: 'Batch and Serial Number Management', path: '/inventory/batches-serials', phase: 'P5' },
+  { label: 'Inventory Reports', path: '/inventory/reports', phase: 'P6' },
+  { label: 'Inventory Settings', path: '/inventory/settings' },
+];
+
 /* 2. Remaining Modules inside Right-Side Settings Flyout Panel (Neat & Categorized) */
 const SETTINGS_FLYOUT_GROUPS: NeatSettingsGroup[] = [
   {
@@ -266,6 +327,96 @@ const SEARCHABLE_ITEMS: SearchableModuleItem[] = [
     keywords: ['hrm', 'hr', 'human resources', 'employees', 'departments', 'payroll', 'attendance', 'leaves', 'recruitment', 'onboarding', 'performance', 'expenses', 'assets', 'shifts'],
     description: 'Human resource management: employees, payroll, attendance, leave, performance & assets',
     icon: <UsersIcon size={16} />,
+  },
+  {
+    id: 'inv-dashboard',
+    title: 'Inventory Dashboard',
+    category: 'Inventory Module',
+    path: '/inventory',
+    keywords: ['inventory', 'stock', 'valuation', 'warehouse dashboard', 'low stock'],
+    description: 'Real-time Inventory valuation, low stock alerts & warehouse overview',
+    icon: <BriefcaseIcon size={16} />,
+  },
+  {
+    id: 'inv-products',
+    title: 'Inventory Products',
+    category: 'Inventory Module',
+    path: '/inventory/products',
+    keywords: ['products', 'sku', 'barcode', 'qr code', 'hsn', 'gst', 'catalog'],
+    description: 'Manage product master, SKUs, HSN/GST rates, pricing & CSV/Excel import',
+    icon: <TagIcon size={16} />,
+  },
+  {
+    id: 'inv-categories',
+    title: 'Product Categories',
+    category: 'Inventory Module',
+    path: '/inventory/categories',
+    keywords: ['categories', 'subcategories', 'hierarchy', 'inventory'],
+    description: 'Hierarchical product categories and subcategories',
+    icon: <TagIcon size={16} />,
+  },
+  {
+    id: 'inv-brands',
+    title: 'Inventory Brands',
+    category: 'Inventory Module',
+    path: '/inventory/brands',
+    keywords: ['brands', 'manufacturer', 'inventory'],
+    description: 'Manage product brands and manufacturers',
+    icon: <TagIcon size={16} />,
+  },
+  {
+    id: 'inv-units',
+    title: 'Units of Measurement',
+    category: 'Inventory Module',
+    path: '/inventory/units',
+    keywords: ['uom', 'units', 'kg', 'pcs', 'nos', 'conversion'],
+    description: 'Configurable measurement units and compatible conversion factors',
+    icon: <SlidersIcon size={16} />,
+  },
+  {
+    id: 'inv-warehouses',
+    title: 'Warehouses',
+    category: 'Inventory Module',
+    path: '/inventory/warehouses',
+    keywords: ['warehouses', 'godown', 'branch', 'gstin', 'storage'],
+    description: 'Multi-warehouse management integrated with CRM branches',
+    icon: <BuildingIcon size={16} />,
+  },
+  {
+    id: 'inv-locations',
+    title: 'Warehouse Locations',
+    category: 'Inventory Module',
+    path: '/inventory/warehouse-locations',
+    keywords: ['bins', 'racks', 'shelves', 'zones', 'warehouse locations'],
+    description: 'Zone, Rack, Shelf and Bin storage location codes',
+    icon: <BuildingIcon size={16} />,
+  },
+  {
+    id: 'inv-suppliers',
+    title: 'Inventory Suppliers',
+    category: 'Inventory Module',
+    path: '/inventory/suppliers',
+    keywords: ['suppliers', 'vendors', 'gstin', 'pan', 'payables'],
+    description: 'Supplier directory, GSTIN/PAN validation & payable balances',
+    icon: <BriefcaseIcon size={16} />,
+  },
+  {
+    id: 'inv-customers',
+    title: 'Inventory Customers',
+    category: 'Inventory Module',
+    path: '/inventory/customers',
+    keywords: ['customers', 'credit limit', 'gst', 'crm contacts', 'b2b'],
+    description: 'CRM-integrated B2B/B2C customer GST & credit profiles',
+    icon: <UsersIcon size={16} />,
+  },
+  {
+    id: 'inv-settings',
+    title: 'Inventory Settings',
+    category: 'Inventory Module',
+    path: '/inventory/settings',
+    keywords: ['inventory settings', 'fifo', 'weighted average', 'prefixes', 'gst'],
+    description: 'Valuation policy, numbering prefixes, approval gates & financial year',
+    icon: <SettingsIcon size={16} />,
   },
 
   // 2. Settings & Operations
@@ -418,6 +569,14 @@ export const Navbar: React.FC = () => {
   const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false);
   const [settingsSearchQuery, setSettingsSearchQuery] = useState('');
   const [unreadNotificationsCount, setUnreadNotificationsCount] = useState<number>(0);
+  const [isInventoryExpanded, setIsInventoryExpanded] = useState<boolean>(() =>
+    location.pathname.startsWith('/inventory')
+  );
+  const [invExpandedGroups, setInvExpandedGroups] = useState<Record<string, boolean>>(() => ({
+    purchase: location.pathname.includes('/inventory/purchase') || location.pathname.includes('/inventory/goods-receipts'),
+    sales: location.pathname.includes('/inventory/sales') || location.pathname.includes('/inventory/delivery-challans'),
+    stock: location.pathname.includes('/inventory/stock'),
+  }));
 
   // Poll / fetch actual unread notifications count from backend
   useEffect(() => {
@@ -483,6 +642,9 @@ export const Navbar: React.FC = () => {
     setIsSettingsFlyoutOpen(false);
     setIsMobileSidebarOpen(false);
     setIsSearchDropdownOpen(false);
+    if (location.pathname.startsWith('/inventory')) {
+      setIsInventoryExpanded(true);
+    }
   }, [location.pathname]);
 
   // Close workspace dropdown on outside click
@@ -1183,6 +1345,106 @@ export const Navbar: React.FC = () => {
               </Link>
             );
           })}
+
+          {/* Expandable Inventory Management Module */}
+          <button
+            type="button"
+            id="sidebar-module-inventory"
+            className={`sidebar-module-link sidebar-accordion-trigger ${isModuleActive('/inventory') ? 'is-active-module' : ''}`}
+            onClick={() => setIsInventoryExpanded((prev) => !prev)}
+            aria-expanded={isInventoryExpanded}
+            title="Inventory Management"
+          >
+            <div className="module-link-main">
+              <span className="module-link-icon">
+                <BriefcaseIcon size={18} />
+              </span>
+              <span className="module-link-title">Inventory</span>
+            </div>
+            {isInventoryExpanded ? <ChevronDownIcon size={14} /> : <ChevronRightIcon size={14} />}
+          </button>
+
+          {isInventoryExpanded && (
+            <div className="sidebar-submenu" role="region" aria-label="Inventory Navigation">
+              {INVENTORY_FLAT_TOP_ITEMS.map((item) => {
+                const isExact =
+                  item.path === '/inventory'
+                    ? location.pathname === '/inventory' || location.pathname === '/inventory/dashboard'
+                    : location.pathname === item.path;
+                return (
+                  <Link
+                    key={item.path}
+                    to={item.path}
+                    className={`sidebar-submenu-link ${isExact ? 'is-active' : ''}`}
+                    onClick={() => {
+                      setIsSettingsFlyoutOpen(false);
+                      setIsMobileSidebarOpen(false);
+                    }}
+                  >
+                    <span>{item.label}</span>
+                  </Link>
+                );
+              })}
+
+              {INVENTORY_SUB_GROUPS.map((grp) => {
+                const isOpen = !!invExpandedGroups[grp.key];
+                return (
+                  <div key={grp.key}>
+                    <button
+                      type="button"
+                      className="sidebar-sub-group-trigger"
+                      onClick={() =>
+                        setInvExpandedGroups((prev) => ({ ...prev, [grp.key]: !prev[grp.key] }))
+                      }
+                      aria-expanded={isOpen}
+                    >
+                      <span>{grp.label}</span>
+                      {isOpen ? <ChevronDownIcon size={12} /> : <ChevronRightIcon size={12} />}
+                    </button>
+                    {isOpen && (
+                      <div className="sidebar-sub-group-list">
+                        {grp.items.map((sub) => {
+                          const isActive = location.pathname === sub.path;
+                          return (
+                            <Link
+                              key={sub.path}
+                              to={sub.path}
+                              className={`sidebar-submenu-link ${isActive ? 'is-active' : ''}`}
+                              onClick={() => {
+                                setIsSettingsFlyoutOpen(false);
+                                setIsMobileSidebarOpen(false);
+                              }}
+                            >
+                              <span>{sub.label}</span>
+                              {sub.phase && <span className="sidebar-phase-pill">{sub.phase}</span>}
+                            </Link>
+                          );
+                        })}
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+
+              {INVENTORY_FLAT_BOTTOM_ITEMS.map((item) => {
+                const isActive = location.pathname === item.path;
+                return (
+                  <Link
+                    key={item.path}
+                    to={item.path}
+                    className={`sidebar-submenu-link ${isActive ? 'is-active' : ''}`}
+                    onClick={() => {
+                      setIsSettingsFlyoutOpen(false);
+                      setIsMobileSidebarOpen(false);
+                    }}
+                  >
+                    <span>{item.label}</span>
+                    {item.phase && <span className="sidebar-phase-pill">{item.phase}</span>}
+                  </Link>
+                );
+              })}
+            </div>
+          )}
         </nav>
 
         {/* C. Bottom Section: Settings Link, User Profile, Notifications & Sign Out (Pinned down!) */}

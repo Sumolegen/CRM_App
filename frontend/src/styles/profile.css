@@ -2574,3 +2574,95 @@ input.sidebar-search-inline-input::placeholder {
     display: none;
   }
 }
+
+/* ==========================================================================
+   EXPANDABLE INVENTORY NAVIGATION IN CRM SIDEBAR
+   ========================================================================== */
+.sidebar-accordion-trigger {
+  width: 100%;
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  text-align: left;
+  font-family: inherit;
+}
+
+.sidebar-submenu {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 2px 0 6px 12px;
+  padding-left: 10px;
+  border-left: 1.5px solid rgba(16, 185, 129, 0.28);
+}
+
+.sidebar-submenu-link {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 6px 10px;
+  border-radius: 7px;
+  font-size: 0.785rem;
+  font-weight: 500;
+  color: #374151;
+  text-decoration: none;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.sidebar-submenu-link:hover {
+  background: #E8F5ED;
+  color: #062E03;
+}
+
+.sidebar-submenu-link.is-active {
+  background: #10B981;
+  color: #FFFFFF;
+  font-weight: 600;
+}
+
+.sidebar-sub-group-trigger {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  padding: 6px 10px;
+  border-radius: 7px;
+  border: none;
+  background: transparent;
+  color: #065F46;
+  font-size: 0.775rem;
+  font-weight: 700;
+  cursor: pointer;
+  text-align: left;
+  font-family: inherit;
+  transition: background-color 0.15s ease;
+}
+
+.sidebar-sub-group-trigger:hover {
+  background: #E8F5ED;
+}
+
+.sidebar-sub-group-list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 2px 0 4px 10px;
+  padding-left: 8px;
+  border-left: 1px dashed rgba(16, 185, 129, 0.35);
+}
+
+.sidebar-phase-pill {
+  font-size: 0.625rem;
+  font-weight: 700;
+  padding: 1px 5px;
+  border-radius: 9999px;
+  background: rgba(16, 185, 129, 0.12);
+  color: #047857;
+}
+
+.sidebar-submenu-link.is-active .sidebar-phase-pill {
+  background: rgba(255, 255, 255, 0.25);
+  color: #FFFFFF;
+}
+

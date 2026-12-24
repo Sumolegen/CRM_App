@@ -88,18 +88,21 @@ describe('Inventory Phase 1 - Foundation Services', () => {
         findUnique: vi.fn(),
         create: vi.fn(),
         update: vi.fn(),
+        count: vi.fn(),
       },
       invBrand: {
         findMany: vi.fn(),
         findFirst: vi.fn(),
         findUnique: vi.fn(),
         create: vi.fn(),
+        count: vi.fn(),
       },
       invUnitOfMeasurement: {
         findMany: vi.fn(),
         findFirst: vi.fn(),
         findUnique: vi.fn(),
         create: vi.fn(),
+        count: vi.fn(),
       },
       invWarehouse: {
         findMany: vi.fn(),

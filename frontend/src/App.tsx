@@ -176,6 +176,19 @@ import {
   HelpdeskPage,
   ReportsPage,
 } from './pages/hrm';
+import {
+  InventoryDashboardPage,
+  ProductsPage,
+  CategoriesPage,
+  BrandsPage,
+  UnitsPage,
+  WarehousesPage,
+  WarehouseLocationsPage,
+  SuppliersPage,
+  CustomersPage,
+  InventorySettingsPage,
+  InventoryPhaseNoticePage,
+} from './pages/inventory';
 import { NotFoundPage } from './pages/NotFoundPage';
 import { ApiConfigBanner } from './components/common/ApiConfigBanner';
 import { GlobalSelectEnhancer } from './components/common/GlobalSelectEnhancer';
@@ -508,6 +521,218 @@ export function App() {
         <Route path="/hrm/exits" element={<ExitsFnfPage />} />
         <Route path="/hrm/helpdesk" element={<HelpdeskPage />} />
         <Route path="/hrm/reports" element={<ReportsPage />} />
+
+        {/* Inventory Management Module Routes (Phase 1 Live + Phase 2-6 Structured Routes) */}
+        <Route path="/inventory" element={<InventoryDashboardPage />} />
+        <Route path="/inventory/dashboard" element={<InventoryDashboardPage />} />
+        <Route path="/inventory/products" element={<ProductsPage />} />
+        <Route path="/inventory/categories" element={<CategoriesPage />} />
+        <Route path="/inventory/brands" element={<BrandsPage />} />
+        <Route path="/inventory/units" element={<UnitsPage />} />
+        <Route path="/inventory/warehouses" element={<WarehousesPage />} />
+        <Route path="/inventory/warehouse-locations" element={<WarehouseLocationsPage />} />
+        <Route path="/inventory/suppliers" element={<SuppliersPage />} />
+        <Route path="/inventory/customers" element={<CustomersPage />} />
+        <Route path="/inventory/settings" element={<InventorySettingsPage />} />
+
+        <Route
+          path="/inventory/purchase-requisitions"
+          element={
+            <InventoryPhaseNoticePage
+              title="Purchase Requisitions"
+              phase="Phase 2 — Purchase Management"
+              description="Internal material indent workflows from warehouse teams with multi-stage approval."
+              capabilities={['Requisition numbering', 'Warehouse indent', 'Manager approval', 'Convert to PO']}
+            />
+          }
+        />
+        <Route
+          path="/inventory/purchase-orders"
+          element={
+            <InventoryPhaseNoticePage
+              title="Purchase Orders"
+              phase="Phase 2 — Purchase Management"
+              description="Supplier PO lifecycle with CGST/SGST/IGST breakup and partial/full receipt tracking."
+              capabilities={['PO Draft -> Approval', 'HSN/GST Calculation', 'Partial Receipt Status', 'PDF/Print Ready']}
+            />
+          }
+        />
+        <Route
+          path="/inventory/goods-receipts"
+          element={
+            <InventoryPhaseNoticePage
+              title="Goods Receipt Notes (GRN)"
+              phase="Phase 2 — Purchase Management"
+              description="Transactional inbound receiving, QC accept/reject, batch/expiry/serial entry, and stock posting."
+              capabilities={['QC Inspection', 'Atomic Stock Posting', 'Batch & Serial Intake', 'Partial Deliveries']}
+            />
+          }
+        />
+        <Route
+          path="/inventory/purchase-invoices"
+          element={
+            <InventoryPhaseNoticePage
+              title="Purchase Invoices"
+              phase="Phase 2 — Purchase Management"
+              description="Supplier GST billing linked to POs & GRNs without double-counting physical stock."
+              capabilities={['PO/GRN Matching', 'CGST/SGST/IGST Split', 'Duplicate Invoice Guard', 'Payable Tracking']}
+            />
+          }
+        />
+        <Route
+          path="/inventory/purchase-returns"
+          element={
+            <InventoryPhaseNoticePage
+              title="Purchase Returns & Debit Notes"
+              phase="Phase 2 — Purchase Management"
+              description="Approved return-to-vendor workflow reducing stock balances with GST debit adjustments."
+              capabilities={['Return against GRN/Invoice', 'GST Tax Adjustment', 'Outward Stock Ledger Entry', 'Vendor Credit Sync']}
+            />
+          }
+        />
+        <Route
+          path="/inventory/sales-orders"
+          element={
+            <InventoryPhaseNoticePage
+              title="Sales Orders"
+              phase="Phase 4 — Sales Management"
+              description="CRM customer sales orders with automatic stock reservation and dispatch tracking."
+              capabilities={['Available Stock Check', 'Auto Reservation', 'GST Tax Engine', 'Dispatch Tracking']}
+            />
+          }
+        />
+        <Route
+          path="/inventory/delivery-challans"
+          element={
+            <InventoryPhaseNoticePage
+              title="Delivery Challans"
+              phase="Phase 4 — Sales Management"
+              description="Transport details, vehicle number, E-Way Bill reference, and outward stock posting."
+              capabilities={['E-Way Bill Ref', 'Vehicle & Transporter Info', 'Sales Order Fulfillment', 'FEFO/FIFO Issue']}
+            />
+          }
+        />
+        <Route
+          path="/inventory/sales-invoices"
+          element={
+            <InventoryPhaseNoticePage
+              title="Sales Invoices"
+              phase="Phase 4 — Sales Management"
+              description="Compliant Indian GST Tax Invoices with CGST, SGST, IGST & payment tracking."
+              capabilities={['Challan/SO Linking', 'GST Split Logic', 'Payment Status', 'Receivable Sync']}
+            />
+          }
+        />
+        <Route
+          path="/inventory/sales-returns"
+          element={
+            <InventoryPhaseNoticePage
+              title="Sales Returns & Credit Notes"
+              phase="Phase 4 — Sales Management"
+              description="Customer returns with quality grading and conditional restocking to saleable/damaged stock."
+              capabilities={['Condition Inspection', 'Restock vs Scrap', 'Credit Note GST Adjust', 'Ledger Credit']}
+            />
+          }
+        />
+        <Route
+          path="/inventory/stock-overview"
+          element={
+            <InventoryPhaseNoticePage
+              title="Stock Overview"
+              phase="Phase 3 — Core Stock Management"
+              description="Real-time warehouse stock breakdown: opening, inward, outward, reserved, available, damaged & valuation."
+              capabilities={['Warehouse Filtering', 'Available = Physical - Reserved', 'Reorder Status', 'Weighted Cost']}
+            />
+          }
+        />
+        <Route
+          path="/inventory/stock-inward"
+          element={
+            <InventoryPhaseNoticePage
+              title="Stock Inward"
+              phase="Phase 3 — Core Stock Management"
+              description="Opening stock uploads, GRN receipts, restocked sales returns & authorized inward postings."
+              capabilities={['Opening Stock Import', 'Atomic Row Locks', 'Valuation Layer Creation', 'Immutable Ledger']}
+            />
+          }
+        />
+        <Route
+          path="/inventory/stock-outward"
+          element={
+            <InventoryPhaseNoticePage
+              title="Stock Outward"
+              phase="Phase 3 — Core Stock Management"
+              description="Controlled outward stock issues preventing negative stock unless explicitly allowed."
+              capabilities={['Dispatches & Returns', 'Negative Stock Guard', 'FIFO/Weighted Deduction', 'Audit Trail']}
+            />
+          }
+        />
+        <Route
+          path="/inventory/stock-transfers"
+          element={
+            <InventoryPhaseNoticePage
+              title="Stock Transfers"
+              phase="Phase 3 — Core Stock Management"
+              description="Inter-warehouse transfers with in-transit tracking across Dispatch and Receive steps."
+              capabilities={['Request -> Approve -> Dispatch -> Receive', 'In-Transit Accounting', 'Zero Stock Loss', 'Location Transfers']}
+            />
+          }
+        />
+        <Route
+          path="/inventory/stock-adjustments"
+          element={
+            <InventoryPhaseNoticePage
+              title="Stock Adjustments"
+              phase="Phase 3 — Core Stock Management"
+              description="Physical stock counts, excess/shortage/damaged/expired adjustments with mandatory approvals."
+              capabilities={['Reason Codes', 'Approval Gate', 'Damaged vs Saleable', 'Audit History']}
+            />
+          }
+        />
+        <Route
+          path="/inventory/stock-ledger"
+          element={
+            <InventoryPhaseNoticePage
+              title="Immutable Stock Ledger"
+              phase="Phase 3 — Core Stock Management"
+              description="Tamper-proof chronological transaction ledger showing running balances per SKU & warehouse."
+              capabilities={['Append-Only Ledger', 'Running Balance', 'Source Document Links', 'CSV/Excel/PDF Export']}
+            />
+          }
+        />
+        <Route
+          path="/inventory/stock-reservations"
+          element={
+            <InventoryPhaseNoticePage
+              title="Stock Reservations"
+              phase="Phase 3 — Core Stock Management"
+              description="Allocate & lock stock for approved sales orders and release automatically on cancellation."
+              capabilities={['Over-Reservation Prevention', 'Order Reservation Lock', 'Release on Cancel', 'Available Qty Sync']}
+            />
+          }
+        />
+        <Route
+          path="/inventory/batches-serials"
+          element={
+            <InventoryPhaseNoticePage
+              title="Batch, Expiry (FEFO) & Serial Numbers"
+              phase="Phase 5 — Advanced Traceability"
+              description="Batch expiry alerts, FEFO picking order, warranty tracking & unit-level serial traceability."
+              capabilities={['FEFO Expiry Picking', 'Near-Expiry & Expired Alerts', 'Serial Lifecycle', 'Barcode / QR Scanning']}
+            />
+          }
+        />
+        <Route
+          path="/inventory/reports"
+          element={
+            <InventoryPhaseNoticePage
+              title="Inventory Analytical & GST Reports"
+              phase="Phase 6 — Reporting & Finalization"
+              description="All 20 analytical, valuation, movement, register, expiry & aging reports with PDF/Excel/CSV export."
+              capabilities={['20 Database Reports', 'FIFO / Weighted Valuation', 'Purchase & Sales GST Registers', 'PDF / Excel / CSV Export']}
+            />
+          }
+        />
 
         <Route path="/profile" element={<ProfilePage />} />
         <Route path="/change-password" element={<ChangePasswordPage />} />

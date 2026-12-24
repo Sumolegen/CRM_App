@@ -46,6 +46,9 @@ export default defineConfig({
       '/audit-logs': apiProxyConfig,
       '/help-support': apiProxyConfig,
       '/organizations': apiProxyConfig,
+      '/inventory': apiProxyConfig,
+      '/hrm': apiProxyConfig,
+      '/erp': apiProxyConfig,
     },
   },
 });
