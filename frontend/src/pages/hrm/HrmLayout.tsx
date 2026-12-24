@@ -87,15 +87,39 @@ export const HrmLayout: React.FC<HrmLayoutProps> = ({
     window.addEventListener('resize', handleResize);
     el.addEventListener('scroll', updateScrollButtons, { passive: true });
 
-    // Scroll active tab into view cleanly
-    const activeEl = el.querySelector('.erp-nav-item.is-active') as HTMLElement | null;
-    if (activeEl) {
-      activeEl.scrollIntoView({ inline: 'nearest', block: 'nearest', behavior: 'smooth' });
-    }
-
     return () => {
       window.removeEventListener('resize', handleResize);
       el.removeEventListener('scroll', updateScrollButtons);
+    };
+  }, [location.pathname, activeTab, updateScrollButtons]);
+
+  useEffect(() => {
+    const el = scrollRef.current;
+    if (!el) return;
+
+    const centerActiveTab = () => {
+      const activeEl = el.querySelector('.erp-nav-item.is-active') as HTMLElement | null;
+      if (!activeEl) return;
+      const targetLeft =
+        activeEl.offsetLeft - el.clientWidth / 2 + activeEl.offsetWidth / 2;
+      const maxScroll = Math.max(0, el.scrollWidth - el.clientWidth);
+      el.scrollTo({
+        left: Math.min(maxScroll, Math.max(0, targetLeft)),
+        behavior: 'smooth',
+      });
+    };
+
+    let raf2 = 0;
+    const raf1 = window.requestAnimationFrame(() => {
+      raf2 = window.requestAnimationFrame(() => {
+        centerActiveTab();
+        updateScrollButtons();
+      });
+    });
+
+    return () => {
+      window.cancelAnimationFrame(raf1);
+      window.cancelAnimationFrame(raf2);
     };
   }, [location.pathname, activeTab, updateScrollButtons]);
 
