@@ -67,7 +67,7 @@ export class HrmExitFnfService {
             employmentCategory: true,
             salary: true,
             department: { select: { id: true, name: true } },
-            designation: { select: { id: true, name: true } },
+            designation: { select: { id: true, title: true } },
             branch: { select: { id: true, name: true, state: true } },
           },
         },

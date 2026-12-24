@@ -85,7 +85,7 @@ export class HrmMaternityService {
             firstName: true,
             lastName: true,
             department: { select: { id: true, name: true } },
-            designation: { select: { id: true, name: true } },
+            designation: { select: { id: true, title: true } },
             branch: { select: { id: true, name: true, state: true } },
           },
         },

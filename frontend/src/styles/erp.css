@@ -3623,6 +3623,63 @@ html.dark .hrm-select-option.is-highlighted:not(:disabled),
   color: #ffffff;
 }
 
+/* Styled HRM Inline Alert Banners */
+.erp-alert-wrap .alert {
+  padding: 12px 16px;
+  border-radius: 12px;
+  font-size: 13.5px;
+  font-weight: 600;
+  line-height: 1.4;
+  border: 1px solid transparent;
+  box-shadow: 0 2px 8px rgba(6, 46, 3, 0.05);
+}
+
+.erp-alert-wrap .alert-error {
+  background: #fef2f2;
+  color: #991b1b;
+  border-color: rgba(239, 68, 68, 0.32);
+}
+
+.erp-alert-wrap .alert-success {
+  background: #ecfdf5;
+  color: #065f46;
+  border-color: rgba(16, 185, 129, 0.35);
+}
+
+.erp-alert-wrap .alert-close-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 9999px;
+  border: none;
+  background: rgba(0, 0, 0, 0.06);
+  color: inherit;
+  font-size: 16px;
+  line-height: 1;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.erp-alert-wrap .alert-close-btn:hover {
+  background: rgba(0, 0, 0, 0.12);
+}
+
+html.dark .erp-alert-wrap .alert-error,
+[data-theme="dark"] .erp-alert-wrap .alert-error {
+  background: rgba(239, 68, 68, 0.14);
+  color: #fca5a5;
+  border-color: rgba(248, 113, 113, 0.35);
+}
+
+html.dark .erp-alert-wrap .alert-success,
+[data-theme="dark"] .erp-alert-wrap .alert-success {
+  background: rgba(16, 185, 129, 0.14);
+  color: #6ee7b7;
+  border-color: rgba(52, 211, 153, 0.35);
+}
+
 html.dark .hrm-select-trigger,
 [data-theme="dark"] .hrm-select-trigger {
   background-color: #122217;
