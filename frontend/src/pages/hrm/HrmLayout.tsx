@@ -58,7 +58,6 @@ interface HrmLayoutProps {
 
 export const HrmLayout: React.FC<HrmLayoutProps> = ({
   title,
-  subtitle,
   actions,
   activeTab,
   error,
@@ -192,7 +191,6 @@ export const HrmLayout: React.FC<HrmLayoutProps> = ({
               <h1 className="erp-title">
                 <span>{title}</span>
               </h1>
-              {subtitle && <p className="erp-subtitle">{subtitle}</p>}
             </div>
             {actions && <div className="erp-header-actions">{actions}</div>}
           </header>

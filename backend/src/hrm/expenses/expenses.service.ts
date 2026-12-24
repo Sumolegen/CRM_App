@@ -6,8 +6,8 @@ export class HrmExpensesService {
   constructor(private readonly prisma: PrismaService) {}
 
   private expenses: any[] = [
-    { id: 'exp-01', claimNumber: 'CLM-2026-101', employeeId: 'emp-102', employeeName: 'Marcus Vance', category: 'TRAVEL', amount: 840.5, currency: 'USD', merchant: 'Delta Air Lines', date: '2026-11-12', status: 'APPROVED', receiptUrl: 'https://receipts.example.com/flight-884.pdf' },
-    { id: 'exp-02', claimNumber: 'CLM-2026-102', employeeId: 'emp-101', employeeName: 'Sarah Connor', category: 'SUPPLIES', amount: 145.0, currency: 'USD', merchant: 'Ergonomic Desk Accessories', date: '2026-11-18', status: 'PENDING', receiptUrl: 'https://receipts.example.com/supplies-102.pdf' },
+    { id: 'exp-01', claimNumber: 'CLM-2026-101', employeeId: 'emp-102', employeeName: 'Marcus Vance', title: 'Delta Air Lines', category: 'TRAVEL', amount: 840.5, currency: 'USD', merchant: 'Delta Air Lines', date: '2026-11-12', status: 'APPROVED', receiptUrl: 'https://receipts.example.com/flight-884.pdf' },
+    { id: 'exp-02', claimNumber: 'CLM-2026-102', employeeId: 'emp-101', employeeName: 'Sarah Connor', title: 'Ergonomic Desk Accessories', category: 'SUPPLIES', amount: 145.0, currency: 'USD', merchant: 'Ergonomic Desk Accessories', date: '2026-11-18', status: 'PENDING', receiptUrl: 'https://receipts.example.com/supplies-102.pdf' },
   ];
 
   async findAll() {

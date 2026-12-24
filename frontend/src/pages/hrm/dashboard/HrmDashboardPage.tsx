@@ -128,19 +128,19 @@ export const HrmDashboardPage: React.FC = () => {
           <div className="hrm-kpi-sub">{m.inactiveEmployees ?? 0} Inactive · {m.newJoiners ?? 0} New Joiners (MTD)</div>
         </div>
 
-        <div className="hrm-kpi-card" style={{ ['--kpi-accent' as any]: '#0284c7', ['--kpi-accent-soft' as any]: 'rgba(2,132,199,0.12)' }}>
+        <div className="hrm-kpi-card" style={{ ['--kpi-accent' as any]: '#059669', ['--kpi-accent-soft' as any]: 'rgba(5,150,105,0.12)' }}>
           <div className="hrm-kpi-top"><span className="hrm-kpi-label">Probation / Leave / Exit</span><span className="hrm-kpi-icon-box"><BriefcaseIcon size={18} /></span></div>
-          <div className="hrm-kpi-value">{m.employeesOnProbation ?? 0} <span style={{ fontSize: 14, color: '#64748b' }}>Prob.</span> · {m.employeesOnLeave ?? 0} <span style={{ fontSize: 14, color: '#d97706' }}>Leave</span></div>
+          <div className="hrm-kpi-value">{m.employeesOnProbation ?? 0} <span style={{ fontSize: 14, color: '#64748b' }}>Prob.</span> · {m.employeesOnLeave ?? 0} <span style={{ fontSize: 14, color: '#059669' }}>Leave</span></div>
           <div className="hrm-kpi-sub">{m.employeesResigned ?? 0} Resigned · {m.expiringContracts ?? 0} Expiring Contracts (45d)</div>
         </div>
 
-        <div className="hrm-kpi-card" style={{ ['--kpi-accent' as any]: '#059669', ['--kpi-accent-soft' as any]: 'rgba(5,150,105,0.12)' }}>
+        <div className="hrm-kpi-card" style={{ ['--kpi-accent' as any]: '#10b981', ['--kpi-accent-soft' as any]: 'rgba(16,185,129,0.12)' }}>
           <div className="hrm-kpi-top"><span className="hrm-kpi-label">Today&apos;s Attendance Overview</span><span className="hrm-kpi-icon-box"><CheckCircleIcon size={18} /></span></div>
           <div className="hrm-kpi-value">{m.attendanceRateToday ?? 0}% <span style={{ fontSize: 14, color: '#64748b' }}>({m.todayPresentCount ?? 0} In)</span></div>
           <div className="hrm-kpi-sub">{m.lateArrivals ?? 0} Late Arrivals · {m.absenteeism ?? 0} Absent Today</div>
         </div>
 
-        <div className="hrm-kpi-card" style={{ ['--kpi-accent' as any]: '#7c3aed', ['--kpi-accent-soft' as any]: 'rgba(124,58,237,0.12)' }}>
+        <div className="hrm-kpi-card" style={{ ['--kpi-accent' as any]: '#059669', ['--kpi-accent-soft' as any]: 'rgba(5,150,105,0.12)' }}>
           <div className="hrm-kpi-top"><span className="hrm-kpi-label">Pending HR Approvals</span><span className="hrm-kpi-icon-box"><ClockIcon size={18} /></span></div>
           <div className="hrm-kpi-value">{m.totalPendingApprovals ?? 0}</div>
           <div className="hrm-kpi-sub">{pending.leaves ?? 0} Leaves · {pending.regularizations ?? 0} Reg. · {pending.exits ?? 0} Exits</div>
@@ -243,7 +243,7 @@ export const HrmDashboardPage: React.FC = () => {
                   <div style={{ height: 9, borderRadius: 5, background: '#e2e8f0', overflow: 'hidden' }}>
                     <div
                       title={`${b.branch} (${b.state}): ${b.count}`}
-                      style={{ height: '100%', width: `${Math.max(4, Math.round((b.count / maxBranchCount) * 100))}%`, background: '#0284c7', transition: 'width 0.3s ease' }}
+                      style={{ height: '100%', width: `${Math.max(4, Math.round((b.count / maxBranchCount) * 100))}%`, background: '#10b981', transition: 'width 0.3s ease' }}
                     />
                   </div>
                 </div>

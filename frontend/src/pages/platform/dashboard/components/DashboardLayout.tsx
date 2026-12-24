@@ -55,7 +55,6 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({
           aria-label="CRM Dashboard module navigation"
         >
           <div className="lg-subnav-group">
-            <span className="lg-subnav-label">Dashboards</span>
             <div className="lg-subnav-links">
               {DASHBOARD_NAV_ITEMS.map((item) => (
                 <NavLink

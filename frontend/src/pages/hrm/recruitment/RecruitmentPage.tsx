@@ -326,9 +326,16 @@ export const RecruitmentPage: React.FC = () => {
         <div className="hrm-toolbar-controls">
           {activeTab === 'candidates' && (
             <>
-              <div className="erp-search-box" style={{ minWidth: 200 }}>
-                <SearchIcon size={14} />
-                <input placeholder="Search candidate..." value={search} onChange={(e) => setSearch(e.target.value)} />
+              <div className="hrm-search-field" style={{ minWidth: 220 }}>
+                <SearchIcon size={15} className="hrm-search-field-icon" aria-hidden="true" />
+                <input
+                  type="text"
+                  className="hrm-search-field-input"
+                  placeholder="Search candidate..."
+                  value={search}
+                  onChange={(e) => setSearch(e.target.value)}
+                  aria-label="Search candidates"
+                />
               </div>
               <select className="hrm-filter-select" value={stageFilter} onChange={(e) => setStageFilter(e.target.value)}>
                 <option value="ALL">All Stages</option>

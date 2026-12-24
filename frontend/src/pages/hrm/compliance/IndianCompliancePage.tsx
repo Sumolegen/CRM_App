@@ -2,7 +2,7 @@ import React, { useEffect, useState, useCallback, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { HrmLayout } from '../HrmLayout';
 import { hrmService } from '../../../services/hrm.service';
-import type { HrmEmployee, HrmBranch } from '../../../types/hrm.types';
+import type { HrmEmployee } from '../../../types/hrm.types';
 import { INDIAN_STATES, formatInr, formatIndianDate } from '../../../types/indian-hrms.constants';
 import {
   RefreshCwIcon,
@@ -42,7 +42,6 @@ const getErrorMessage = (err: any, fallback: string) => {
 export const IndianCompliancePage: React.FC = () => {
   const [activeTab, setActiveTab] = useState<CompTab>('register');
   const [employees, setEmployees] = useState<HrmEmployee[]>([]);
-  const [branches, setBranches] = useState<HrmBranch[]>([]);
 
   const now = new Date();
   const [month, setMonth] = useState(now.getMonth() + 1);
@@ -189,7 +188,6 @@ export const IndianCompliancePage: React.FC = () => {
         if (!opts?.preserveMessages) setError(null);
         const [
           empRes,
-          brRes,
           regRes,
           pfRes,
           esiRes,
@@ -204,7 +202,6 @@ export const IndianCompliancePage: React.FC = () => {
           rlRes,
         ] = await Promise.all([
           hrmService.getEmployees().catch(() => ({ data: [] })),
-          hrmService.getBranches().catch(() => ({ data: [] })),
           hrmService
             .getComplianceRegister({
               ...(stateFilter !== 'ALL' ? { state: stateFilter } : {}),
@@ -234,7 +231,6 @@ export const IndianCompliancePage: React.FC = () => {
         ]);
 
         setEmployees((empRes as any)?.data || []);
-        setBranches((brRes as any)?.data || []);
         setRegisterData(regRes);
         setPfData(pfRes);
         setEsiData(esiRes);
@@ -366,7 +362,6 @@ export const IndianCompliancePage: React.FC = () => {
   return (
     <HrmLayout
       title="Indian Statutory Compliance & Tax Engines"
-      subtitle="EPF ECR, ESIC Contributions, State PT & LWF, Income-tax Act 2025 TDS/Form 16, Gratuity CSS 2020, Statutory Bonus, Minimum Wages & Central Rules"
       activeTab="compliance"
       error={error}
       success={success}
@@ -524,7 +519,7 @@ export const IndianCompliancePage: React.FC = () => {
               aria-label="Filter by state"
             >
               <span>
-                {stateFilter === 'ALL' ? `All States (${branches.length || 1})` : stateFilter}
+                {stateFilter === 'ALL' ? 'All States' : stateFilter}
               </span>
               <ChevronDownIcon size={15} />
             </button>
@@ -551,7 +546,7 @@ export const IndianCompliancePage: React.FC = () => {
                       setStateMenuOpen(false);
                     }}
                   >
-                    <span>All States ({branches.length || 1})</span>
+                    <span>All States</span>
                     {stateFilter === 'ALL' && <CheckIcon size={14} />}
                   </button>
                   {INDIAN_STATES.map((s) => (
