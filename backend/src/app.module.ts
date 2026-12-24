@@ -39,6 +39,7 @@ import { AuditLogsModule } from './platform/audit-logs/audit-logs.module';
 import { HelpSupportModule } from './platform/help-support/help-support.module';
 import { ErpModule } from './erp/erp.module';
 import { HrmModule } from './hrm/hrm.module';
+import { InventoryModule } from './inventory/inventory.module';
 import { AppController } from './app.controller';
 
 @Module({
@@ -78,6 +79,7 @@ import { AppController } from './app.controller';
     HelpSupportModule,
     ErpModule,
     HrmModule,
+    InventoryModule,
   ],
   providers: [
     {

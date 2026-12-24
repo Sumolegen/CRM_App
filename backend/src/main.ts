@@ -122,6 +122,14 @@ async function bootstrap() {
     .addTag('HRM - Indian Statutory Compliance', 'EPF ECR, ESIC, State PT/LWF, Income-tax Act 2025 TDS/Form 16, Gratuity, Bonus & Minimum Wages')
     .addTag('HRM - Maternity, POSH & Exit F&F', 'Maternity Benefit Act, Confidential POSH IC & Resignation Full & Final Settlement')
     .addTag('HRM - Alerts & Notifications', 'Real-time HR, payroll, statutory due date & expiry alerts')
+    .addTag('Inventory - Dashboard', 'Real-time Inventory KPIs, valuation, warehouse distribution & alerts')
+    .addTag('Inventory - Products Catalog', 'Product master CRUD, unique SKU/barcodes, images, CSV/Excel import & export')
+    .addTag('Inventory - Categories & Brands', 'Hierarchical product categories and brand management')
+    .addTag('Inventory - Units of Measurement', 'Configurable Indian UOM catalog & compatible unit conversions')
+    .addTag('Inventory - Warehouses & Locations', 'Branch-integrated multi-warehouse and Zone/Rack/Shelf/Bin locations')
+    .addTag('Inventory - Suppliers', 'Supplier directory with Indian GSTIN/PAN validation & payable balances')
+    .addTag('Inventory - Customers (CRM Linked)', 'CRM-integrated B2B/B2C customer GST & credit profiles')
+    .addTag('Inventory - Settings & RBAC', 'FIFO/Weighted-Average valuation policy, GST defaults, document prefixes & RBAC matrix')
     .build();
 
   const document = SwaggerModule.createDocument(app, config);

@@ -103,8 +103,9 @@ model Organization {
   contacts Contact[]
   deals    Deal[]
   invites  OrganizationInvite[]
-  teams    Team[]
-  emails   EmailMessage[]
+  teams               Team[]
+  emails              EmailMessage[]
+  invCustomerProfiles InvCustomerProfile[]
 }
 
 model OrganizationInvite {
@@ -168,6 +169,7 @@ model Contact {
   attachments           FileAttachment[]
   emails                EmailMessage[]
   communicationComments CommunicationComment[]
+  invCustomerProfile    InvCustomerProfile?
 }
 
 model Lead {
@@ -1611,6 +1613,7 @@ model HrmBranch {
   challans          HrmStatutoryChallan[]
   complianceRecords HrmComplianceRecord[]
   poshCommittee     HrmPoshCommitteeMember[]
+  invWarehouses     InvWarehouse[]
 
   @@index([workspaceId])
   @@index([state])
@@ -3521,5 +3524,1011 @@ model HrmApprovalRequest {
   @@index([module, entityId])
   @@index([status])
   @@index([approverRole])
+  @@index([workspaceId])
+}
+
+// =========================================================================
+// ENTERPRISE INVENTORY MANAGEMENT MODULE (INTEGRATED WITH CRM & INDIAN GST)
+// =========================================================================
+
+model InvCategory {
+  id          String        @id @default(uuid())
+  name        String
+  code        String        @unique
+  parentId    String?
+  parent      InvCategory?  @relation("InvCategoryHierarchy", fields: [parentId], references: [id], onDelete: SetNull)
+  children    InvCategory[] @relation("InvCategoryHierarchy")
+  description String?
+  status      String        @default("ACTIVE") // ACTIVE, INACTIVE
+  isDeleted   Boolean       @default(false)
+  deletedAt   DateTime?
+  createdBy   String?
+  updatedBy   String?
+  workspaceId String?
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+
+  products            InvProduct[] @relation("InvProductCategory")
+  subcategoryProducts InvProduct[] @relation("InvProductSubcategory")
+
+  @@index([parentId])
+  @@index([status])
+  @@index([isDeleted])
+  @@index([workspaceId])
+}
+
+model InvBrand {
+  id          String    @id @default(uuid())
+  name        String
+  code        String    @unique
+  description String?
+  status      String    @default("ACTIVE") // ACTIVE, INACTIVE
+  isDeleted   Boolean   @default(false)
+  deletedAt   DateTime?
+  createdBy   String?
+  updatedBy   String?
+  workspaceId String?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  products InvProduct[]
+
+  @@index([status])
+  @@index([isDeleted])
+  @@index([workspaceId])
+}
+
+model InvUnitOfMeasurement {
+  id               String                 @id @default(uuid())
+  name             String
+  symbol           String                 @unique
+  unitType         String                 @default("COUNT") // COUNT, WEIGHT, VOLUME, LENGTH, PACK
+  baseUnitId       String?
+  baseUnit         InvUnitOfMeasurement?  @relation("InvUnitConversion", fields: [baseUnitId], references: [id], onDelete: SetNull)
+  derivedUnits     InvUnitOfMeasurement[] @relation("InvUnitConversion")
+  conversionFactor Decimal                @default(1) @db.Decimal(14, 4)
+  status           String                 @default("ACTIVE") // ACTIVE, INACTIVE
+  isDeleted        Boolean                @default(false)
+  deletedAt        DateTime?
+  createdBy        String?
+  updatedBy        String?
+  workspaceId      String?
+  createdAt        DateTime               @default(now())
+  updatedAt        DateTime               @updatedAt
+
+  products InvProduct[]
+
+  @@index([unitType])
+  @@index([status])
+  @@index([isDeleted])
+  @@index([workspaceId])
+}
+
+model InvWarehouse {
+  id            String     @id @default(uuid())
+  name          String
+  code          String     @unique
+  branchId      String?
+  branch        HrmBranch? @relation(fields: [branchId], references: [id], onDelete: SetNull)
+  address       String?
+  city          String?
+  state         String?
+  pinCode       String?
+  gstin         String?
+  contactPerson String?
+  contactNumber String?
+  email         String?
+  isDefault     Boolean    @default(false)
+  status        String     @default("ACTIVE") // ACTIVE, INACTIVE
+  isDeleted     Boolean    @default(false)
+  deletedAt     DateTime?
+  createdBy     String?
+  updatedBy     String?
+  workspaceId   String?
+  createdAt     DateTime   @default(now())
+  updatedAt     DateTime   @updatedAt
+
+  locations            InvWarehouseLocation[]
+  stockBalances        InvStockBalance[]
+  locationBalances     InvLocationStockBalance[]
+  stockLedger          InvStockLedger[]
+  batches              InvBatch[]
+  serialNumbers        InvSerialNumber[]
+  purchaseRequisitions InvPurchaseRequisition[]
+  purchaseOrders       InvPurchaseOrder[]
+  goodsReceipts        InvGoodsReceiptNote[]
+  purchaseReturns      InvPurchaseReturn[]
+  salesOrders          InvSalesOrder[]
+  deliveryChallans     InvDeliveryChallan[]
+  salesReturns         InvSalesReturn[]
+  transfersOut         InvStockTransfer[]       @relation("InvTransferSource")
+  transfersIn          InvStockTransfer[]       @relation("InvTransferDest")
+  adjustments          InvStockAdjustment[]
+  reservations         InvStockReservation[]
+  valuationLayers      InvValuationLayer[]
+
+  @@index([branchId])
+  @@index([state])
+  @@index([status])
+  @@index([isDeleted])
+  @@index([workspaceId])
+}
+
+model InvWarehouseLocation {
+  id           String       @id @default(uuid())
+  warehouseId  String
+  warehouse    InvWarehouse @relation(fields: [warehouseId], references: [id], onDelete: Cascade)
+  zone         String
+  rack         String
+  shelf        String
+  bin          String
+  locationCode String       @unique
+  description  String?
+  status       String       @default("ACTIVE") // ACTIVE, INACTIVE
+  isDeleted    Boolean      @default(false)
+  deletedAt    DateTime?
+  createdBy    String?
+  updatedBy    String?
+  workspaceId  String?
+  createdAt    DateTime     @default(now())
+  updatedAt    DateTime     @updatedAt
+
+  locationBalances InvLocationStockBalance[]
+  stockLedger      InvStockLedger[]
+
+  @@index([warehouseId])
+  @@index([zone])
+  @@index([status])
+  @@index([isDeleted])
+  @@index([workspaceId])
+}
+
+model InvProduct {
+  id            String               @id @default(uuid())
+  name          String
+  sku           String               @unique
+  productCode   String               @unique
+  barcode       String?              @unique
+  qrCodeData    String?
+  description   String?
+  imageUrl      String?
+  imageFileId   String?
+  categoryId    String
+  category      InvCategory          @relation("InvProductCategory", fields: [categoryId], references: [id], onDelete: Restrict)
+  subcategoryId String?
+  subcategory   InvCategory?         @relation("InvProductSubcategory", fields: [subcategoryId], references: [id], onDelete: SetNull)
+  brandId       String?
+  brand         InvBrand?            @relation(fields: [brandId], references: [id], onDelete: SetNull)
+  unitId        String
+  unit          InvUnitOfMeasurement @relation(fields: [unitId], references: [id], onDelete: Restrict)
+  modelNumber   String?
+  hsnCode       String?
+  gstRate       Decimal              @default(18) @db.Decimal(5, 2)
+  taxInclusive  Boolean              @default(false)
+  purchasePrice Decimal              @default(0) @db.Decimal(14, 2)
+  sellingPrice  Decimal              @default(0) @db.Decimal(14, 2)
+  mrp           Decimal              @default(0) @db.Decimal(14, 2)
+  minStockLevel Decimal              @default(0) @db.Decimal(14, 3)
+  maxStockLevel Decimal              @default(0) @db.Decimal(14, 3)
+  reorderLevel  Decimal              @default(10) @db.Decimal(14, 3)
+  trackBatch    Boolean              @default(false)
+  trackSerial   Boolean              @default(false)
+  trackExpiry   Boolean              @default(false)
+  status        String               @default("ACTIVE") // ACTIVE, INACTIVE
+  isDeleted     Boolean              @default(false)
+  deletedAt     DateTime?
+  createdBy     String?
+  updatedBy     String?
+  workspaceId   String?
+  createdAt     DateTime             @default(now())
+  updatedAt     DateTime             @updatedAt
+
+  stockBalances       InvStockBalance[]
+  locationBalances    InvLocationStockBalance[]
+  stockLedger         InvStockLedger[]
+  batches             InvBatch[]
+  serialNumbers       InvSerialNumber[]
+  requisitionItems    InvPurchaseRequisitionItem[]
+  purchaseOrderItems  InvPurchaseOrderItem[]
+  grnItems            InvGrnItem[]
+  purchaseReturnItems InvPurchaseReturnItem[]
+  salesOrderItems     InvSalesOrderItem[]
+  challanItems        InvDeliveryChallanItem[]
+  salesReturnItems    InvSalesReturnItem[]
+  transferItems       InvStockTransferItem[]
+  adjustmentItems     InvStockAdjustmentItem[]
+  reservations        InvStockReservation[]
+  valuationLayers     InvValuationLayer[]
+
+  @@index([categoryId])
+  @@index([subcategoryId])
+  @@index([brandId])
+  @@index([unitId])
+  @@index([hsnCode])
+  @@index([status])
+  @@index([isDeleted])
+  @@index([workspaceId])
+}
+
+model InvSupplier {
+  id             String    @id @default(uuid())
+  supplierName   String
+  supplierCode   String    @unique
+  contactPerson  String?
+  mobile         String?
+  email          String?
+  address        String?
+  city           String?
+  state          String?
+  pinCode        String?
+  gstin          String?
+  panNumber      String?
+  paymentTerms   String?   @default("NET_30")
+  openingBalance Decimal   @default(0) @db.Decimal(14, 2)
+  erpVendorId    String?
+  status         String    @default("ACTIVE") // ACTIVE, INACTIVE
+  isDeleted      Boolean   @default(false)
+  deletedAt      DateTime?
+  createdBy      String?
+  updatedBy      String?
+  workspaceId    String?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  purchaseOrders   InvPurchaseOrder[]
+  goodsReceipts    InvGoodsReceiptNote[]
+  purchaseInvoices InvPurchaseInvoice[]
+  purchaseReturns  InvPurchaseReturn[]
+  batches          InvBatch[]
+
+  @@index([gstin])
+  @@index([status])
+  @@index([isDeleted])
+  @@index([workspaceId])
+}
+
+model InvCustomerProfile {
+  id             String        @id @default(uuid())
+  customerCode   String        @unique
+  contactId      String        @unique
+  contact        Contact       @relation(fields: [contactId], references: [id], onDelete: Cascade)
+  organizationId String?
+  organization   Organization? @relation(fields: [organizationId], references: [id], onDelete: SetNull)
+  billingAddress String?
+  shippingAddress String?
+  city           String?
+  state          String?
+  pinCode        String?
+  gstin          String?
+  panNumber      String?
+  creditLimit    Decimal       @default(0) @db.Decimal(14, 2)
+  paymentTerms   String?       @default("IMMEDIATE")
+  openingBalance Decimal       @default(0) @db.Decimal(14, 2)
+  status         String        @default("ACTIVE") // ACTIVE, INACTIVE
+  isDeleted      Boolean       @default(false)
+  deletedAt      DateTime?
+  createdBy      String?
+  updatedBy      String?
+  workspaceId    String?
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+
+  salesOrders      InvSalesOrder[]
+  deliveryChallans InvDeliveryChallan[]
+  salesInvoices    InvSalesInvoice[]
+  salesReturns     InvSalesReturn[]
+
+  @@index([organizationId])
+  @@index([gstin])
+  @@index([status])
+  @@index([isDeleted])
+  @@index([workspaceId])
+}
+
+model InvSettings {
+  id                        String   @id @default(uuid())
+  workspaceId               String?  @unique
+  valuationMethod           String   @default("FIFO") // FIFO, WEIGHTED_AVERAGE
+  defaultWarehouseId        String?
+  defaultUnitId             String?
+  defaultGstRate            Decimal  @default(18) @db.Decimal(5, 2)
+  defaultCompanyState       String   @default("Tamil Nadu")
+  autoGenerateSku           Boolean  @default(true)
+  skuPrefix                 String   @default("SKU-")
+  barcodePrefix             String   @default("890")
+  allowNegativeStock        Boolean  @default(false)
+  requirePurchaseApproval   Boolean  @default(true)
+  requireTransferApproval   Boolean  @default(true)
+  requireAdjustmentApproval Boolean  @default(true)
+  lowStockAlertThresholdPct Int      @default(20)
+  expiryAlertDays           Int      @default(30)
+  poNumberPrefix            String   @default("PO-")
+  grnNumberPrefix           String   @default("GRN-")
+  soNumberPrefix            String   @default("SO-")
+  transferNumberPrefix      String   @default("STR-")
+  adjustmentNumberPrefix    String   @default("ADJ-")
+  financialYearStartMonth   Int      @default(4)
+  financialYearLabel        String   @default("2026-27")
+  updatedBy                 String?
+  createdAt                 DateTime @default(now())
+  updatedAt                 DateTime @updatedAt
+}
+
+// ---------- PHASE 2: PURCHASE MANAGEMENT ----------
+
+model InvPurchaseRequisition {
+  id                String       @id @default(uuid())
+  requisitionNumber String       @unique
+  requisitionDate   DateTime     @default(now())
+  requestedBy       String
+  warehouseId       String
+  warehouse         InvWarehouse @relation(fields: [warehouseId], references: [id], onDelete: Restrict)
+  requiredDate      DateTime?
+  reason            String?
+  approvalStatus    String       @default("PENDING") // PENDING, APPROVED, REJECTED, CONVERTED
+  approvedBy        String?
+  approvedAt        DateTime?
+  createdBy         String?
+  updatedBy         String?
+  workspaceId       String?
+  createdAt         DateTime     @default(now())
+  updatedAt         DateTime     @updatedAt
+
+  items InvPurchaseRequisitionItem[]
+
+  @@index([warehouseId])
+  @@index([approvalStatus])
+  @@index([workspaceId])
+}
+
+model InvPurchaseRequisitionItem {
+  id            String                 @id @default(uuid())
+  requisitionId String
+  requisition   InvPurchaseRequisition @relation(fields: [requisitionId], references: [id], onDelete: Cascade)
+  productId     String
+  product       InvProduct             @relation(fields: [productId], references: [id], onDelete: Restrict)
+  quantity      Decimal                @db.Decimal(14, 3)
+  remarks       String?
+
+  @@index([requisitionId])
+  @@index([productId])
+}
+
+model InvPurchaseOrder {
+  id                   String       @id @default(uuid())
+  poNumber             String       @unique
+  supplierId           String
+  supplier             InvSupplier  @relation(fields: [supplierId], references: [id], onDelete: Restrict)
+  warehouseId          String
+  warehouse            InvWarehouse @relation(fields: [warehouseId], references: [id], onDelete: Restrict)
+  requisitionId        String?
+  poDate               DateTime     @default(now())
+  expectedDeliveryDate DateTime?
+  taxableAmount        Decimal      @default(0) @db.Decimal(14, 2)
+  cgstAmount           Decimal      @default(0) @db.Decimal(14, 2)
+  sgstAmount           Decimal      @default(0) @db.Decimal(14, 2)
+  igstAmount           Decimal      @default(0) @db.Decimal(14, 2)
+  discountAmount       Decimal      @default(0) @db.Decimal(14, 2)
+  totalAmount          Decimal      @default(0) @db.Decimal(14, 2)
+  paymentTerms         String?
+  notes                String?
+  status               String       @default("DRAFT") // DRAFT, PENDING_APPROVAL, APPROVED, PARTIALLY_RECEIVED, FULLY_RECEIVED, CANCELLED, CLOSED
+  approvedBy           String?
+  approvedAt           DateTime?
+  createdBy            String?
+  updatedBy            String?
+  workspaceId          String?
+  createdAt            DateTime     @default(now())
+  updatedAt            DateTime     @updatedAt
+
+  items         InvPurchaseOrderItem[]
+  goodsReceipts InvGoodsReceiptNote[]
+  invoices      InvPurchaseInvoice[]
+
+  @@index([supplierId])
+  @@index([warehouseId])
+  @@index([status])
+  @@index([poDate])
+  @@index([workspaceId])
+}
+
+model InvPurchaseOrderItem {
+  id              String           @id @default(uuid())
+  purchaseOrderId String
+  purchaseOrder   InvPurchaseOrder @relation(fields: [purchaseOrderId], references: [id], onDelete: Cascade)
+  productId       String
+  product         InvProduct       @relation(fields: [productId], references: [id], onDelete: Restrict)
+  quantity        Decimal          @db.Decimal(14, 3)
+  receivedQty     Decimal          @default(0) @db.Decimal(14, 3)
+  unitPrice       Decimal          @db.Decimal(14, 2)
+  discountPercent Decimal          @default(0) @db.Decimal(5, 2)
+  gstRate         Decimal          @default(18) @db.Decimal(5, 2)
+  taxableAmount   Decimal          @default(0) @db.Decimal(14, 2)
+  gstAmount       Decimal          @default(0) @db.Decimal(14, 2)
+  totalAmount     Decimal          @default(0) @db.Decimal(14, 2)
+
+  @@index([purchaseOrderId])
+  @@index([productId])
+}
+
+model InvGoodsReceiptNote {
+  id                       String            @id @default(uuid())
+  grnNumber                String            @unique
+  purchaseOrderId          String?
+  purchaseOrder            InvPurchaseOrder? @relation(fields: [purchaseOrderId], references: [id], onDelete: SetNull)
+  supplierId               String
+  supplier                 InvSupplier       @relation(fields: [supplierId], references: [id], onDelete: Restrict)
+  warehouseId              String
+  warehouse                InvWarehouse      @relation(fields: [warehouseId], references: [id], onDelete: Restrict)
+  receiptDate              DateTime          @default(now())
+  qualityInspectionStatus  String            @default("PENDING") // PENDING, PASSED, PARTIAL, REJECTED
+  status                   String            @default("DRAFT") // DRAFT, APPROVED_POSTED, CANCELLED
+  postedAt                 DateTime?
+  postedBy                 String?
+  remarks                  String?
+  createdBy                String?
+  updatedBy                String?
+  workspaceId              String?
+  createdAt                DateTime          @default(now())
+  updatedAt                DateTime          @updatedAt
+
+  items           InvGrnItem[]
+  invoices        InvPurchaseInvoice[]
+  purchaseReturns InvPurchaseReturn[]
+  batches         InvBatch[]
+
+  @@index([purchaseOrderId])
+  @@index([supplierId])
+  @@index([warehouseId])
+  @@index([status])
+  @@index([workspaceId])
+}
+
+model InvGrnItem {
+  id            String              @id @default(uuid())
+  grnId         String
+  grn           InvGoodsReceiptNote @relation(fields: [grnId], references: [id], onDelete: Cascade)
+  productId     String
+  product       InvProduct          @relation(fields: [productId], references: [id], onDelete: Restrict)
+  orderedQty    Decimal             @default(0) @db.Decimal(14, 3)
+  receivedQty   Decimal             @db.Decimal(14, 3)
+  acceptedQty   Decimal             @db.Decimal(14, 3)
+  rejectedQty   Decimal             @default(0) @db.Decimal(14, 3)
+  unitCost      Decimal             @default(0) @db.Decimal(14, 2)
+  batchNumber   String?
+  mfgDate       DateTime?
+  expiryDate    DateTime?
+  serialNumbers Json?               @default("[]")
+  locationId    String?
+  remarks       String?
+
+  @@index([grnId])
+  @@index([productId])
+}
+
+model InvPurchaseInvoice {
+  id                    String               @id @default(uuid())
+  invoiceNumber         String               @unique
+  supplierId            String
+  supplier              InvSupplier          @relation(fields: [supplierId], references: [id], onDelete: Restrict)
+  supplierInvoiceNumber String
+  invoiceDate           DateTime             @default(now())
+  dueDate               DateTime?
+  purchaseOrderId       String?
+  purchaseOrder         InvPurchaseOrder?    @relation(fields: [purchaseOrderId], references: [id], onDelete: SetNull)
+  grnId                 String?
+  grn                   InvGoodsReceiptNote? @relation(fields: [grnId], references: [id], onDelete: SetNull)
+  taxableAmount         Decimal              @default(0) @db.Decimal(14, 2)
+  cgstAmount            Decimal              @default(0) @db.Decimal(14, 2)
+  sgstAmount            Decimal              @default(0) @db.Decimal(14, 2)
+  igstAmount            Decimal              @default(0) @db.Decimal(14, 2)
+  discountAmount        Decimal              @default(0) @db.Decimal(14, 2)
+  totalAmount           Decimal              @default(0) @db.Decimal(14, 2)
+  paymentStatus         String               @default("UNPAID") // UNPAID, PARTIAL, PAID
+  attachmentUrl         String?
+  createdBy             String?
+  updatedBy             String?
+  workspaceId           String?
+  createdAt             DateTime             @default(now())
+  updatedAt             DateTime             @updatedAt
+
+  purchaseReturns InvPurchaseReturn[]
+
+  @@unique([supplierId, supplierInvoiceNumber])
+  @@index([purchaseOrderId])
+  @@index([grnId])
+  @@index([paymentStatus])
+  @@index([workspaceId])
+}
+
+model InvPurchaseReturn {
+  id                String               @id @default(uuid())
+  returnNumber      String               @unique
+  supplierId        String
+  supplier          InvSupplier          @relation(fields: [supplierId], references: [id], onDelete: Restrict)
+  grnId             String?
+  grn               InvGoodsReceiptNote? @relation(fields: [grnId], references: [id], onDelete: SetNull)
+  purchaseInvoiceId String?
+  purchaseInvoice   InvPurchaseInvoice?  @relation(fields: [purchaseInvoiceId], references: [id], onDelete: SetNull)
+  warehouseId       String
+  warehouse         InvWarehouse         @relation(fields: [warehouseId], references: [id], onDelete: Restrict)
+  returnDate        DateTime             @default(now())
+  reason            String?
+  taxAdjustmentAmt  Decimal              @default(0) @db.Decimal(14, 2)
+  totalReturnAmount Decimal              @default(0) @db.Decimal(14, 2)
+  debitNoteNumber   String?
+  status            String               @default("DRAFT") // DRAFT, APPROVED_POSTED, CANCELLED
+  postedAt          DateTime?
+  postedBy          String?
+  createdBy         String?
+  workspaceId       String?
+  createdAt         DateTime             @default(now())
+  updatedAt         DateTime             @updatedAt
+
+  items InvPurchaseReturnItem[]
+
+  @@index([supplierId])
+  @@index([warehouseId])
+  @@index([status])
+  @@index([workspaceId])
+}
+
+model InvPurchaseReturnItem {
+  id               String            @id @default(uuid())
+  purchaseReturnId String
+  purchaseReturn   InvPurchaseReturn @relation(fields: [purchaseReturnId], references: [id], onDelete: Cascade)
+  productId        String
+  product          InvProduct        @relation(fields: [productId], references: [id], onDelete: Restrict)
+  returnQty        Decimal           @db.Decimal(14, 3)
+  unitPrice        Decimal           @db.Decimal(14, 2)
+  taxAmount        Decimal           @default(0) @db.Decimal(14, 2)
+  totalAmount      Decimal           @default(0) @db.Decimal(14, 2)
+  batchNumber      String?
+
+  @@index([purchaseReturnId])
+  @@index([productId])
+}
+
+// ---------- PHASE 4: SALES MANAGEMENT ----------
+
+model InvSalesOrder {
+  id                   String             @id @default(uuid())
+  salesOrderNumber     String             @unique
+  customerId           String
+  customer             InvCustomerProfile @relation(fields: [customerId], references: [id], onDelete: Restrict)
+  warehouseId          String
+  warehouse            InvWarehouse       @relation(fields: [warehouseId], references: [id], onDelete: Restrict)
+  orderDate            DateTime           @default(now())
+  expectedDeliveryDate DateTime?
+  taxableAmount        Decimal            @default(0) @db.Decimal(14, 2)
+  cgstAmount           Decimal            @default(0) @db.Decimal(14, 2)
+  sgstAmount           Decimal            @default(0) @db.Decimal(14, 2)
+  igstAmount           Decimal            @default(0) @db.Decimal(14, 2)
+  discountAmount       Decimal            @default(0) @db.Decimal(14, 2)
+  totalAmount          Decimal            @default(0) @db.Decimal(14, 2)
+  paymentTerms         String?
+  notes                String?
+  status               String             @default("DRAFT") // DRAFT, PENDING_APPROVAL, APPROVED, PARTIALLY_DISPATCHED, FULLY_DISPATCHED, CANCELLED, CLOSED
+  approvedBy           String?
+  approvedAt           DateTime?
+  createdBy            String?
+  updatedBy            String?
+  workspaceId          String?
+  createdAt            DateTime           @default(now())
+  updatedAt            DateTime           @updatedAt
+
+  items            InvSalesOrderItem[]
+  deliveryChallans InvDeliveryChallan[]
+  invoices         InvSalesInvoice[]
+
+  @@index([customerId])
+  @@index([warehouseId])
+  @@index([status])
+  @@index([orderDate])
+  @@index([workspaceId])
+}
+
+model InvSalesOrderItem {
+  id              String        @id @default(uuid())
+  salesOrderId    String
+  salesOrder      InvSalesOrder @relation(fields: [salesOrderId], references: [id], onDelete: Cascade)
+  productId       String
+  product         InvProduct    @relation(fields: [productId], references: [id], onDelete: Restrict)
+  quantity        Decimal       @db.Decimal(14, 3)
+  dispatchedQty   Decimal       @default(0) @db.Decimal(14, 3)
+  unitPrice       Decimal       @db.Decimal(14, 2)
+  discountPercent Decimal       @default(0) @db.Decimal(5, 2)
+  gstRate         Decimal       @default(18) @db.Decimal(5, 2)
+  taxableAmount   Decimal       @default(0) @db.Decimal(14, 2)
+  gstAmount       Decimal       @default(0) @db.Decimal(14, 2)
+  totalAmount     Decimal       @default(0) @db.Decimal(14, 2)
+
+  @@index([salesOrderId])
+  @@index([productId])
+}
+
+model InvDeliveryChallan {
+  id               String             @id @default(uuid())
+  challanNumber    String             @unique
+  customerId       String
+  customer         InvCustomerProfile @relation(fields: [customerId], references: [id], onDelete: Restrict)
+  salesOrderId     String?
+  salesOrder       InvSalesOrder?     @relation(fields: [salesOrderId], references: [id], onDelete: SetNull)
+  warehouseId      String
+  warehouse        InvWarehouse       @relation(fields: [warehouseId], references: [id], onDelete: Restrict)
+  dispatchDate     DateTime           @default(now())
+  transportDetails String?
+  vehicleNumber    String?
+  ewayBillRef      String?
+  remarks          String?
+  status           String             @default("DRAFT") // DRAFT, DISPATCHED, DELIVERED, CANCELLED
+  dispatchedBy     String?
+  dispatchedAt     DateTime?
+  createdBy        String?
+  workspaceId      String?
+  createdAt        DateTime           @default(now())
+  updatedAt        DateTime           @updatedAt
+
+  items    InvDeliveryChallanItem[]
+  invoices InvSalesInvoice[]
+
+  @@index([customerId])
+  @@index([salesOrderId])
+  @@index([warehouseId])
+  @@index([status])
+  @@index([workspaceId])
+}
+
+model InvDeliveryChallanItem {
+  id                String             @id @default(uuid())
+  deliveryChallanId String
+  deliveryChallan   InvDeliveryChallan @relation(fields: [deliveryChallanId], references: [id], onDelete: Cascade)
+  productId         String
+  product           InvProduct         @relation(fields: [productId], references: [id], onDelete: Restrict)
+  quantity          Decimal            @db.Decimal(14, 3)
+  batchNumber       String?
+  serialNumbers     Json?              @default("[]")
+  locationId        String?
+
+  @@index([deliveryChallanId])
+  @@index([productId])
+}
+
+model InvSalesInvoice {
+  id                String              @id @default(uuid())
+  invoiceNumber     String              @unique
+  customerId        String
+  customer          InvCustomerProfile  @relation(fields: [customerId], references: [id], onDelete: Restrict)
+  salesOrderId      String?
+  salesOrder        InvSalesOrder?      @relation(fields: [salesOrderId], references: [id], onDelete: SetNull)
+  deliveryChallanId String?
+  deliveryChallan   InvDeliveryChallan? @relation(fields: [deliveryChallanId], references: [id], onDelete: SetNull)
+  invoiceDate       DateTime            @default(now())
+  dueDate           DateTime?
+  taxableAmount     Decimal             @default(0) @db.Decimal(14, 2)
+  cgstAmount        Decimal             @default(0) @db.Decimal(14, 2)
+  sgstAmount        Decimal             @default(0) @db.Decimal(14, 2)
+  igstAmount        Decimal             @default(0) @db.Decimal(14, 2)
+  discountAmount    Decimal             @default(0) @db.Decimal(14, 2)
+  totalAmount       Decimal             @default(0) @db.Decimal(14, 2)
+  paymentStatus     String              @default("UNPAID") // UNPAID, PARTIAL, PAID
+  ewayBillRef       String?
+  lineItemsJson     Json?               @default("[]")
+  createdBy         String?
+  updatedBy         String?
+  workspaceId       String?
+  createdAt         DateTime            @default(now())
+  updatedAt         DateTime            @updatedAt
+
+  salesReturns InvSalesReturn[]
+
+  @@index([customerId])
+  @@index([salesOrderId])
+  @@index([deliveryChallanId])
+  @@index([paymentStatus])
+  @@index([workspaceId])
+}
+
+model InvSalesReturn {
+  id                String             @id @default(uuid())
+  returnNumber      String             @unique
+  customerId        String
+  customer          InvCustomerProfile @relation(fields: [customerId], references: [id], onDelete: Restrict)
+  salesInvoiceId    String?
+  salesInvoice      InvSalesInvoice?   @relation(fields: [salesInvoiceId], references: [id], onDelete: SetNull)
+  warehouseId       String
+  warehouse         InvWarehouse       @relation(fields: [warehouseId], references: [id], onDelete: Restrict)
+  returnDate        DateTime           @default(now())
+  reason            String?
+  condition         String             @default("GOOD") // GOOD, DAMAGED, EXPIRED
+  restockDecision   String             @default("RESTOCK") // RESTOCK, QUARANTINE_DAMAGED, SCRAP
+  taxAdjustmentAmt  Decimal            @default(0) @db.Decimal(14, 2)
+  totalReturnAmount Decimal            @default(0) @db.Decimal(14, 2)
+  creditNoteNumber  String?
+  status            String             @default("DRAFT") // DRAFT, ACCEPTED_POSTED, REJECTED
+  postedAt          DateTime?
+  postedBy          String?
+  createdBy         String?
+  workspaceId       String?
+  createdAt         DateTime           @default(now())
+  updatedAt         DateTime           @updatedAt
+
+  items InvSalesReturnItem[]
+
+  @@index([customerId])
+  @@index([warehouseId])
+  @@index([status])
+  @@index([workspaceId])
+}
+
+model InvSalesReturnItem {
+  id            String         @id @default(uuid())
+  salesReturnId String
+  salesReturn   InvSalesReturn @relation(fields: [salesReturnId], references: [id], onDelete: Cascade)
+  productId     String
+  product       InvProduct     @relation(fields: [productId], references: [id], onDelete: Restrict)
+  returnQty     Decimal        @db.Decimal(14, 3)
+  unitPrice     Decimal        @db.Decimal(14, 2)
+  taxAmount     Decimal        @default(0) @db.Decimal(14, 2)
+  totalAmount   Decimal        @default(0) @db.Decimal(14, 2)
+  batchNumber   String?
+
+  @@index([salesReturnId])
+  @@index([productId])
+}
+
+// ---------- PHASE 3 & 5: STOCK, LEDGER, BATCHES, SERIALS & VALUATION ----------
+
+model InvStockBalance {
+  id              String       @id @default(uuid())
+  productId       String
+  product         InvProduct   @relation(fields: [productId], references: [id], onDelete: Restrict)
+  warehouseId     String
+  warehouse       InvWarehouse @relation(fields: [warehouseId], references: [id], onDelete: Restrict)
+  openingStock    Decimal      @default(0) @db.Decimal(14, 3)
+  totalInward     Decimal      @default(0) @db.Decimal(14, 3)
+  totalOutward    Decimal      @default(0) @db.Decimal(14, 3)
+  physicalQty     Decimal      @default(0) @db.Decimal(14, 3)
+  reservedQty     Decimal      @default(0) @db.Decimal(14, 3)
+  damagedQty      Decimal      @default(0) @db.Decimal(14, 3)
+  inTransitQty    Decimal      @default(0) @db.Decimal(14, 3)
+  availableQty    Decimal      @default(0) @db.Decimal(14, 3) // physicalQty - reservedQty
+  weightedAvgCost Decimal      @default(0) @db.Decimal(14, 2)
+  totalValue      Decimal      @default(0) @db.Decimal(14, 2)
+  lastMovedAt     DateTime?
+  workspaceId     String?
+  updatedAt       DateTime     @updatedAt
+
+  @@unique([productId, warehouseId])
+  @@index([warehouseId])
+  @@index([availableQty])
+  @@index([workspaceId])
+}
+
+model InvLocationStockBalance {
+  id          String               @id @default(uuid())
+  productId   String
+  product     InvProduct           @relation(fields: [productId], references: [id], onDelete: Restrict)
+  warehouseId String
+  warehouse   InvWarehouse         @relation(fields: [warehouseId], references: [id], onDelete: Restrict)
+  locationId  String
+  location    InvWarehouseLocation @relation(fields: [locationId], references: [id], onDelete: Cascade)
+  quantity    Decimal              @default(0) @db.Decimal(14, 3)
+  updatedAt   DateTime             @updatedAt
+
+  @@unique([productId, warehouseId, locationId])
+  @@index([locationId])
+}
+
+model InvStockLedger {
+  id                String                @id @default(uuid())
+  transactionNumber String                @unique
+  transactionDate   DateTime              @default(now())
+  transactionType   String // OPENING, GRN_IN, SALES_DISPATCH_OUT, TRANSFER_OUT, TRANSFER_IN, ADJUSTMENT_IN, ADJUSTMENT_OUT, PURCHASE_RETURN_OUT, SALES_RETURN_IN, MANUAL_IN, MANUAL_OUT
+  productId         String
+  product           InvProduct            @relation(fields: [productId], references: [id], onDelete: Restrict)
+  warehouseId       String
+  warehouse         InvWarehouse          @relation(fields: [warehouseId], references: [id], onDelete: Restrict)
+  locationId        String?
+  location          InvWarehouseLocation? @relation(fields: [locationId], references: [id], onDelete: SetNull)
+  batchId           String?
+  batch             InvBatch?             @relation(fields: [batchId], references: [id], onDelete: SetNull)
+  inwardQty         Decimal               @default(0) @db.Decimal(14, 3)
+  outwardQty        Decimal               @default(0) @db.Decimal(14, 3)
+  runningBalance    Decimal               @db.Decimal(14, 3)
+  unitCost          Decimal               @default(0) @db.Decimal(14, 2)
+  totalValue        Decimal               @default(0) @db.Decimal(14, 2)
+  referenceType     String // GRN, SALES_ORDER, DELIVERY_CHALLAN, TRANSFER, ADJUSTMENT, PURCHASE_RETURN, SALES_RETURN, OPENING
+  referenceId       String
+  referenceNumber   String?
+  remarks           String?
+  createdBy         String?
+  approvedBy        String?
+  workspaceId       String?
+  createdAt         DateTime              @default(now())
+
+  @@index([productId, warehouseId, transactionDate])
+  @@index([transactionType])
+  @@index([referenceType, referenceId])
+  @@index([workspaceId])
+}
+
+model InvStockTransfer {
+  id                     String       @id @default(uuid())
+  transferNumber         String       @unique
+  sourceWarehouseId      String
+  sourceWarehouse        InvWarehouse @relation("InvTransferSource", fields: [sourceWarehouseId], references: [id], onDelete: Restrict)
+  destinationWarehouseId String
+  destinationWarehouse   InvWarehouse @relation("InvTransferDest", fields: [destinationWarehouseId], references: [id], onDelete: Restrict)
+  transferDate           DateTime     @default(now())
+  expectedArrivalDate    DateTime?
+  dispatchedAt           DateTime?
+  receivedAt             DateTime?
+  status                 String       @default("DRAFT") // DRAFT, PENDING_APPROVAL, APPROVED, IN_TRANSIT, RECEIVED, CANCELLED
+  notes                  String?
+  approvedBy             String?
+  createdBy              String?
+  workspaceId            String?
+  createdAt              DateTime     @default(now())
+  updatedAt              DateTime     @updatedAt
+
+  items InvStockTransferItem[]
+
+  @@index([sourceWarehouseId])
+  @@index([destinationWarehouseId])
+  @@index([status])
+  @@index([workspaceId])
+}
+
+model InvStockTransferItem {
+  id              String           @id @default(uuid())
+  stockTransferId String
+  stockTransfer   InvStockTransfer @relation(fields: [stockTransferId], references: [id], onDelete: Cascade)
+  productId       String
+  product         InvProduct       @relation(fields: [productId], references: [id], onDelete: Restrict)
+  quantity        Decimal          @db.Decimal(14, 3)
+  dispatchedQty   Decimal          @default(0) @db.Decimal(14, 3)
+  receivedQty     Decimal          @default(0) @db.Decimal(14, 3)
+  batchNumber     String?
+
+  @@index([stockTransferId])
+  @@index([productId])
+}
+
+model InvStockAdjustment {
+  id               String       @id @default(uuid())
+  adjustmentNumber String       @unique
+  warehouseId      String
+  warehouse        InvWarehouse @relation(fields: [warehouseId], references: [id], onDelete: Restrict)
+  adjustmentDate   DateTime     @default(now())
+  adjustmentType   String // PHYSICAL_COUNT, EXCESS, SHORTAGE, DAMAGED, EXPIRED, CORRECTION
+  reason           String
+  status           String       @default("DRAFT") // DRAFT, PENDING_APPROVAL, APPROVED_POSTED, REJECTED
+  approvedBy       String?
+  approvedAt       DateTime?
+  createdBy        String?
+  workspaceId      String?
+  createdAt        DateTime     @default(now())
+  updatedAt        DateTime     @updatedAt
+
+  items InvStockAdjustmentItem[]
+
+  @@index([warehouseId])
+  @@index([status])
+  @@index([workspaceId])
+}
+
+model InvStockAdjustmentItem {
+  id                String             @id @default(uuid())
+  stockAdjustmentId String
+  stockAdjustment   InvStockAdjustment @relation(fields: [stockAdjustmentId], references: [id], onDelete: Cascade)
+  productId         String
+  product           InvProduct         @relation(fields: [productId], references: [id], onDelete: Restrict)
+  systemQty         Decimal            @default(0) @db.Decimal(14, 3)
+  countedQty        Decimal            @default(0) @db.Decimal(14, 3)
+  varianceQty       Decimal            @db.Decimal(14, 3) // + for inward, - for outward
+  unitCost          Decimal            @default(0) @db.Decimal(14, 2)
+  batchNumber       String?
+  notes             String?
+
+  @@index([stockAdjustmentId])
+  @@index([productId])
+}
+
+model InvStockReservation {
+  id            String       @id @default(uuid())
+  productId     String
+  product       InvProduct   @relation(fields: [productId], references: [id], onDelete: Restrict)
+  warehouseId   String
+  warehouse     InvWarehouse @relation(fields: [warehouseId], references: [id], onDelete: Restrict)
+  referenceType String       @default("SALES_ORDER")
+  referenceId   String
+  reservedQty   Decimal      @db.Decimal(14, 3)
+  releasedQty   Decimal      @default(0) @db.Decimal(14, 3)
+  status        String       @default("ACTIVE") // ACTIVE, PARTIALLY_FULFILLED, FULFILLED, RELEASED
+  reservedBy    String?
+  workspaceId   String?
+  createdAt     DateTime     @default(now())
+  updatedAt     DateTime     @updatedAt
+
+  @@index([productId, warehouseId])
+  @@index([referenceType, referenceId])
+  @@index([status])
+  @@index([workspaceId])
+}
+
+model InvBatch {
+  id            String               @id @default(uuid())
+  batchNumber   String
+  productId     String
+  product       InvProduct           @relation(fields: [productId], references: [id], onDelete: Restrict)
+  warehouseId   String
+  warehouse     InvWarehouse         @relation(fields: [warehouseId], references: [id], onDelete: Restrict)
+  supplierId    String?
+  supplier      InvSupplier?         @relation(fields: [supplierId], references: [id], onDelete: SetNull)
+  grnId         String?
+  grn           InvGoodsReceiptNote? @relation(fields: [grnId], references: [id], onDelete: SetNull)
+  mfgDate       DateTime?
+  expiryDate    DateTime?
+  receivedQty   Decimal              @db.Decimal(14, 3)
+  availableQty  Decimal              @db.Decimal(14, 3)
+  unitCost      Decimal              @default(0) @db.Decimal(14, 2)
+  status        String               @default("ACTIVE") // ACTIVE, EXPIRED, DEPLETED, QUARANTINE
+  workspaceId   String?
+  createdAt     DateTime             @default(now())
+  updatedAt     DateTime             @updatedAt
+
+  ledgerEntries InvStockLedger[]
+  serialNumbers InvSerialNumber[]
+
+  @@unique([productId, warehouseId, batchNumber])
+  @@index([expiryDate])
+  @@index([status])
+  @@index([workspaceId])
+}
+
+model InvSerialNumber {
+  id                 String       @id @default(uuid())
+  serialNumber       String
+  productId          String
+  product            InvProduct   @relation(fields: [productId], references: [id], onDelete: Restrict)
+  warehouseId        String?
+  warehouse          InvWarehouse? @relation(fields: [warehouseId], references: [id], onDelete: SetNull)
+  batchId            String?
+  batch              InvBatch?    @relation(fields: [batchId], references: [id], onDelete: SetNull)
+  purchaseRef        String?
+  saleRef            String?
+  status             String       @default("IN_STOCK") // IN_STOCK, RESERVED, SOLD, RETURNED, DAMAGED
+  warrantyMonths     Int?         @default(12)
+  warrantyExpiryDate DateTime?
+  workspaceId        String?
+  createdAt          DateTime     @default(now())
+  updatedAt          DateTime     @updatedAt
+
+  @@unique([productId, serialNumber])
+  @@index([warehouseId])
+  @@index([status])
+  @@index([workspaceId])
+}
+
+model InvValuationLayer {
+  id            String       @id @default(uuid())
+  productId     String
+  product       InvProduct   @relation(fields: [productId], references: [id], onDelete: Restrict)
+  warehouseId   String
+  warehouse     InvWarehouse @relation(fields: [warehouseId], references: [id], onDelete: Restrict)
+  method        String       @default("FIFO") // FIFO, WEIGHTED_AVERAGE
+  sourceType    String // GRN, OPENING, ADJUSTMENT, TRANSFER_IN
+  sourceId      String
+  receivedDate  DateTime     @default(now())
+  initialQty    Decimal      @db.Decimal(14, 3)
+  remainingQty  Decimal      @db.Decimal(14, 3)
+  unitCost      Decimal      @db.Decimal(14, 2)
+  workspaceId   String?
+  createdAt     DateTime     @default(now())
+  updatedAt     DateTime     @updatedAt
+
+  @@index([productId, warehouseId, receivedDate])
+  @@index([remainingQty])
   @@index([workspaceId])
 }
