@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { InventoryLayout } from './InventoryLayout';
 import { inventoryService } from '../../services/inventory.service';
 import {
@@ -9,7 +10,29 @@ import {
   type InvSalesOrder,
   type InvWarehouse,
 } from '../../types/inventory.types';
-import { PlusIcon, RefreshCwIcon, SearchIcon, CheckIcon, EyeIcon, XIcon } from '../../components/common/Icons';
+import {
+  PlusIcon,
+  RefreshCwIcon,
+  SearchIcon,
+  CheckIcon,
+  EyeIcon,
+  SendIcon,
+  FileTextIcon,
+  XIcon,
+} from '../../components/common/Icons';
+
+const getErrorMessage = (err: any, fallback: string) => {
+  if (Array.isArray(err?.validationErrors) && err.validationErrors.length > 0) {
+    return err.validationErrors.join(', ');
+  }
+  return err?.message || fallback;
+};
+
+const statusPillClass = (s: string) => {
+  if (s === 'FULLY_DISPATCHED' || s === 'APPROVED' || s === 'CLOSED') return 'is-active';
+  if (s === 'CANCELLED') return 'is-terminated';
+  return 'is-leave';
+};
 
 export const SalesOrdersPage: React.FC = () => {
   const [orders, setOrders] = useState<InvSalesOrder[]>([]);
@@ -22,6 +45,7 @@ export const SalesOrdersPage: React.FC = () => {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [modalError, setModalError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
 
   const [showCreateModal, setShowCreateModal] = useState(false);
@@ -33,8 +57,23 @@ export const SalesOrdersPage: React.FC = () => {
     paymentTerms: 'NET_15',
     notes: '',
     submitForApproval: true,
-    items: [{ productId: '', quantity: '1', unitPrice: '0', discountPercent: '0', gstRate: '18', taxInclusive: false }],
+    items: [
+      {
+        productId: '',
+        quantity: '1',
+        unitPrice: '0',
+        discountPercent: '0',
+        gstRate: '18',
+        taxInclusive: false,
+      },
+    ],
   });
+
+  useEffect(() => {
+    if (!success) return;
+    const timer = window.setTimeout(() => setSuccess(null), 5000);
+    return () => window.clearTimeout(timer);
+  }, [success]);
 
   const loadMasterData = useCallback(async () => {
     const [custRes, whRes, prodRes] = await Promise.all([
@@ -47,21 +86,24 @@ export const SalesOrdersPage: React.FC = () => {
     setProducts(prodRes?.data || []);
   }, []);
 
-  const loadOrders = useCallback(async () => {
-    try {
-      setLoading(true);
-      setError(null);
-      const res = await inventoryService.getSalesOrders({
-        search: search || undefined,
-        status: statusFilter,
-      });
-      setOrders(res?.data || []);
-    } catch (err: any) {
-      setError(err?.message || 'Failed to load sales orders');
-    } finally {
-      setLoading(false);
-    }
-  }, [search, statusFilter]);
+  const loadOrders = useCallback(
+    async (opts?: { preserveMessages?: boolean }) => {
+      try {
+        setLoading(true);
+        if (!opts?.preserveMessages) setError(null);
+        const res = await inventoryService.getSalesOrders({
+          search: search || undefined,
+          status: statusFilter,
+        });
+        setOrders(res?.data || []);
+      } catch (err: any) {
+        setError(getErrorMessage(err, 'Failed to load sales orders'));
+      } finally {
+        setLoading(false);
+      }
+    },
+    [search, statusFilter],
+  );
 
   useEffect(() => {
     loadMasterData().catch(() => {});
@@ -74,8 +116,11 @@ export const SalesOrdersPage: React.FC = () => {
   const previewSummary = useMemo(() => {
     const cust = customers.find((c) => c.id === form.customerId);
     const wh = warehouses.find((w) => w.id === form.warehouseId);
-    const isInterState =
-      Boolean(cust?.state && wh?.state && cust.state.trim().toLowerCase() !== wh.state.trim().toLowerCase());
+    const isInterState = Boolean(
+      cust?.state &&
+        wh?.state &&
+        cust.state.trim().toLowerCase() !== wh.state.trim().toLowerCase(),
+    );
 
     let taxable = 0;
     let gst = 0;
@@ -120,7 +165,7 @@ export const SalesOrdersPage: React.FC = () => {
     e.preventDefault();
     try {
       setSaving(true);
-      setError(null);
+      setModalError(null);
       const created = await inventoryService.createSalesOrder({
         customerId: form.customerId,
         warehouseId: form.warehouseId,
@@ -139,21 +184,28 @@ export const SalesOrdersPage: React.FC = () => {
       });
       setSuccess(`Created Sales Order ${created.salesOrderNumber}`);
       setShowCreateModal(false);
-      await loadOrders();
+      await loadOrders({ preserveMessages: true });
     } catch (err: any) {
-      setError(err?.message || 'Failed to create Sales Order');
+      setModalError(getErrorMessage(err, 'Failed to create Sales Order'));
     } finally {
       setSaving(false);
     }
   };
 
-  const handleAction = async (so: InvSalesOrder, action: 'submit' | 'approve' | 'cancel' | 'close') => {
+  const handleAction = async (
+    so: InvSalesOrder,
+    action: 'submit' | 'approve' | 'cancel' | 'close',
+  ) => {
     try {
       setError(null);
       if (action === 'submit') await inventoryService.submitSalesOrder(so.id);
       if (action === 'approve') await inventoryService.approveSalesOrder(so.id);
       if (action === 'cancel') {
-        if (!window.confirm(`Cancel Sales Order ${so.salesOrderNumber}? Reserved stock will be automatically released.`)) {
+        if (
+          !window.confirm(
+            `Cancel Sales Order ${so.salesOrderNumber}? Reserved stock will be automatically released.`,
+          )
+        ) {
           return;
         }
         await inventoryService.cancelSalesOrder(so.id);
@@ -166,30 +218,22 @@ export const SalesOrdersPage: React.FC = () => {
             ? `Cancelled ${so.salesOrderNumber} & released reservations`
             : `Updated ${so.salesOrderNumber}`,
       );
-      loadOrders();
+      await loadOrders({ preserveMessages: true });
     } catch (err: any) {
-      setError(err?.message || `Failed to ${action} Sales Order`);
+      setError(getErrorMessage(err, `Failed to ${action} Sales Order`));
     }
-  };
-
-  const statusBadge = (s: string) => {
-    if (s === 'FULLY_DISPATCHED' || s === 'APPROVED') return 'erp-badge-emerald';
-    if (s === 'PARTIALLY_DISPATCHED') return 'erp-badge-cyan';
-    if (s === 'PENDING_APPROVAL') return 'erp-badge-amber';
-    if (s === 'CANCELLED') return 'erp-badge-rose';
-    return 'erp-badge-blue';
   };
 
   return (
     <InventoryLayout
       title="Sales Orders"
-      subtitle="CRM-linked customer orders with CGST+SGST / IGST engine, auto stock reservation on approve & release on cancel"
       actions={
         <button
           type="button"
           className="erp-btn erp-btn-primary"
           onClick={() => {
             const p = products[0];
+            setModalError(null);
             setForm({
               customerId: customers[0]?.id || '',
               warehouseId: warehouses[0]?.id || '',
@@ -211,26 +255,40 @@ export const SalesOrdersPage: React.FC = () => {
             setShowCreateModal(true);
           }}
         >
-          <PlusIcon size={15} /> Create Sales Order
+          <PlusIcon size={15} />
+          <span>Create Sales Order</span>
         </button>
       }
     >
-      {error && <div style={{ padding: 12, borderRadius: 10, background: '#ffe4e6', color: '#be123c' }}>{error}</div>}
-      {success && <div style={{ padding: 12, borderRadius: 10, background: '#ecfdf5', color: '#047857' }}>{success}</div>}
-
       <div className="hrm-toolbar-card">
         <div className="hrm-search-field">
-          <SearchIcon size={16} className="hrm-search-field-icon" />
+          <SearchIcon size={16} className="hrm-search-field-icon" aria-hidden="true" />
           <input
             type="text"
             className="hrm-search-field-input"
             placeholder="Search by SO # or customer code..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
+            aria-label="Search sales orders"
           />
+          {search && (
+            <button
+              type="button"
+              className="hrm-search-clear-btn"
+              onClick={() => setSearch('')}
+              aria-label="Clear search"
+            >
+              <XIcon size={14} />
+            </button>
+          )}
         </div>
         <div className="hrm-toolbar-controls">
-          <select className="hrm-filter-select" value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)}>
+          <select
+            className="hrm-filter-select"
+            value={statusFilter}
+            onChange={(e) => setStatusFilter(e.target.value)}
+            aria-label="Filter by status"
+          >
             <option value="ALL">All Statuses</option>
             <option value="DRAFT">DRAFT</option>
             <option value="PENDING_APPROVAL">PENDING APPROVAL</option>
@@ -240,8 +298,19 @@ export const SalesOrdersPage: React.FC = () => {
             <option value="CANCELLED">CANCELLED</option>
             <option value="CLOSED">CLOSED</option>
           </select>
-          <button type="button" className="erp-btn erp-btn-secondary" onClick={loadOrders}>
-            <RefreshCwIcon size={15} />
+          <span className="hrm-count-pill">
+            {orders.length} {orders.length === 1 ? 'order' : 'orders'}
+          </span>
+          <button
+            type="button"
+            className="erp-btn-icon"
+            style={{ width: 38, height: 38 }}
+            onClick={() => loadOrders()}
+            title="Refresh"
+            aria-label="Refresh sales orders"
+            disabled={loading}
+          >
+            <RefreshCwIcon size={15} className={loading ? 'icon-spin' : ''} />
           </button>
         </div>
       </div>
@@ -258,54 +327,118 @@ export const SalesOrdersPage: React.FC = () => {
                 <th className="is-right">GST</th>
                 <th className="is-right">Total</th>
                 <th>Status</th>
-                <th className="is-right">Actions</th>
+                <th className="is-right">Action</th>
               </tr>
             </thead>
             <tbody>
               {loading ? (
-                <tr><td colSpan={8} style={{ textAlign: 'center', padding: 24 }}>Loading sales orders...</td></tr>
+                <tr>
+                  <td colSpan={8} className="hrm-table-empty">
+                    Loading sales orders...
+                  </td>
+                </tr>
               ) : orders.length === 0 ? (
-                <tr><td colSpan={8} style={{ textAlign: 'center', padding: 24, color: '#64748b' }}>No sales orders created yet.</td></tr>
+                <tr>
+                  <td colSpan={8} className="hrm-table-empty">
+                    No sales orders created yet.
+                  </td>
+                </tr>
               ) : (
                 orders.map((so) => (
                   <tr key={so.id}>
                     <td>
-                      <strong>{so.salesOrderNumber}</strong>
-                      <div style={{ fontSize: 11.5, color: '#64748b' }}>{new Date(so.orderDate).toLocaleDateString('en-IN')}</div>
+                      <div className="hrm-contact-cell" style={{ gap: 3 }}>
+                        <span className="hrm-id-badge">{so.salesOrderNumber}</span>
+                        <span className="hrm-contact-phone">
+                          {new Date(so.orderDate).toLocaleDateString('en-IN')}
+                        </span>
+                      </div>
                     </td>
                     <td>
-                      <div>{so.customerName || so.customer?.customerCode}</div>
-                      <div style={{ fontSize: 11.5, color: '#64748b' }}>{so.customer?.state || '—'}</div>
+                      <div className="hrm-contact-cell">
+                        <span className="hrm-emp-name">
+                          {so.customerName || so.customer?.customerCode}
+                        </span>
+                        <span className="hrm-contact-phone">{so.customer?.state || '—'}</span>
+                      </div>
                     </td>
-                    <td>{so.warehouse?.name} ({so.warehouse?.code})</td>
+                    <td>
+                      <div className="hrm-contact-cell">
+                        <span className="hrm-cell-text">{so.warehouse?.name}</span>
+                        <span className="hrm-contact-phone">{so.warehouse?.code}</span>
+                      </div>
+                    </td>
                     <td className="is-right">{formatInr(so.taxableAmount)}</td>
-                    <td className="is-right">
-                      {so.igstAmount > 0 ? `IGST: ${formatInr(so.igstAmount)}` : `C+S: ${formatInr(so.cgstAmount + so.sgstAmount)}`}
+                    <td className="is-right" style={{ whiteSpace: 'nowrap' }}>
+                      {so.igstAmount > 0
+                        ? `IGST: ${formatInr(so.igstAmount)}`
+                        : `C+S: ${formatInr(so.cgstAmount + so.sgstAmount)}`}
                     </td>
-                    <td className="is-right" style={{ fontWeight: 700 }}>{formatInr(so.totalAmount)}</td>
-                    <td><span className={`erp-badge ${statusBadge(so.status)}`}>{so.status.replace(/_/g, ' ')}</span></td>
                     <td className="is-right">
-                      <div style={{ display: 'inline-flex', gap: 6, flexWrap: 'wrap' }}>
-                        <button type="button" className="erp-btn erp-btn-secondary" onClick={() => setViewingSo(so)}>
+                      <span className="hrm-salary-val" style={{ color: '#059669' }}>
+                        {formatInr(so.totalAmount)}
+                      </span>
+                    </td>
+                    <td>
+                      <span className={`hrm-status-pill ${statusPillClass(so.status)}`}>
+                        {so.status.replace(/_/g, ' ')}
+                      </span>
+                    </td>
+                    <td className="is-right">
+                      <div className="hrm-actions-group">
+                        <button
+                          type="button"
+                          className="erp-btn-icon"
+                          style={{ width: 30, height: 30 }}
+                          title="View SO Lines"
+                          aria-label="View SO lines"
+                          onClick={() => setViewingSo(so)}
+                        >
                           <EyeIcon size={14} />
                         </button>
                         {so.status === 'DRAFT' && (
-                          <button type="button" className="erp-btn erp-btn-secondary" onClick={() => handleAction(so, 'submit')}>
-                            Submit
+                          <button
+                            type="button"
+                            className="erp-btn-icon"
+                            style={{ width: 30, height: 30 }}
+                            title="Submit for Approval"
+                            aria-label="Submit SO for approval"
+                            onClick={() => handleAction(so, 'submit')}
+                          >
+                            <SendIcon size={14} />
                           </button>
                         )}
                         {(so.status === 'DRAFT' || so.status === 'PENDING_APPROVAL') && (
-                          <button type="button" className="erp-btn erp-btn-primary" onClick={() => handleAction(so, 'approve')}>
-                            <CheckIcon size={14} /> Approve & Reserve
+                          <button
+                            type="button"
+                            className="erp-btn-icon erp-btn-icon-primary"
+                            style={{ width: 30, height: 30 }}
+                            title="Approve & Reserve Stock"
+                            aria-label="Approve and reserve stock"
+                            onClick={() => handleAction(so, 'approve')}
+                          >
+                            <CheckIcon size={14} />
                           </button>
                         )}
                         {['DRAFT', 'PENDING_APPROVAL', 'APPROVED'].includes(so.status) && (
-                          <button type="button" className="erp-btn erp-btn-secondary" onClick={() => handleAction(so, 'cancel')}>
-                            Cancel
+                          <button
+                            type="button"
+                            className="erp-btn-icon erp-btn-icon-danger"
+                            style={{ width: 30, height: 30 }}
+                            title="Cancel SO"
+                            aria-label="Cancel sales order"
+                            onClick={() => handleAction(so, 'cancel')}
+                          >
+                            <XIcon size={14} />
                           </button>
                         )}
-                        {(so.status === 'PARTIALLY_DISPATCHED' || so.status === 'FULLY_DISPATCHED') && (
-                          <button type="button" className="erp-btn erp-btn-secondary" onClick={() => handleAction(so, 'close')}>
+                        {(so.status === 'PARTIALLY_DISPATCHED' ||
+                          so.status === 'FULLY_DISPATCHED') && (
+                          <button
+                            type="button"
+                            className="erp-btn erp-btn-sm erp-btn-secondary"
+                            onClick={() => handleAction(so, 'close')}
+                          >
                             Close
                           </button>
                         )}
@@ -319,212 +452,420 @@ export const SalesOrdersPage: React.FC = () => {
         </div>
       </div>
 
-      {showCreateModal && (
-        <div className="erp-modal-overlay" role="dialog" aria-modal="true">
-          <div className="erp-modal" style={{ maxWidth: 880, maxHeight: '90vh', overflowY: 'auto' }}>
-            <div className="erp-modal-header">
-              <h2 className="erp-modal-title">Create Customer Sales Order</h2>
-              <button type="button" className="erp-modal-close" onClick={() => setShowCreateModal(false)}>
-                <XIcon size={18} />
-              </button>
-            </div>
-            <form onSubmit={handleCreate}>
-              <div className="erp-modal-body">
-                <div className="erp-form-row">
-                  <div className="erp-form-group">
-                    <label className="erp-label">Customer (CRM Linked) *</label>
-                    <select className="erp-select" required value={form.customerId} onChange={(e) => setForm({ ...form, customerId: e.target.value })}>
-                      <option value="">Select Customer...</option>
-                      {customers.map((c) => (
-                        <option key={c.id} value={c.id}>{c.customerName} ({c.state || 'IN'})</option>
-                      ))}
-                    </select>
-                  </div>
-                  <div className="erp-form-group">
-                    <label className="erp-label">Fulfillment Warehouse *</label>
-                    <select className="erp-select" required value={form.warehouseId} onChange={(e) => setForm({ ...form, warehouseId: e.target.value })}>
-                      <option value="">Select Warehouse...</option>
-                      {warehouses.map((w) => (
-                        <option key={w.id} value={w.id}>{w.name} ({w.state || 'IN'})</option>
-                      ))}
-                    </select>
-                  </div>
-                  <div className="erp-form-group">
-                    <label className="erp-label">Expected Delivery</label>
-                    <input type="date" className="erp-input" value={form.expectedDeliveryDate} onChange={(e) => setForm({ ...form, expectedDeliveryDate: e.target.value })} />
-                  </div>
-                  <div className="erp-form-group">
-                    <label className="erp-label">Payment Terms</label>
-                    <input className="erp-input" value={form.paymentTerms} onChange={(e) => setForm({ ...form, paymentTerms: e.target.value })} />
+      {showCreateModal &&
+        createPortal(
+          <div
+            className="erp-modal-overlay"
+            role="dialog"
+            aria-modal="true"
+            onClick={(e) => {
+              if (e.target === e.currentTarget && !saving) setShowCreateModal(false);
+            }}
+          >
+            <div className="erp-modal hrm-edit-modal" style={{ maxWidth: 880, width: '96vw' }}>
+              <div className="hrm-profile-header">
+                <div className="hrm-profile-identity">
+                  <span className="hrm-profile-avatar" aria-hidden="true">
+                    <FileTextIcon size={18} />
+                  </span>
+                  <div className="hrm-profile-heading-group">
+                    <h2 className="hrm-profile-name">Create Customer Sales Order</h2>
+                    <div className="hrm-profile-meta">
+                      <span>CRM-linked customer orders &amp; automatic stock reservation</span>
+                    </div>
                   </div>
                 </div>
-
-                <div>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
-                    <strong>Sales Order Lines *</strong>
-                    <button
-                      type="button"
-                      className="erp-btn erp-btn-secondary"
-                      onClick={() => {
-                        const p = products[0];
-                        setForm({
-                          ...form,
-                          items: [
-                            ...form.items,
-                            {
-                              productId: p?.id || '',
-                              quantity: '1',
-                              unitPrice: String(p?.sellingPrice ?? 0),
-                              discountPercent: '0',
-                              gstRate: String(p?.gstRate ?? 18),
-                              taxInclusive: Boolean(p?.taxInclusive),
-                            },
-                          ],
-                        });
-                      }}
-                    >
-                      <PlusIcon size={14} /> Add Line
-                    </button>
-                  </div>
-                  {form.items.map((it, idx) => (
-                    <div key={idx} className="erp-form-row" style={{ marginBottom: 8, alignItems: 'end' }}>
-                      <div className="erp-form-group">
-                        <label className="erp-label">Product</label>
-                        <select className="erp-select" required value={it.productId} onChange={(e) => handleProductPick(idx, e.target.value)}>
-                          {products.map((p) => (
-                            <option key={p.id} value={p.id}>{p.name} ({p.sku})</option>
+                <button
+                  type="button"
+                  className="erp-modal-close"
+                  disabled={saving}
+                  onClick={() => setShowCreateModal(false)}
+                  aria-label="Close modal"
+                >
+                  <XIcon size={18} />
+                </button>
+              </div>
+              <form onSubmit={handleCreate} className="hrm-edit-form">
+                <div className="hrm-edit-body">
+                  {modalError && (
+                    <div className="hrm-modal-error" role="alert">
+                      <span>{modalError}</span>
+                    </div>
+                  )}
+                  <div className="hrm-form-stack">
+                    <div className="hrm-form-grid-4">
+                      <div className="hrm-form-field">
+                        <label className="hrm-form-label">Customer *</label>
+                        <select
+                          className="hrm-form-control"
+                          required
+                          value={form.customerId}
+                          onChange={(e) => setForm({ ...form, customerId: e.target.value })}
+                        >
+                          <option value="">Select Customer...</option>
+                          {customers.map((c) => (
+                            <option key={c.id} value={c.id}>
+                              {c.customerName} ({c.state || 'IN'})
+                            </option>
                           ))}
                         </select>
                       </div>
-                      <div className="erp-form-group">
-                        <label className="erp-label">Qty</label>
-                        <input
-                          type="number"
-                          step="0.001"
-                          min="0.001"
-                          className="erp-input"
+                      <div className="hrm-form-field">
+                        <label className="hrm-form-label">Warehouse *</label>
+                        <select
+                          className="hrm-form-control"
                           required
-                          value={it.quantity}
-                          onChange={(e) => {
-                            const next = [...form.items];
-                            next[idx].quantity = e.target.value;
-                            setForm({ ...form, items: next });
-                          }}
+                          value={form.warehouseId}
+                          onChange={(e) => setForm({ ...form, warehouseId: e.target.value })}
+                        >
+                          <option value="">Select Warehouse...</option>
+                          {warehouses.map((w) => (
+                            <option key={w.id} value={w.id}>
+                              {w.name} ({w.state || 'IN'})
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+                      <div className="hrm-form-field">
+                        <label className="hrm-form-label">Expected Delivery</label>
+                        <input
+                          type="date"
+                          className="hrm-form-control"
+                          value={form.expectedDeliveryDate}
+                          onChange={(e) =>
+                            setForm({ ...form, expectedDeliveryDate: e.target.value })
+                          }
                         />
                       </div>
-                      <div className="erp-form-group">
-                        <label className="erp-label">Selling Price (INR)</label>
+                      <div className="hrm-form-field">
+                        <label className="hrm-form-label">Payment Terms</label>
                         <input
-                          type="number"
-                          step="0.01"
-                          min="0"
-                          className="erp-input"
-                          required
-                          value={it.unitPrice}
-                          onChange={(e) => {
-                            const next = [...form.items];
-                            next[idx].unitPrice = e.target.value;
-                            setForm({ ...form, items: next });
-                          }}
+                          className="hrm-form-control"
+                          value={form.paymentTerms}
+                          onChange={(e) => setForm({ ...form, paymentTerms: e.target.value })}
                         />
                       </div>
-                      <div className="erp-form-group">
-                        <label className="erp-label">Disc % / GST %</label>
-                        <div style={{ display: 'flex', gap: 6 }}>
-                          <input
-                            type="number"
-                            step="0.01"
-                            min="0"
-                            max="100"
-                            className="erp-input"
-                            value={it.discountPercent}
-                            onChange={(e) => {
-                              const next = [...form.items];
-                              next[idx].discountPercent = e.target.value;
-                              setForm({ ...form, items: next });
-                            }}
-                          />
-                          <input
-                            type="number"
-                            step="0.01"
-                            min="0"
-                            max="28"
-                            className="erp-input"
-                            value={it.gstRate}
-                            onChange={(e) => {
-                              const next = [...form.items];
-                              next[idx].gstRate = e.target.value;
-                              setForm({ ...form, items: next });
-                            }}
-                          />
+                    </div>
+
+                    <div className="hrm-form-stack" style={{ gap: 10 }}>
+                      <div
+                        style={{
+                          display: 'flex',
+                          justifyContent: 'space-between',
+                          alignItems: 'center',
+                        }}
+                      >
+                        <label className="hrm-form-label">Sales Order Lines *</label>
+                        <button
+                          type="button"
+                          className="erp-btn erp-btn-sm erp-btn-secondary"
+                          onClick={() => {
+                            const p = products[0];
+                            setForm({
+                              ...form,
+                              items: [
+                                ...form.items,
+                                {
+                                  productId: p?.id || '',
+                                  quantity: '1',
+                                  unitPrice: String(p?.sellingPrice ?? 0),
+                                  discountPercent: '0',
+                                  gstRate: String(p?.gstRate ?? 18),
+                                  taxInclusive: Boolean(p?.taxInclusive),
+                                },
+                              ],
+                            });
+                          }}
+                        >
+                          <PlusIcon size={13} />
+                          <span>Add Line</span>
+                        </button>
+                      </div>
+                      {form.items.map((it, idx) => (
+                        <div
+                          key={idx}
+                          className="hrm-form-grid-4"
+                          style={{
+                            padding: 10,
+                            borderRadius: 10,
+                            border: '1px solid rgba(16, 185, 129, 0.16)',
+                            alignItems: 'end',
+                          }}
+                        >
+                          <div className="hrm-form-field">
+                            <label className="hrm-form-label" style={{ fontSize: 11 }}>
+                              Product
+                            </label>
+                            <select
+                              className="hrm-form-control"
+                              required
+                              value={it.productId}
+                              onChange={(e) => handleProductPick(idx, e.target.value)}
+                            >
+                              {products.map((p) => (
+                                <option key={p.id} value={p.id}>
+                                  {p.name} ({p.sku})
+                                </option>
+                              ))}
+                            </select>
+                          </div>
+                          <div className="hrm-form-field">
+                            <label className="hrm-form-label" style={{ fontSize: 11 }}>
+                              Qty
+                            </label>
+                            <input
+                              type="number"
+                              step="0.001"
+                              min="0.001"
+                              className="hrm-form-control"
+                              required
+                              value={it.quantity}
+                              onChange={(e) => {
+                                const next = [...form.items];
+                                next[idx].quantity = e.target.value;
+                                setForm({ ...form, items: next });
+                              }}
+                            />
+                          </div>
+                          <div className="hrm-form-field">
+                            <label className="hrm-form-label" style={{ fontSize: 11 }}>
+                              Selling Price (₹)
+                            </label>
+                            <input
+                              type="number"
+                              step="0.01"
+                              min="0"
+                              className="hrm-form-control"
+                              required
+                              value={it.unitPrice}
+                              onChange={(e) => {
+                                const next = [...form.items];
+                                next[idx].unitPrice = e.target.value;
+                                setForm({ ...form, items: next });
+                              }}
+                            />
+                          </div>
+                          <div style={{ display: 'flex', gap: 6, alignItems: 'end' }}>
+                            <div className="hrm-form-field" style={{ flex: 1 }}>
+                              <label className="hrm-form-label" style={{ fontSize: 11 }}>
+                                Disc%
+                              </label>
+                              <input
+                                type="number"
+                                step="0.01"
+                                min="0"
+                                max="100"
+                                className="hrm-form-control"
+                                value={it.discountPercent}
+                                onChange={(e) => {
+                                  const next = [...form.items];
+                                  next[idx].discountPercent = e.target.value;
+                                  setForm({ ...form, items: next });
+                                }}
+                              />
+                            </div>
+                            <div className="hrm-form-field" style={{ flex: 1 }}>
+                              <label className="hrm-form-label" style={{ fontSize: 11 }}>
+                                GST%
+                              </label>
+                              <input
+                                type="number"
+                                step="0.01"
+                                min="0"
+                                max="28"
+                                className="hrm-form-control"
+                                value={it.gstRate}
+                                onChange={(e) => {
+                                  const next = [...form.items];
+                                  next[idx].gstRate = e.target.value;
+                                  setForm({ ...form, items: next });
+                                }}
+                              />
+                            </div>
+                            {form.items.length > 1 && (
+                              <button
+                                type="button"
+                                className="erp-btn-icon erp-btn-icon-danger"
+                                style={{ width: 38, height: 38, flexShrink: 0 }}
+                                title="Remove line"
+                                onClick={() =>
+                                  setForm({
+                                    ...form,
+                                    items: form.items.filter((_, i) => i !== idx),
+                                  })
+                                }
+                              >
+                                <XIcon size={14} />
+                              </button>
+                            )}
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+
+                    <div className="hrm-payroll-summary-box">
+                      <div className="hrm-payroll-summary-meta">
+                        <div>
+                          <strong>
+                            {previewSummary.isInterState
+                              ? 'Inter-State (IGST)'
+                              : 'Intra-State (CGST + SGST)'}
+                          </strong>
+                        </div>
+                        <div>
+                          Taxable: {formatInr(previewSummary.taxable)} ·{' '}
+                          {previewSummary.isInterState
+                            ? `IGST: ${formatInr(previewSummary.igst)}`
+                            : `CGST: ${formatInr(previewSummary.cgst)} + SGST: ${formatInr(previewSummary.sgst)}`}
+                        </div>
+                      </div>
+                      <div style={{ textAlign: 'right' }}>
+                        <div className="hrm-payroll-summary-net-label">Estimated Total</div>
+                        <div className="hrm-payroll-summary-net-val">
+                          {formatInr(previewSummary.total)}
                         </div>
                       </div>
                     </div>
-                  ))}
-                </div>
 
-                <div style={{ background: '#F4FAF6', padding: 14, borderRadius: 10, border: '1px solid rgba(16,185,129,0.2)', fontSize: 13.5 }}>
-                  <strong>GST Tax Supply Type:</strong>{' '}
-                  {previewSummary.isInterState ? 'Inter-State (IGST)' : 'Intra-State (CGST + SGST)'} — Taxable: {formatInr(previewSummary.taxable)} |{' '}
-                  {previewSummary.isInterState
-                    ? `IGST: ${formatInr(previewSummary.igst)}`
-                    : `CGST: ${formatInr(previewSummary.cgst)} + SGST: ${formatInr(previewSummary.sgst)}`}{' '}
-                  | <strong>Estimated Total: {formatInr(previewSummary.total)}</strong>
+                    <div className="hrm-form-field">
+                      <label className="hrm-form-label">Notes</label>
+                      <input
+                        className="hrm-form-control"
+                        value={form.notes}
+                        onChange={(e) => setForm({ ...form, notes: e.target.value })}
+                      />
+                    </div>
+                  </div>
                 </div>
+                <div className="hrm-edit-footer">
+                  <button
+                    type="button"
+                    className="erp-btn erp-btn-secondary"
+                    disabled={saving}
+                    onClick={() => setShowCreateModal(false)}
+                  >
+                    Cancel
+                  </button>
+                  <button type="submit" className="erp-btn erp-btn-primary" disabled={saving}>
+                    {saving ? 'Saving...' : 'Create Sales Order'}
+                  </button>
+                </div>
+              </form>
+            </div>
+          </div>,
+          document.body,
+        )}
 
-                <div className="erp-form-group">
-                  <label className="erp-label">Notes</label>
-                  <input className="erp-input" value={form.notes} onChange={(e) => setForm({ ...form, notes: e.target.value })} />
+      {viewingSo &&
+        createPortal(
+          <div
+            className="erp-modal-overlay"
+            role="dialog"
+            aria-modal="true"
+            onClick={(e) => {
+              if (e.target === e.currentTarget) setViewingSo(null);
+            }}
+          >
+            <div className="erp-modal hrm-edit-modal" style={{ maxWidth: 700, width: '96vw' }}>
+              <div className="hrm-profile-header">
+                <div className="hrm-profile-identity">
+                  <span className="hrm-profile-avatar" aria-hidden="true">
+                    <FileTextIcon size={18} />
+                  </span>
+                  <div className="hrm-profile-heading-group">
+                    <h2 className="hrm-profile-name">{viewingSo.salesOrderNumber}</h2>
+                    <div className="hrm-profile-meta">
+                      <span>{viewingSo.customerName}</span>
+                    </div>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  className="erp-modal-close"
+                  onClick={() => setViewingSo(null)}
+                  aria-label="Close modal"
+                >
+                  <XIcon size={18} />
+                </button>
+              </div>
+              <div className="hrm-edit-body">
+                <div className="hrm-payroll-panel">
+                  <table className="hrm-data-table">
+                    <thead>
+                      <tr>
+                        <th>Product</th>
+                        <th className="is-right">Ordered</th>
+                        <th className="is-right">Dispatched</th>
+                        <th className="is-right">Unit Price</th>
+                        <th className="is-right">Total</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {viewingSo.items.map((it, idx) => (
+                        <tr key={idx}>
+                          <td>
+                            {it.product?.name} ({it.product?.sku})
+                          </td>
+                          <td className="is-right">{formatQty(it.quantity)}</td>
+                          <td className="is-right">{formatQty(it.dispatchedQty ?? 0)}</td>
+                          <td className="is-right">{formatInr(it.unitPrice)}</td>
+                          <td className="is-right">
+                            <span className="hrm-salary-val" style={{ color: '#059669' }}>
+                              {formatInr(it.totalAmount)}
+                            </span>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
                 </div>
               </div>
-              <div className="erp-modal-footer">
-                <button type="button" className="erp-btn erp-btn-secondary" onClick={() => setShowCreateModal(false)}>Cancel</button>
-                <button type="submit" className="erp-btn erp-btn-primary" disabled={saving}>{saving ? 'Saving...' : 'Create Sales Order'}</button>
+              <div className="hrm-edit-footer">
+                <button
+                  type="button"
+                  className="erp-btn erp-btn-secondary"
+                  onClick={() => setViewingSo(null)}
+                >
+                  Close
+                </button>
               </div>
-            </form>
-          </div>
-        </div>
-      )}
+            </div>
+          </div>,
+          document.body,
+        )}
 
-      {viewingSo && (
-        <div className="erp-modal-overlay" role="dialog" aria-modal="true">
-          <div className="erp-modal" style={{ maxWidth: 680 }}>
-            <div className="erp-modal-header">
-              <h2 className="erp-modal-title">{viewingSo.salesOrderNumber} — {viewingSo.customerName}</h2>
-              <button type="button" className="erp-modal-close" onClick={() => setViewingSo(null)}>
-                <XIcon size={18} />
-              </button>
-            </div>
-            <div className="erp-modal-body">
-              <table className="hrm-data-table">
-                <thead>
-                  <tr>
-                    <th>Product</th>
-                    <th className="is-right">Ordered</th>
-                    <th className="is-right">Dispatched</th>
-                    <th className="is-right">Unit Price</th>
-                    <th className="is-right">Total</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {viewingSo.items.map((it, idx) => (
-                    <tr key={idx}>
-                      <td>{it.product?.name} ({it.product?.sku})</td>
-                      <td className="is-right">{formatQty(it.quantity)}</td>
-                      <td className="is-right">{formatQty(it.dispatchedQty ?? 0)}</td>
-                      <td className="is-right">{formatInr(it.unitPrice)}</td>
-                      <td className="is-right">{formatInr(it.totalAmount)}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-            <div className="erp-modal-footer">
-              <button type="button" className="erp-btn erp-btn-secondary" onClick={() => setViewingSo(null)}>Close</button>
-            </div>
-          </div>
-        </div>
-      )}
+      {(success || error) &&
+        createPortal(
+          <div className="hrm-toast-stack" aria-live="polite">
+            {error && (
+              <div className="hrm-toast is-error" role="alert">
+                <span>{error}</span>
+                <button
+                  type="button"
+                  className="hrm-toast-close"
+                  onClick={() => setError(null)}
+                  aria-label="Dismiss error"
+                >
+                  <XIcon size={14} />
+                </button>
+              </div>
+            )}
+            {success && (
+              <div className="hrm-toast is-success" role="status">
+                <span>{success}</span>
+                <button
+                  type="button"
+                  className="hrm-toast-close"
+                  onClick={() => setSuccess(null)}
+                  aria-label="Dismiss notification"
+                >
+                  <XIcon size={14} />
+                </button>
+              </div>
+            )}
+          </div>,
+          document.body,
+        )}
     </InventoryLayout>
   );
 };

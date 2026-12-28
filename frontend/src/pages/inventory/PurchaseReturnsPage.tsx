@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { InventoryLayout } from './InventoryLayout';
 import { inventoryService } from '../../services/inventory.service';
 import {
@@ -11,7 +12,21 @@ import {
   type InvSupplier,
   type InvWarehouse,
 } from '../../types/inventory.types';
-import { PlusIcon, RefreshCwIcon, SearchIcon, CheckIcon, XIcon } from '../../components/common/Icons';
+import {
+  PlusIcon,
+  RefreshCwIcon,
+  SearchIcon,
+  CheckIcon,
+  FileTextIcon,
+  XIcon,
+} from '../../components/common/Icons';
+
+const getErrorMessage = (err: any, fallback: string) => {
+  if (Array.isArray(err?.validationErrors) && err.validationErrors.length > 0) {
+    return err.validationErrors.join(', ');
+  }
+  return err?.message || fallback;
+};
 
 export const PurchaseReturnsPage: React.FC = () => {
   const [returns, setReturns] = useState<InvPurchaseReturn[]>([]);
@@ -26,6 +41,7 @@ export const PurchaseReturnsPage: React.FC = () => {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [modalError, setModalError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
 
   const [showModal, setShowModal] = useState(false);
@@ -38,6 +54,12 @@ export const PurchaseReturnsPage: React.FC = () => {
     reason: '',
     items: [{ productId: '', returnQty: '1', unitPrice: '0', batchNumber: '' }],
   });
+
+  useEffect(() => {
+    if (!success) return;
+    const timer = window.setTimeout(() => setSuccess(null), 5000);
+    return () => window.clearTimeout(timer);
+  }, [success]);
 
   const loadMasterData = useCallback(async () => {
     const [supRes, whRes, prodRes, grnRes, invRes] = await Promise.all([
@@ -54,21 +76,24 @@ export const PurchaseReturnsPage: React.FC = () => {
     setInvoices(invRes?.data || []);
   }, []);
 
-  const loadReturns = useCallback(async () => {
-    try {
-      setLoading(true);
-      setError(null);
-      const res = await inventoryService.getPurchaseReturns({
-        search: search || undefined,
-        status: statusFilter,
-      });
-      setReturns(res?.data || []);
-    } catch (err: any) {
-      setError(err?.message || 'Failed to load purchase returns');
-    } finally {
-      setLoading(false);
-    }
-  }, [search, statusFilter]);
+  const loadReturns = useCallback(
+    async (opts?: { preserveMessages?: boolean }) => {
+      try {
+        setLoading(true);
+        if (!opts?.preserveMessages) setError(null);
+        const res = await inventoryService.getPurchaseReturns({
+          search: search || undefined,
+          status: statusFilter,
+        });
+        setReturns(res?.data || []);
+      } catch (err: any) {
+        setError(getErrorMessage(err, 'Failed to load purchase returns'));
+      } finally {
+        setLoading(false);
+      }
+    },
+    [search, statusFilter],
+  );
 
   useEffect(() => {
     loadMasterData().catch(() => {});
@@ -82,7 +107,7 @@ export const PurchaseReturnsPage: React.FC = () => {
     e.preventDefault();
     try {
       setSaving(true);
-      setError(null);
+      setModalError(null);
       const created = await inventoryService.createPurchaseReturn({
         supplierId: form.supplierId,
         warehouseId: form.warehouseId,
@@ -99,25 +124,29 @@ export const PurchaseReturnsPage: React.FC = () => {
       });
       setSuccess(`Created draft Purchase Return ${created.returnNumber}`);
       setShowModal(false);
-      await loadReturns();
+      await loadReturns({ preserveMessages: true });
     } catch (err: any) {
-      setError(err?.message || 'Failed to create purchase return');
+      setModalError(getErrorMessage(err, 'Failed to create purchase return'));
     } finally {
       setSaving(false);
     }
   };
 
   const handlePost = async (ret: InvPurchaseReturn) => {
-    if (!window.confirm(`Approve & post Debit Note ${ret.returnNumber}? Available warehouse stock will be deducted.`)) {
+    if (
+      !window.confirm(
+        `Approve & post Debit Note ${ret.returnNumber}? Available warehouse stock will be deducted.`,
+      )
+    ) {
       return;
     }
     try {
       setError(null);
       await inventoryService.postPurchaseReturn(ret.id);
       setSuccess(`Posted Purchase Return ${ret.returnNumber} — stock deducted & ledger appended`);
-      loadReturns();
+      await loadReturns({ preserveMessages: true });
     } catch (err: any) {
-      setError(err?.message || 'Failed to post Purchase Return');
+      setError(getErrorMessage(err, 'Failed to post Purchase Return'));
     }
   };
 
@@ -126,22 +155,22 @@ export const PurchaseReturnsPage: React.FC = () => {
     try {
       await inventoryService.cancelPurchaseReturn(ret.id);
       setSuccess(`Cancelled ${ret.returnNumber}`);
-      loadReturns();
+      await loadReturns({ preserveMessages: true });
     } catch (err: any) {
-      setError(err?.message || 'Failed to cancel return');
+      setError(getErrorMessage(err, 'Failed to cancel return'));
     }
   };
 
   return (
     <InventoryLayout
       title="Purchase Returns & Debit Notes"
-      subtitle="Return defective/excess goods to vendor with GST tax adjustment, stock deduction & immutable ledger audit"
       actions={
         <button
           type="button"
           className="erp-btn erp-btn-primary"
           onClick={() => {
             const p = products[0];
+            setModalError(null);
             setForm({
               supplierId: suppliers[0]?.id || '',
               warehouseId: warehouses[0]?.id || '',
@@ -161,33 +190,58 @@ export const PurchaseReturnsPage: React.FC = () => {
             setShowModal(true);
           }}
         >
-          <PlusIcon size={15} /> Create Purchase Return
+          <PlusIcon size={15} />
+          <span>Create Return</span>
         </button>
       }
     >
-      {error && <div style={{ padding: 12, borderRadius: 10, background: '#ffe4e6', color: '#be123c' }}>{error}</div>}
-      {success && <div style={{ padding: 12, borderRadius: 10, background: '#ecfdf5', color: '#047857' }}>{success}</div>}
-
       <div className="hrm-toolbar-card">
         <div className="hrm-search-field">
-          <SearchIcon size={16} className="hrm-search-field-icon" />
+          <SearchIcon size={16} className="hrm-search-field-icon" aria-hidden="true" />
           <input
             type="text"
             className="hrm-search-field-input"
             placeholder="Search by Return #, Debit Note #, or supplier..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
+            aria-label="Search purchase returns"
           />
+          {search && (
+            <button
+              type="button"
+              className="hrm-search-clear-btn"
+              onClick={() => setSearch('')}
+              aria-label="Clear search"
+            >
+              <XIcon size={14} />
+            </button>
+          )}
         </div>
         <div className="hrm-toolbar-controls">
-          <select className="hrm-filter-select" value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)}>
+          <select
+            className="hrm-filter-select"
+            value={statusFilter}
+            onChange={(e) => setStatusFilter(e.target.value)}
+            aria-label="Filter by status"
+          >
             <option value="ALL">All Statuses</option>
             <option value="DRAFT">DRAFT</option>
             <option value="APPROVED_POSTED">APPROVED POSTED</option>
             <option value="CANCELLED">CANCELLED</option>
           </select>
-          <button type="button" className="erp-btn erp-btn-secondary" onClick={loadReturns}>
-            <RefreshCwIcon size={15} />
+          <span className="hrm-count-pill">
+            {returns.length} {returns.length === 1 ? 'return' : 'returns'}
+          </span>
+          <button
+            type="button"
+            className="erp-btn-icon"
+            style={{ width: 38, height: 38 }}
+            onClick={() => loadReturns()}
+            title="Refresh"
+            aria-label="Refresh purchase returns"
+            disabled={loading}
+          >
+            <RefreshCwIcon size={15} className={loading ? 'icon-spin' : ''} />
           </button>
         </div>
       </div>
@@ -197,72 +251,119 @@ export const PurchaseReturnsPage: React.FC = () => {
           <table className="hrm-data-table">
             <thead>
               <tr>
-                <th>Return / Debit Note #</th>
-                <th>Supplier & Warehouse</th>
-                <th>Ref GRN / Invoice</th>
+                <th>Return / DN #</th>
+                <th>Supplier &amp; Warehouse</th>
+                <th>Ref GRN / Inv</th>
                 <th>Returned Items</th>
                 <th className="is-right">GST Adjust</th>
                 <th className="is-right">Total Debit</th>
                 <th>Status</th>
-                <th className="is-right">Actions</th>
+                <th className="is-right">Action</th>
               </tr>
             </thead>
             <tbody>
               {loading ? (
-                <tr><td colSpan={8} style={{ textAlign: 'center', padding: 24 }}>Loading purchase returns...</td></tr>
+                <tr>
+                  <td colSpan={8} className="hrm-table-empty">
+                    Loading purchase returns...
+                  </td>
+                </tr>
               ) : returns.length === 0 ? (
-                <tr><td colSpan={8} style={{ textAlign: 'center', padding: 24, color: '#64748b' }}>No purchase returns created yet.</td></tr>
+                <tr>
+                  <td colSpan={8} className="hrm-table-empty">
+                    No purchase returns created yet.
+                  </td>
+                </tr>
               ) : (
                 returns.map((r) => (
                   <tr key={r.id}>
                     <td>
-                      <strong>{r.returnNumber}</strong>
-                      {r.debitNoteNumber && <div style={{ fontSize: 11.5, color: '#64748b' }}>DN: <code>{r.debitNoteNumber}</code></div>}
+                      <div className="hrm-contact-cell" style={{ gap: 3 }}>
+                        <span className="hrm-id-badge">{r.returnNumber}</span>
+                        {r.debitNoteNumber && (
+                          <span className="hrm-contact-phone">DN: {r.debitNoteNumber}</span>
+                        )}
+                      </div>
                     </td>
                     <td>
-                      <div>{r.supplier?.supplierName}</div>
-                      <div style={{ fontSize: 11.5, color: '#64748b' }}>{r.warehouse?.name}</div>
+                      <div className="hrm-contact-cell">
+                        <span className="hrm-emp-name">{r.supplier?.supplierName}</span>
+                        <span className="hrm-contact-phone">{r.warehouse?.name}</span>
+                      </div>
                     </td>
                     <td>
-                      {r.grn ? <div>GRN: <code>{r.grn.grnNumber}</code></div> : null}
-                      {r.purchaseInvoice ? <div>Inv: <code>{r.purchaseInvoice.invoiceNumber}</code></div> : null}
+                      <div className="hrm-contact-cell" style={{ gap: 3 }}>
+                        {r.grn && (
+                          <span className="hrm-contact-phone">GRN: {r.grn.grnNumber}</span>
+                        )}
+                        {r.purchaseInvoice && (
+                          <span className="hrm-contact-phone">
+                            Inv: {r.purchaseInvoice.invoiceNumber}
+                          </span>
+                        )}
+                        {!r.grn && !r.purchaseInvoice && (
+                          <span className="hrm-contact-phone">—</span>
+                        )}
+                      </div>
                     </td>
                     <td>
-                      {r.items.map((it, idx) => (
-                        <div key={idx} style={{ fontSize: 12.5 }}>
-                          {it.product?.name}: <strong>{formatQty(it.returnQty)}</strong>
-                          {it.batchNumber ? ` [${it.batchNumber}]` : ''}
-                        </div>
-                      ))}
+                      <div className="hrm-contact-cell" style={{ gap: 2 }}>
+                        {r.items.map((it, idx) => (
+                          <span key={idx} style={{ fontSize: 12.5 }}>
+                            {it.product?.name}: <strong>{formatQty(it.returnQty)}</strong>
+                            {it.batchNumber ? ` [${it.batchNumber}]` : ''}
+                          </span>
+                        ))}
+                      </div>
                     </td>
                     <td className="is-right">{formatInr(r.taxAdjustmentAmt)}</td>
-                    <td className="is-right" style={{ fontWeight: 700 }}>{formatInr(r.totalReturnAmount)}</td>
+                    <td className="is-right">
+                      <span className="hrm-salary-val" style={{ color: '#059669' }}>
+                        {formatInr(r.totalReturnAmount)}
+                      </span>
+                    </td>
                     <td>
                       <span
-                        className={`erp-badge ${
+                        className={`hrm-status-pill ${
                           r.status === 'APPROVED_POSTED'
-                            ? 'erp-badge-emerald'
+                            ? 'is-active'
                             : r.status === 'CANCELLED'
-                              ? 'erp-badge-rose'
-                              : 'erp-badge-amber'
+                              ? 'is-terminated'
+                              : 'is-leave'
                         }`}
                       >
                         {r.status.replace(/_/g, ' ')}
                       </span>
                     </td>
                     <td className="is-right">
-                      {r.status === 'DRAFT' ? (
-                        <div style={{ display: 'inline-flex', gap: 6 }}>
-                          <button type="button" className="erp-btn erp-btn-primary" onClick={() => handlePost(r)}>
-                            <CheckIcon size={14} /> Approve & Post Return
-                          </button>
-                          <button type="button" className="erp-btn erp-btn-secondary" onClick={() => handleCancel(r)}>
-                            Cancel
-                          </button>
-                        </div>
-                      ) : (
-                        <span style={{ fontSize: 12, color: '#64748b' }}>Posted</span>
-                      )}
+                      <div className="hrm-actions-group">
+                        {r.status === 'DRAFT' ? (
+                          <>
+                            <button
+                              type="button"
+                              className="erp-btn-icon erp-btn-icon-primary"
+                              style={{ width: 30, height: 30 }}
+                              title="Approve & Post Return"
+                              aria-label="Approve and post return"
+                              onClick={() => handlePost(r)}
+                            >
+                              <CheckIcon size={14} />
+                            </button>
+                            <button
+                              type="button"
+                              className="erp-btn-icon erp-btn-icon-danger"
+                              style={{ width: 30, height: 30 }}
+                              title="Cancel Draft Return"
+                              aria-label="Cancel draft return"
+                              onClick={() => handleCancel(r)}
+                            >
+                              <XIcon size={14} />
+                            </button>
+                          </>
+                        ) : (
+                          <span className="hrm-status-pill is-inactive">Posted</span>
+                        )}
+                      </div>
                     </td>
                   </tr>
                 ))
@@ -272,168 +373,308 @@ export const PurchaseReturnsPage: React.FC = () => {
         </div>
       </div>
 
-      {showModal && (
-        <div className="erp-modal-overlay" role="dialog" aria-modal="true">
-          <div className="erp-modal" style={{ maxWidth: 780, maxHeight: '90vh', overflowY: 'auto' }}>
-            <div className="erp-modal-header">
-              <h2 className="erp-modal-title">Create Purchase Return / Debit Note</h2>
-              <button type="button" className="erp-modal-close" onClick={() => setShowModal(false)}>
-                <XIcon size={18} />
-              </button>
-            </div>
-            <form onSubmit={handleCreate}>
-              <div className="erp-modal-body">
-                <div className="erp-form-row">
-                  <div className="erp-form-group">
-                    <label className="erp-label">Supplier *</label>
-                    <select className="erp-select" required value={form.supplierId} onChange={(e) => setForm({ ...form, supplierId: e.target.value })}>
-                      <option value="">Select Supplier...</option>
-                      {suppliers.map((s) => (
-                        <option key={s.id} value={s.id}>{s.supplierName}</option>
-                      ))}
-                    </select>
-                  </div>
-                  <div className="erp-form-group">
-                    <label className="erp-label">Source Warehouse *</label>
-                    <select className="erp-select" required value={form.warehouseId} onChange={(e) => setForm({ ...form, warehouseId: e.target.value })}>
-                      <option value="">Select Warehouse...</option>
-                      {warehouses.map((w) => (
-                        <option key={w.id} value={w.id}>{w.name} ({w.code})</option>
-                      ))}
-                    </select>
-                  </div>
-                  <div className="erp-form-group">
-                    <label className="erp-label">Original GRN (Optional)</label>
-                    <select className="erp-select" value={form.grnId} onChange={(e) => setForm({ ...form, grnId: e.target.value })}>
-                      <option value="">None</option>
-                      {grns.map((g) => (
-                        <option key={g.id} value={g.id}>{g.grnNumber}</option>
-                      ))}
-                    </select>
-                  </div>
-                  <div className="erp-form-group">
-                    <label className="erp-label">Original Invoice (Optional)</label>
-                    <select className="erp-select" value={form.purchaseInvoiceId} onChange={(e) => setForm({ ...form, purchaseInvoiceId: e.target.value })}>
-                      <option value="">None</option>
-                      {invoices.map((i) => (
-                        <option key={i.id} value={i.id}>{i.invoiceNumber} ({i.supplierInvoiceNumber})</option>
-                      ))}
-                    </select>
+      {showModal &&
+        createPortal(
+          <div
+            className="erp-modal-overlay"
+            role="dialog"
+            aria-modal="true"
+            onClick={(e) => {
+              if (e.target === e.currentTarget && !saving) setShowModal(false);
+            }}
+          >
+            <div className="erp-modal hrm-edit-modal" style={{ maxWidth: 780, width: '96vw' }}>
+              <div className="hrm-profile-header">
+                <div className="hrm-profile-identity">
+                  <span className="hrm-profile-avatar" aria-hidden="true">
+                    <FileTextIcon size={18} />
+                  </span>
+                  <div className="hrm-profile-heading-group">
+                    <h2 className="hrm-profile-name">Create Purchase Return / Debit Note</h2>
+                    <div className="hrm-profile-meta">
+                      <span>GST adjustment &amp; warehouse stock deduction</span>
+                    </div>
                   </div>
                 </div>
-
-                <div className="erp-form-row">
-                  <div className="erp-form-group">
-                    <label className="erp-label">Debit Note # (Auto if blank)</label>
-                    <input className="erp-input" value={form.debitNoteNumber} onChange={(e) => setForm({ ...form, debitNoteNumber: e.target.value })} />
-                  </div>
-                  <div className="erp-form-group">
-                    <label className="erp-label">Return Reason</label>
-                    <input className="erp-input" value={form.reason} onChange={(e) => setForm({ ...form, reason: e.target.value })} placeholder="Damaged in transit / wrong specification" />
-                  </div>
-                </div>
-
-                <div>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
-                    <strong>Returned Items *</strong>
-                    <button
-                      type="button"
-                      className="erp-btn erp-btn-secondary"
-                      onClick={() => {
-                        const p = products[0];
-                        setForm({
-                          ...form,
-                          items: [
-                            ...form.items,
-                            { productId: p?.id || '', returnQty: '1', unitPrice: String(p?.purchasePrice ?? 0), batchNumber: '' },
-                          ],
-                        });
-                      }}
-                    >
-                      <PlusIcon size={14} /> Add Line
-                    </button>
-                  </div>
-
-                  {form.items.map((it, idx) => (
-                    <div key={idx} className="erp-form-row" style={{ marginBottom: 8, alignItems: 'end' }}>
-                      <div className="erp-form-group">
-                        <label className="erp-label">Product</label>
+                <button
+                  type="button"
+                  className="erp-modal-close"
+                  disabled={saving}
+                  onClick={() => setShowModal(false)}
+                  aria-label="Close modal"
+                >
+                  <XIcon size={18} />
+                </button>
+              </div>
+              <form onSubmit={handleCreate} className="hrm-edit-form">
+                <div className="hrm-edit-body">
+                  {modalError && (
+                    <div className="hrm-modal-error" role="alert">
+                      <span>{modalError}</span>
+                    </div>
+                  )}
+                  <div className="hrm-form-stack">
+                    <div className="hrm-form-grid-4">
+                      <div className="hrm-form-field">
+                        <label className="hrm-form-label">Supplier *</label>
                         <select
-                          className="erp-select"
+                          className="hrm-form-control"
                           required
-                          value={it.productId}
-                          onChange={(e) => {
-                            const p = products.find((x) => x.id === e.target.value);
-                            const next = [...form.items];
-                            next[idx] = {
-                              ...next[idx],
-                              productId: e.target.value,
-                              unitPrice: p ? String(p.purchasePrice ?? 0) : next[idx].unitPrice,
-                            };
-                            setForm({ ...form, items: next });
-                          }}
+                          value={form.supplierId}
+                          onChange={(e) => setForm({ ...form, supplierId: e.target.value })}
                         >
-                          {products.map((p) => (
-                            <option key={p.id} value={p.id}>{p.name} ({p.sku})</option>
+                          <option value="">Select Supplier...</option>
+                          {suppliers.map((s) => (
+                            <option key={s.id} value={s.id}>
+                              {s.supplierName}
+                            </option>
                           ))}
                         </select>
                       </div>
-                      <div className="erp-form-group">
-                        <label className="erp-label">Return Qty</label>
-                        <input
-                          type="number"
-                          step="0.001"
-                          min="0.001"
-                          className="erp-input"
+                      <div className="hrm-form-field">
+                        <label className="hrm-form-label">Source Warehouse *</label>
+                        <select
+                          className="hrm-form-control"
                           required
-                          value={it.returnQty}
-                          onChange={(e) => {
-                            const next = [...form.items];
-                            next[idx].returnQty = e.target.value;
-                            setForm({ ...form, items: next });
-                          }}
+                          value={form.warehouseId}
+                          onChange={(e) => setForm({ ...form, warehouseId: e.target.value })}
+                        >
+                          <option value="">Select Warehouse...</option>
+                          {warehouses.map((w) => (
+                            <option key={w.id} value={w.id}>
+                              {w.name} ({w.code})
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+                      <div className="hrm-form-field">
+                        <label className="hrm-form-label">Original GRN</label>
+                        <select
+                          className="hrm-form-control"
+                          value={form.grnId}
+                          onChange={(e) => setForm({ ...form, grnId: e.target.value })}
+                        >
+                          <option value="">None</option>
+                          {grns.map((g) => (
+                            <option key={g.id} value={g.id}>
+                              {g.grnNumber}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+                      <div className="hrm-form-field">
+                        <label className="hrm-form-label">Original Invoice</label>
+                        <select
+                          className="hrm-form-control"
+                          value={form.purchaseInvoiceId}
+                          onChange={(e) => setForm({ ...form, purchaseInvoiceId: e.target.value })}
+                        >
+                          <option value="">None</option>
+                          {invoices.map((i) => (
+                            <option key={i.id} value={i.id}>
+                              {i.invoiceNumber} ({i.supplierInvoiceNumber})
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+                    </div>
+
+                    <div className="hrm-form-grid-2">
+                      <div className="hrm-form-field">
+                        <label className="hrm-form-label">Debit Note # (Auto if blank)</label>
+                        <input
+                          className="hrm-form-control"
+                          value={form.debitNoteNumber}
+                          onChange={(e) => setForm({ ...form, debitNoteNumber: e.target.value })}
                         />
                       </div>
-                      <div className="erp-form-group">
-                        <label className="erp-label">Unit Price (INR)</label>
+                      <div className="hrm-form-field">
+                        <label className="hrm-form-label">Return Reason</label>
                         <input
-                          type="number"
-                          step="0.01"
-                          min="0"
-                          className="erp-input"
-                          required
-                          value={it.unitPrice}
-                          onChange={(e) => {
-                            const next = [...form.items];
-                            next[idx].unitPrice = e.target.value;
-                            setForm({ ...form, items: next });
-                          }}
-                        />
-                      </div>
-                      <div className="erp-form-group">
-                        <label className="erp-label">Batch # (if batch tracked)</label>
-                        <input
-                          className="erp-input"
-                          value={it.batchNumber}
-                          onChange={(e) => {
-                            const next = [...form.items];
-                            next[idx].batchNumber = e.target.value;
-                            setForm({ ...form, items: next });
-                          }}
+                          className="hrm-form-control"
+                          value={form.reason}
+                          onChange={(e) => setForm({ ...form, reason: e.target.value })}
+                          placeholder="Damaged in transit / wrong specification"
                         />
                       </div>
                     </div>
-                  ))}
+
+                    <div className="hrm-form-stack" style={{ gap: 10 }}>
+                      <div
+                        style={{
+                          display: 'flex',
+                          justifyContent: 'space-between',
+                          alignItems: 'center',
+                        }}
+                      >
+                        <label className="hrm-form-label">Returned Items *</label>
+                        <button
+                          type="button"
+                          className="erp-btn erp-btn-sm erp-btn-secondary"
+                          onClick={() => {
+                            const p = products[0];
+                            setForm({
+                              ...form,
+                              items: [
+                                ...form.items,
+                                {
+                                  productId: p?.id || '',
+                                  returnQty: '1',
+                                  unitPrice: String(p?.purchasePrice ?? 0),
+                                  batchNumber: '',
+                                },
+                              ],
+                            });
+                          }}
+                        >
+                          <PlusIcon size={13} />
+                          <span>Add Line</span>
+                        </button>
+                      </div>
+
+                      {form.items.map((it, idx) => (
+                        <div
+                          key={idx}
+                          className="hrm-form-grid-4"
+                          style={{
+                            padding: 10,
+                            borderRadius: 10,
+                            border: '1px solid rgba(16, 185, 129, 0.16)',
+                            alignItems: 'end',
+                          }}
+                        >
+                          <div className="hrm-form-field">
+                            <label className="hrm-form-label" style={{ fontSize: 11 }}>
+                              Product
+                            </label>
+                            <select
+                              className="hrm-form-control"
+                              required
+                              value={it.productId}
+                              onChange={(e) => {
+                                const p = products.find((x) => x.id === e.target.value);
+                                const next = [...form.items];
+                                next[idx] = {
+                                  ...next[idx],
+                                  productId: e.target.value,
+                                  unitPrice: p ? String(p.purchasePrice ?? 0) : next[idx].unitPrice,
+                                };
+                                setForm({ ...form, items: next });
+                              }}
+                            >
+                              {products.map((p) => (
+                                <option key={p.id} value={p.id}>
+                                  {p.name} ({p.sku})
+                                </option>
+                              ))}
+                            </select>
+                          </div>
+                          <div className="hrm-form-field">
+                            <label className="hrm-form-label" style={{ fontSize: 11 }}>
+                              Return Qty
+                            </label>
+                            <input
+                              type="number"
+                              step="0.001"
+                              min="0.001"
+                              className="hrm-form-control"
+                              required
+                              value={it.returnQty}
+                              onChange={(e) => {
+                                const next = [...form.items];
+                                next[idx].returnQty = e.target.value;
+                                setForm({ ...form, items: next });
+                              }}
+                            />
+                          </div>
+                          <div className="hrm-form-field">
+                            <label className="hrm-form-label" style={{ fontSize: 11 }}>
+                              Unit Price (₹)
+                            </label>
+                            <input
+                              type="number"
+                              step="0.01"
+                              min="0"
+                              className="hrm-form-control"
+                              required
+                              value={it.unitPrice}
+                              onChange={(e) => {
+                                const next = [...form.items];
+                                next[idx].unitPrice = e.target.value;
+                                setForm({ ...form, items: next });
+                              }}
+                            />
+                          </div>
+                          <div className="hrm-form-field">
+                            <label className="hrm-form-label" style={{ fontSize: 11 }}>
+                              Batch #
+                            </label>
+                            <input
+                              className="hrm-form-control"
+                              value={it.batchNumber}
+                              onChange={(e) => {
+                                const next = [...form.items];
+                                next[idx].batchNumber = e.target.value;
+                                setForm({ ...form, items: next });
+                              }}
+                            />
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
                 </div>
+                <div className="hrm-edit-footer">
+                  <button
+                    type="button"
+                    className="erp-btn erp-btn-secondary"
+                    disabled={saving}
+                    onClick={() => setShowModal(false)}
+                  >
+                    Cancel
+                  </button>
+                  <button type="submit" className="erp-btn erp-btn-primary" disabled={saving}>
+                    {saving ? 'Saving...' : 'Create Return Draft'}
+                  </button>
+                </div>
+              </form>
+            </div>
+          </div>,
+          document.body,
+        )}
+
+      {(success || error) &&
+        createPortal(
+          <div className="hrm-toast-stack" aria-live="polite">
+            {error && (
+              <div className="hrm-toast is-error" role="alert">
+                <span>{error}</span>
+                <button
+                  type="button"
+                  className="hrm-toast-close"
+                  onClick={() => setError(null)}
+                  aria-label="Dismiss error"
+                >
+                  <XIcon size={14} />
+                </button>
               </div>
-              <div className="erp-modal-footer">
-                <button type="button" className="erp-btn erp-btn-secondary" onClick={() => setShowModal(false)}>Cancel</button>
-                <button type="submit" className="erp-btn erp-btn-primary" disabled={saving}>{saving ? 'Saving...' : 'Create Return Draft'}</button>
+            )}
+            {success && (
+              <div className="hrm-toast is-success" role="status">
+                <span>{success}</span>
+                <button
+                  type="button"
+                  className="hrm-toast-close"
+                  onClick={() => setSuccess(null)}
+                  aria-label="Dismiss notification"
+                >
+                  <XIcon size={14} />
+                </button>
               </div>
-            </form>
-          </div>
-        </div>
-      )}
+            )}
+          </div>,
+          document.body,
+        )}
     </InventoryLayout>
   );
 };

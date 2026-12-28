@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { Link } from 'react-router-dom';
 import { InventoryLayout } from './InventoryLayout';
 import { inventoryService } from '../../services/inventory.service';
@@ -15,10 +16,20 @@ import {
   RefreshCwIcon,
   SearchIcon,
   BellIcon,
+  XIcon,
 } from '../../components/common/Icons';
 
+const getErrorMessage = (err: any, fallback: string) => {
+  if (Array.isArray(err?.validationErrors) && err.validationErrors.length > 0) {
+    return err.validationErrors.join(', ');
+  }
+  return err?.message || fallback;
+};
+
 export const InventoryReportsPage: React.FC = () => {
-  const [catalog, setCatalog] = useState<Array<{ key: string; title: string; category: string; description: string }>>([]);
+  const [catalog, setCatalog] = useState<
+    Array<{ key: string; title: string; category: string; description: string }>
+  >([]);
   const [activeKey, setActiveKey] = useState('stock-summary');
   const [report, setReport] = useState<any | null>(null);
 
@@ -47,6 +58,12 @@ export const InventoryReportsPage: React.FC = () => {
   const [scanning, setScanning] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!success) return;
+    const timer = window.setTimeout(() => setSuccess(null), 5000);
+    return () => window.clearTimeout(timer);
+  }, [success]);
 
   const loadMaster = useCallback(async () => {
     const [catLog, whRes, prodRes, catRes, supRes, custRes, feedRes] = await Promise.all([
@@ -83,11 +100,21 @@ export const InventoryReportsPage: React.FC = () => {
       });
       setReport(res);
     } catch (err: any) {
-      setError(err?.message || 'Failed to generate inventory report');
+      setError(getErrorMessage(err, 'Failed to generate inventory report'));
     } finally {
       setLoading(false);
     }
-  }, [activeKey, fromDate, toDate, warehouseId, productId, categoryId, supplierId, customerId, search]);
+  }, [
+    activeKey,
+    fromDate,
+    toDate,
+    warehouseId,
+    productId,
+    categoryId,
+    supplierId,
+    customerId,
+    search,
+  ]);
 
   useEffect(() => {
     loadMaster().catch(() => {});
@@ -110,7 +137,7 @@ export const InventoryReportsPage: React.FC = () => {
       const feed = await inventoryService.getAlertsFeed().catch(() => null);
       if (feed) setAlertsFeed(feed);
     } catch (err: any) {
-      setError(err?.message || 'Failed to dispatch inventory alerts');
+      setError(getErrorMessage(err, 'Failed to dispatch inventory alerts'));
     } finally {
       setScanning(false);
     }
@@ -129,168 +156,308 @@ export const InventoryReportsPage: React.FC = () => {
 
   return (
     <InventoryLayout
-      title="Inventory & GST Reports + Operational Alerts"
-      subtitle="20 live PostgreSQL analytical, valuation, velocity & GST registers with CSV, Excel & Print-PDF export"
+      title="Inventory & GST Reports"
       actions={
-        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+        <>
           <button
             type="button"
             className="erp-btn erp-btn-secondary"
             onClick={() => inventoryService.exportReport(activeKey, 'csv', exportParams)}
           >
-            <DownloadIcon size={15} /> CSV
+            <DownloadIcon size={15} />
+            <span>CSV</span>
           </button>
           <button
             type="button"
             className="erp-btn erp-btn-secondary"
             onClick={() => inventoryService.exportReport(activeKey, 'excel', exportParams)}
           >
-            <DownloadIcon size={15} /> Excel (.xls)
+            <DownloadIcon size={15} />
+            <span>Excel</span>
           </button>
           <button
             type="button"
             className="erp-btn erp-btn-primary"
             onClick={() => window.print()}
           >
-            <FileTextIcon size={15} /> Print / PDF
+            <FileTextIcon size={15} />
+            <span>Print / PDF</span>
           </button>
-          <button type="button" className="erp-btn erp-btn-secondary" onClick={loadReport}>
-            <RefreshCwIcon size={15} />
+          <button
+            type="button"
+            className="erp-btn-icon"
+            style={{ width: 38, height: 38 }}
+            onClick={loadReport}
+            title="Refresh"
+            aria-label="Refresh report"
+            disabled={loading}
+          >
+            <RefreshCwIcon size={15} className={loading ? 'icon-spin' : ''} />
           </button>
-        </div>
+        </>
       }
     >
-      {error && <div style={{ padding: 12, borderRadius: 10, background: '#ffe4e6', color: '#be123c' }}>{error}</div>}
-      {success && <div style={{ padding: 12, borderRadius: 10, background: '#ecfdf5', color: '#047857' }}>{success}</div>}
-
-      {/* Operational Alerts & Notification Trigger Strip */}
-      <div className="hrm-table-card" style={{ padding: 16 }}>
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 10 }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+      {/* Operational Alerts Strip */}
+      <div className="hrm-table-card">
+        <div className="hrm-panel-header">
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
             <BellIcon size={16} />
-            <strong>Live Operational Alerts ({alertsFeed.liveAlerts.length})</strong>
-            <span className="erp-badge erp-badge-blue">Unread CRM Alerts: {alertsFeed.unreadCount}</span>
+            <span>Live Operational Alerts</span>
+            <span className="hrm-count-pill">{alertsFeed.liveAlerts.length} active</span>
+            <span className="hrm-type-badge">Unread CRM: {alertsFeed.unreadCount}</span>
           </div>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
-            <label style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 12.5 }}>
-              <input type="checkbox" checked={sendEmails} onChange={(e) => setSendEmails(e.target.checked)} />
-              Also email managers
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+            <label
+              className="hrm-check-card"
+              style={{ padding: '6px 12px', height: 34, boxSizing: 'border-box' }}
+            >
+              <input
+                type="checkbox"
+                checked={sendEmails}
+                onChange={(e) => setSendEmails(e.target.checked)}
+              />
+              <span>Email managers</span>
             </label>
-            <button type="button" className="erp-btn erp-btn-primary" disabled={scanning} onClick={handleScanAlerts}>
-              {scanning ? 'Dispatching...' : 'Dispatch CRM Notifications'}
+            <button
+              type="button"
+              className="erp-btn erp-btn-sm erp-btn-primary"
+              disabled={scanning}
+              onClick={handleScanAlerts}
+            >
+              {scanning ? 'Dispatching...' : 'Dispatch Alerts'}
             </button>
           </div>
         </div>
         {alertsFeed.liveAlerts.length > 0 && (
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: 10, marginTop: 12 }}>
+          <div
+            style={{
+              padding: 16,
+              display: 'grid',
+              gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))',
+              gap: 10,
+            }}
+          >
             {alertsFeed.liveAlerts.map((al: any, idx: number) => (
               <Link
                 key={idx}
                 to={al.link || '/inventory'}
                 style={{
                   textDecoration: 'none',
-                  padding: '10px 12px',
+                  padding: '10px 14px',
                   borderRadius: 10,
-                  background: al.severity === 'ALERT' ? '#fff1f2' : al.severity === 'WARNING' ? '#fffbeb' : '#eff6ff',
-                  border: '1px solid rgba(15, 23, 42, 0.08)',
-                  color: '#0f172a',
+                  background: '#f8fcfa',
+                  border: '1px solid rgba(16, 185, 129, 0.22)',
+                  color: '#062e03',
                 }}
               >
                 <div style={{ fontWeight: 700, fontSize: 13 }}>{al.title}</div>
-                <div style={{ fontSize: 12, color: '#475569', marginTop: 2 }}>{al.message}</div>
+                <div style={{ fontSize: 12, color: '#64748b', marginTop: 2 }}>{al.message}</div>
               </Link>
             ))}
           </div>
         )}
       </div>
 
-      {/* Report Picker Pills across all 20 Reports */}
-      <div className="hrm-table-card" style={{ padding: 16 }}>
-        <div style={{ fontSize: 13, fontWeight: 700, color: '#062E03', marginBottom: 10 }}>
-          Select Report ({catalog.length} Available)
+      {/* Report Picker + Filters Card */}
+      <div className="hrm-toolbar-card hrm-toolbar-stacked">
+        <div
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            gap: 10,
+            width: '100%',
+          }}
+        >
+          <strong style={{ fontSize: 13.5, color: '#062e03' }}>
+            Select Report ({catalog.length} Available)
+          </strong>
         </div>
-        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
-          {catalog.map((c) => (
-            <button
-              key={c.key}
-              type="button"
-              className={`erp-btn ${activeKey === c.key ? 'erp-btn-primary' : 'erp-btn-secondary'}`}
-              style={{ fontSize: 12, padding: '6px 12px' }}
-              onClick={() => setActiveKey(c.key)}
-              title={c.description}
+        <div className="hrm-segmented-tabs-scroll">
+          <div style={{ display: 'inline-flex', alignItems: 'center', gap: 6, flexWrap: 'nowrap' }}>
+            {catalog.map((c) => (
+              <button
+                key={c.key}
+                type="button"
+                className={`erp-btn erp-btn-sm ${
+                  activeKey === c.key ? 'erp-btn-primary' : 'erp-btn-secondary'
+                }`}
+                onClick={() => setActiveKey(c.key)}
+                title={c.description}
+              >
+                {c.title}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <div
+          style={{
+            display: 'grid',
+            gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))',
+            gap: 10,
+            paddingTop: 12,
+            borderTop: '1px solid rgba(16, 185, 129, 0.14)',
+            width: '100%',
+          }}
+        >
+          <div className="hrm-form-field">
+            <label className="hrm-form-label" style={{ fontSize: 11 }}>
+              From Date
+            </label>
+            <input
+              type="date"
+              className="hrm-form-control"
+              style={{ height: 38 }}
+              value={fromDate}
+              onChange={(e) => setFromDate(e.target.value)}
+            />
+          </div>
+          <div className="hrm-form-field">
+            <label className="hrm-form-label" style={{ fontSize: 11 }}>
+              To Date
+            </label>
+            <input
+              type="date"
+              className="hrm-form-control"
+              style={{ height: 38 }}
+              value={toDate}
+              onChange={(e) => setToDate(e.target.value)}
+            />
+          </div>
+          <div className="hrm-form-field">
+            <label className="hrm-form-label" style={{ fontSize: 11 }}>
+              Warehouse
+            </label>
+            <select
+              className="hrm-form-control"
+              style={{ height: 38 }}
+              value={warehouseId}
+              onChange={(e) => setWarehouseId(e.target.value)}
             >
-              {c.title}
-            </button>
-          ))}
+              <option value="">All Warehouses</option>
+              {warehouses.map((w) => (
+                <option key={w.id} value={w.id}>
+                  {w.name}
+                </option>
+              ))}
+            </select>
+          </div>
+          <div className="hrm-form-field">
+            <label className="hrm-form-label" style={{ fontSize: 11 }}>
+              Category
+            </label>
+            <select
+              className="hrm-form-control"
+              style={{ height: 38 }}
+              value={categoryId}
+              onChange={(e) => setCategoryId(e.target.value)}
+            >
+              <option value="">All Categories</option>
+              {categories.map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.name}
+                </option>
+              ))}
+            </select>
+          </div>
+          <div className="hrm-form-field">
+            <label className="hrm-form-label" style={{ fontSize: 11 }}>
+              Product
+            </label>
+            <select
+              className="hrm-form-control"
+              style={{ height: 38 }}
+              value={productId}
+              onChange={(e) => setProductId(e.target.value)}
+            >
+              <option value="">All Products</option>
+              {products.map((p) => (
+                <option key={p.id} value={p.id}>
+                  {p.name} ({p.sku})
+                </option>
+              ))}
+            </select>
+          </div>
+          <div className="hrm-form-field">
+            <label className="hrm-form-label" style={{ fontSize: 11 }}>
+              Supplier
+            </label>
+            <select
+              className="hrm-form-control"
+              style={{ height: 38 }}
+              value={supplierId}
+              onChange={(e) => setSupplierId(e.target.value)}
+            >
+              <option value="">All Suppliers</option>
+              {suppliers.map((s) => (
+                <option key={s.id} value={s.id}>
+                  {s.supplierName}
+                </option>
+              ))}
+            </select>
+          </div>
+          <div className="hrm-form-field">
+            <label className="hrm-form-label" style={{ fontSize: 11 }}>
+              Customer
+            </label>
+            <select
+              className="hrm-form-control"
+              style={{ height: 38 }}
+              value={customerId}
+              onChange={(e) => setCustomerId(e.target.value)}
+            >
+              <option value="">All Customers</option>
+              {customers.map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.customerName}
+                </option>
+              ))}
+            </select>
+          </div>
         </div>
       </div>
 
-      {/* Filters Toolbar */}
-      <div className="hrm-toolbar-card" style={{ flexWrap: 'wrap', gap: 10 }}>
-        <div className="hrm-search-field">
-          <SearchIcon size={16} className="hrm-search-field-icon" />
-          <input
-            type="text"
-            className="hrm-search-field-input"
-            placeholder="Filter report rows..."
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-          />
-        </div>
-        <div className="hrm-toolbar-controls" style={{ flexWrap: 'wrap' }}>
-          <input type="date" className="erp-input" style={{ width: 'auto' }} value={fromDate} onChange={(e) => setFromDate(e.target.value)} />
-          <input type="date" className="erp-input" style={{ width: 'auto' }} value={toDate} onChange={(e) => setToDate(e.target.value)} />
-          <select className="hrm-filter-select" value={warehouseId} onChange={(e) => setWarehouseId(e.target.value)}>
-            <option value="">All Warehouses</option>
-            {warehouses.map((w) => (
-              <option key={w.id} value={w.id}>{w.name}</option>
-            ))}
-          </select>
-          <select className="hrm-filter-select" value={categoryId} onChange={(e) => setCategoryId(e.target.value)}>
-            <option value="">All Categories</option>
-            {categories.map((c) => (
-              <option key={c.id} value={c.id}>{c.name}</option>
-            ))}
-          </select>
-          <select className="hrm-filter-select" value={productId} onChange={(e) => setProductId(e.target.value)}>
-            <option value="">All Products</option>
-            {products.map((p) => (
-              <option key={p.id} value={p.id}>{p.name} ({p.sku})</option>
-            ))}
-          </select>
-          <select className="hrm-filter-select" value={supplierId} onChange={(e) => setSupplierId(e.target.value)}>
-            <option value="">All Suppliers</option>
-            {suppliers.map((s) => (
-              <option key={s.id} value={s.id}>{s.supplierName}</option>
-            ))}
-          </select>
-          <select className="hrm-filter-select" value={customerId} onChange={(e) => setCustomerId(e.target.value)}>
-            <option value="">All Customers</option>
-            {customers.map((c) => (
-              <option key={c.id} value={c.id}>{c.customerName}</option>
-            ))}
-          </select>
-        </div>
-      </div>
-
-      {/* Generated Report Table & Summary */}
-      <div className="hrm-table-card" style={{ padding: 20 }}>
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 10, marginBottom: 14 }}>
-          <div>
-            <h3 style={{ margin: 0, fontSize: 17, color: '#062E03' }}>{report?.title || 'Inventory Report'}</h3>
-            <div style={{ fontSize: 12.5, color: '#64748b' }}>
-              {report?.description} • Matching Rows: <strong>{report?.rows?.length ?? 0}</strong>
+      {/* Generated Report Table */}
+      <div className="hrm-table-card">
+        <div className="hrm-panel-header">
+          <div style={{ minWidth: 220, flex: '1 1 280px' }}>
+            <div style={{ fontSize: 15, fontWeight: 700 }}>
+              {report?.title || 'Inventory Report'}
+            </div>
+            <div style={{ fontSize: 12, fontWeight: 500, color: '#64748b', marginTop: 2 }}>
+              {report?.description} · Matching Rows:{' '}
+              <strong>{report?.rows?.length ?? 0}</strong>
             </div>
           </div>
-          {report?.summary && (
-            <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-              {Object.entries(report.summary).map(([k, v]) => (
-                <span key={k} className="erp-badge erp-badge-emerald">
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+            <div className="hrm-search-field" style={{ width: 240, minWidth: 180 }}>
+              <SearchIcon size={15} className="hrm-search-field-icon" aria-hidden="true" />
+              <input
+                type="text"
+                className="hrm-search-field-input"
+                placeholder="Filter report rows..."
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+              />
+              {search && (
+                <button
+                  type="button"
+                  className="hrm-search-clear-btn"
+                  onClick={() => setSearch('')}
+                  aria-label="Clear filter"
+                >
+                  <XIcon size={14} />
+                </button>
+              )}
+            </div>
+            {report?.summary &&
+              Object.entries(report.summary).map(([k, v]) => (
+                <span key={k} className="hrm-status-pill is-active">
                   {k}: {String(v)}
                 </span>
               ))}
-            </div>
-          )}
+          </div>
         </div>
 
         <div className="hrm-table-scroll">
@@ -298,20 +465,28 @@ export const InventoryReportsPage: React.FC = () => {
             <thead>
               <tr>
                 {(report?.columns || []).map((col: any) => (
-                  <th key={col.key}>{col.label}</th>
+                  <th key={col.key} style={{ whiteSpace: 'nowrap' }}>
+                    {col.label}
+                  </th>
                 ))}
               </tr>
             </thead>
             <tbody>
               {loading ? (
                 <tr>
-                  <td colSpan={Math.max(1, report?.columns?.length || 1)} style={{ textAlign: 'center', padding: 24 }}>
-                    Generating report from PostgreSQL...
+                  <td
+                    colSpan={Math.max(1, report?.columns?.length || 1)}
+                    className="hrm-table-empty"
+                  >
+                    Generating report...
                   </td>
                 </tr>
               ) : (report?.rows || []).length === 0 ? (
                 <tr>
-                  <td colSpan={Math.max(1, report?.columns?.length || 1)} style={{ textAlign: 'center', padding: 24, color: '#64748b' }}>
+                  <td
+                    colSpan={Math.max(1, report?.columns?.length || 1)}
+                    className="hrm-table-empty"
+                  >
                     No records match the selected report filters and date window.
                   </td>
                 </tr>
@@ -319,7 +494,9 @@ export const InventoryReportsPage: React.FC = () => {
                 report.rows.map((row: any, rIdx: number) => (
                   <tr key={rIdx}>
                     {report.columns.map((col: any) => (
-                      <td key={col.key}>{String(row[col.key] ?? '—')}</td>
+                      <td key={col.key} style={{ whiteSpace: 'nowrap' }}>
+                        {String(row[col.key] ?? '—')}
+                      </td>
                     ))}
                   </tr>
                 ))
@@ -328,6 +505,39 @@ export const InventoryReportsPage: React.FC = () => {
           </table>
         </div>
       </div>
+
+      {(success || error) &&
+        createPortal(
+          <div className="hrm-toast-stack" aria-live="polite">
+            {error && (
+              <div className="hrm-toast is-error" role="alert">
+                <span>{error}</span>
+                <button
+                  type="button"
+                  className="hrm-toast-close"
+                  onClick={() => setError(null)}
+                  aria-label="Dismiss error"
+                >
+                  <XIcon size={14} />
+                </button>
+              </div>
+            )}
+            {success && (
+              <div className="hrm-toast is-success" role="status">
+                <span>{success}</span>
+                <button
+                  type="button"
+                  className="hrm-toast-close"
+                  onClick={() => setSuccess(null)}
+                  aria-label="Dismiss notification"
+                >
+                  <XIcon size={14} />
+                </button>
+              </div>
+            )}
+          </div>,
+          document.body,
+        )}
     </InventoryLayout>
   );
 };
