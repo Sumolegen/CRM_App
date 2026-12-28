@@ -26,3 +26,4 @@ export { SalesOrdersPage } from './SalesOrdersPage';
 export { DeliveryChallansPage } from './DeliveryChallansPage';
 export { SalesInvoicesPage } from './SalesInvoicesPage';
 export { SalesReturnsPage } from './SalesReturnsPage';
+export { BatchesSerialsValuationPage } from './BatchesSerialsValuationPage';

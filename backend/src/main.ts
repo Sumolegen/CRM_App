@@ -143,6 +143,9 @@ async function bootstrap() {
     .addTag('Inventory - Delivery Challans', 'E-Way bill dispatch, FEFO batch picking, SO reservation settlement & stock deduction')
     .addTag('Inventory - Sales Invoices', 'Indian GST Tax Invoices with CGST/SGST vs IGST breakup & receivable sync')
     .addTag('Inventory - Sales Returns & Credit Notes', 'Customer returns with condition inspection, restock vs quarantine & Credit Notes')
+    .addTag('Inventory - Batches & FEFO Expiry', 'Batch tracking, FEFO picking allocation & near-expiry/expired alerts')
+    .addTag('Inventory - Serial Numbers & Warranty', 'Serialized unit lifecycle traceability & warranty tracking')
+    .addTag('Inventory - Barcode, QR & Stock Valuation', 'GS1-India EAN-13 barcode generation, unified scanner & FIFO/Weighted valuation layers')
     .build();
 
   const document = SwaggerModule.createDocument(app, config);

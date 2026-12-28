@@ -22,6 +22,9 @@ import { InvSalesOrdersModule } from './sales-orders/sales-orders.module';
 import { InvDeliveryChallansModule } from './delivery-challans/delivery-challans.module';
 import { InvSalesInvoicesModule } from './sales-invoices/sales-invoices.module';
 import { InvSalesReturnsModule } from './sales-returns/sales-returns.module';
+import { InvBatchesModule } from './batches/batches.module';
+import { InvSerialNumbersModule } from './serial-numbers/serial-numbers.module';
+import { InvValuationModule } from './valuation/valuation.module';
 
 @Module({
   imports: [
@@ -48,6 +51,9 @@ import { InvSalesReturnsModule } from './sales-returns/sales-returns.module';
     InvDeliveryChallansModule,
     InvSalesInvoicesModule,
     InvSalesReturnsModule,
+    InvBatchesModule,
+    InvSerialNumbersModule,
+    InvValuationModule,
   ],
   exports: [
     InvCommonModule,
@@ -73,6 +79,9 @@ import { InvSalesReturnsModule } from './sales-returns/sales-returns.module';
     InvDeliveryChallansModule,
     InvSalesInvoicesModule,
     InvSalesReturnsModule,
+    InvBatchesModule,
+    InvSerialNumbersModule,
+    InvValuationModule,
   ],
 })
 export class InventoryModule {}

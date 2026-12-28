@@ -204,6 +204,7 @@ import {
   DeliveryChallansPage,
   SalesInvoicesPage,
   SalesReturnsPage,
+  BatchesSerialsValuationPage,
 } from './pages/inventory';
 import { NotFoundPage } from './pages/NotFoundPage';
 import { ApiConfigBanner } from './components/common/ApiConfigBanner';
@@ -567,17 +568,7 @@ export function App() {
         <Route path="/inventory/stock-adjustments" element={<StockAdjustmentsPage />} />
         <Route path="/inventory/stock-ledger" element={<StockLedgerPage />} />
         <Route path="/inventory/stock-reservations" element={<StockReservationsPage />} />
-        <Route
-          path="/inventory/batches-serials"
-          element={
-            <InventoryPhaseNoticePage
-              title="Batch, Expiry (FEFO) & Serial Numbers"
-              phase="Phase 5 — Advanced Traceability"
-              description="Batch expiry alerts, FEFO picking order, warranty tracking & unit-level serial traceability."
-              capabilities={['FEFO Expiry Picking', 'Near-Expiry & Expired Alerts', 'Serial Lifecycle', 'Barcode / QR Scanning']}
-            />
-          }
-        />
+        <Route path="/inventory/batches-serials" element={<BatchesSerialsValuationPage />} />
         <Route
           path="/inventory/reports"
           element={

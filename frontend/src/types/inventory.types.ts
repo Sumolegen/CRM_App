@@ -687,5 +687,62 @@ export interface InvSalesReturn {
   items: InvSalesReturnItem[];
 }
 
+// ---------- PHASE 5: ADVANCED INVENTORY (BATCH, SERIAL, BARCODE & VALUATION) ----------
+
+export interface InvBatch {
+  id: string;
+  batchNumber: string;
+  productId: string;
+  product?: { id: string; name: string; sku: string; trackExpiry?: boolean; unit?: { symbol: string } | null };
+  warehouseId: string;
+  warehouse?: { id: string; name: string; code: string };
+  supplierId?: string | null;
+  supplier?: { id: string; supplierName: string } | null;
+  grnId?: string | null;
+  grn?: { id: string; grnNumber: string } | null;
+  mfgDate?: string | null;
+  expiryDate?: string | null;
+  receivedQty: number;
+  availableQty: number;
+  unitCost: number;
+  status: 'ACTIVE' | 'EXPIRED' | 'DEPLETED' | 'QUARANTINE';
+  daysToExpiry?: number | null;
+  expiryAlertLevel?: 'EXPIRED' | 'NEAR_EXPIRY' | 'OK' | 'NO_EXPIRY';
+}
+
+export interface InvSerialNumber {
+  id: string;
+  serialNumber: string;
+  productId: string;
+  product?: { id: string; name: string; sku: string };
+  warehouseId?: string | null;
+  warehouse?: { id: string; name: string; code: string } | null;
+  batchId?: string | null;
+  batch?: { id: string; batchNumber: string; expiryDate?: string | null } | null;
+  purchaseRef?: string | null;
+  saleRef?: string | null;
+  status: 'IN_STOCK' | 'RESERVED' | 'SOLD' | 'RETURNED' | 'DAMAGED';
+  warrantyMonths?: number | null;
+  warrantyExpiryDate?: string | null;
+  warrantyActive?: boolean | null;
+}
+
+export interface InvValuationLayer {
+  id: string;
+  productId: string;
+  product?: { id: string; name: string; sku: string; unit?: { symbol: string } | null };
+  warehouseId: string;
+  warehouse?: { id: string; name: string; code: string };
+  method: string;
+  sourceType: string;
+  sourceId: string;
+  receivedDate: string;
+  initialQty: number;
+  remainingQty: number;
+  unitCost: number;
+  remainingValue: number;
+}
+
+
 
 

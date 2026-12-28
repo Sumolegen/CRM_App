@@ -175,7 +175,7 @@ const INVENTORY_SUB_GROUPS: InvNavSubGroup[] = [
 ];
 
 const INVENTORY_FLAT_BOTTOM_ITEMS = [
-  { label: 'Batch and Serial Number Management', path: '/inventory/batches-serials', phase: 'P5' },
+  { label: 'Batch and Serial Number Management', path: '/inventory/batches-serials' },
   { label: 'Inventory Reports', path: '/inventory/reports', phase: 'P6' },
   { label: 'Inventory Settings', path: '/inventory/settings' },
 ];

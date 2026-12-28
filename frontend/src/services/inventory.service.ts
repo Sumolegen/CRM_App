@@ -24,6 +24,9 @@ import type {
   InvDeliveryChallan,
   InvSalesInvoice,
   InvSalesReturn,
+  InvBatch,
+  InvSerialNumber,
+  InvValuationLayer,
 } from '../types/inventory.types';
 
 const toQuery = (params?: Record<string, any>) => {
@@ -426,5 +429,52 @@ export const inventoryService = {
   },
   rejectSalesReturn(id: string): Promise<InvSalesReturn> {
     return api.post(`/inventory/sales-returns/${id}/reject`);
+  },
+
+  // ---------- PHASE 5: BATCHES, SERIALS, BARCODES & VALUATION ----------
+
+  getBatches(params?: { search?: string; warehouseId?: string; productId?: string; status?: string; expiryWindow?: string; fefoOrder?: boolean; page?: number; limit?: number }): Promise<{ data: InvBatch[]; meta: any }> {
+    return api.get(`/inventory/batches${toQuery(params)}`);
+  },
+  getBatchAlerts(): Promise<{ expiryAlertDays: number; expiredCount: number; nearExpiryCount: number; items: InvBatch[] }> {
+    return api.get('/inventory/batches/alerts');
+  },
+  previewFefoPick(params: { productId: string; warehouseId: string; requiredQty: number }): Promise<any> {
+    return api.get(`/inventory/batches/fefo-pick${toQuery(params)}`);
+  },
+  createBatch(payload: Record<string, any>): Promise<InvBatch> {
+    return api.post('/inventory/batches', payload);
+  },
+  updateBatchStatus(id: string, status: InvBatch['status']): Promise<InvBatch> {
+    return api.patch(`/inventory/batches/${id}/status`, { status });
+  },
+  markExpiredBatches(): Promise<{ markedExpiredCount: number }> {
+    return api.post('/inventory/batches/mark-expired');
+  },
+
+  getSerialNumbers(params?: { search?: string; warehouseId?: string; productId?: string; status?: string; page?: number; limit?: number }): Promise<{ data: InvSerialNumber[]; meta: any }> {
+    return api.get(`/inventory/serial-numbers${toQuery(params)}`);
+  },
+  lookupSerialNumber(serial: string): Promise<InvSerialNumber[]> {
+    return api.get(`/inventory/serial-numbers/lookup/${encodeURIComponent(serial)}`);
+  },
+  registerSerialNumbers(payload: Record<string, any>): Promise<{ count: number; data: InvSerialNumber[] }> {
+    return api.post('/inventory/serial-numbers/bulk', payload);
+  },
+  updateSerialStatus(id: string, payload: Record<string, any>): Promise<InvSerialNumber> {
+    return api.patch(`/inventory/serial-numbers/${id}/status`, payload);
+  },
+
+  scanCode(code: string): Promise<any> {
+    return api.get(`/inventory/valuation/scan${toQuery({ code })}`);
+  },
+  generateBarcodeAndQr(productId: string): Promise<InvProduct> {
+    return api.post(`/inventory/valuation/generate-barcode/${productId}`);
+  },
+  getValuationLayers(params?: { warehouseId?: string; productId?: string; openOnly?: boolean; page?: number; limit?: number }): Promise<{ data: InvValuationLayer[]; meta: any }> {
+    return api.get(`/inventory/valuation/layers${toQuery(params)}`);
+  },
+  getValuationSummary(params?: { warehouseId?: string }): Promise<any> {
+    return api.get(`/inventory/valuation/summary${toQuery(params)}`);
   },
 };
