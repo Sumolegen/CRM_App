@@ -17,46 +17,56 @@ export const InventoryPhaseNoticePage: React.FC<InventoryPhaseNoticePageProps> =
   capabilities,
 }) => {
   return (
-    <InventoryLayout
-      title={title}
-      subtitle={`Scheduled for ${phase} — PostgreSQL tables & RBAC permissions are provisioned`}
-    >
-      <div className="erp-card" style={{ padding: 28, background: '#fff', borderRadius: 14, border: '1px solid #e2e8f0' }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 14 }}>
-          <span className="erp-badge erp-badge-emerald">{phase}</span>
-          <span className="erp-badge erp-badge-blue" style={{ gap: 6 }}>
-            <ClockIcon size={12} /> Schema Ready & Queued
-          </span>
+    <InventoryLayout title={title}>
+      <div className="hrm-table-card">
+        <div className="hrm-panel-header">
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+            <span className="hrm-status-pill is-active">{phase}</span>
+            <span className="hrm-type-badge" style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+              <ClockIcon size={12} /> Schema Ready &amp; Queued
+            </span>
+          </div>
         </div>
-        <h2 style={{ margin: '0 0 8px', fontSize: 20, color: '#062E03' }}>{title}</h2>
-        <p style={{ margin: '0 0 18px', color: '#475569', fontSize: 14 }}>{description}</p>
+        <div style={{ padding: 24 }}>
+          <p className="hrm-lifecycle-note" style={{ marginTop: 0, marginBottom: 18 }}>
+            {description}
+          </p>
 
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: 10, marginBottom: 22 }}>
-          {capabilities.map((cap) => (
-            <div
-              key={cap}
-              style={{
-                padding: '10px 14px',
-                background: '#F4FAF6',
-                borderRadius: 10,
-                border: '1px solid rgba(16,185,129,0.2)',
-                fontSize: 13,
-                fontWeight: 600,
-                color: '#065F46',
-              }}
-            >
-              {cap}
-            </div>
-          ))}
-        </div>
+          <div
+            style={{
+              display: 'grid',
+              gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))',
+              gap: 10,
+              marginBottom: 22,
+            }}
+          >
+            {capabilities.map((cap) => (
+              <div
+                key={cap}
+                style={{
+                  padding: '10px 14px',
+                  background: '#f0fdf4',
+                  borderRadius: 10,
+                  border: '1px solid rgba(16, 185, 129, 0.22)',
+                  fontSize: 13,
+                  fontWeight: 600,
+                  color: '#065f46',
+                }}
+              >
+                {cap}
+              </div>
+            ))}
+          </div>
 
-        <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
-          <Link to="/inventory" className="erp-btn erp-btn-primary">
-            Back to Inventory Dashboard <ArrowRightIcon size={14} />
-          </Link>
-          <Link to="/inventory/products" className="erp-btn erp-btn-secondary">
-            Manage Products Catalog
-          </Link>
+          <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
+            <Link to="/inventory" className="erp-btn erp-btn-primary">
+              <span>Back to Inventory Dashboard</span>
+              <ArrowRightIcon size={14} />
+            </Link>
+            <Link to="/inventory/products" className="erp-btn erp-btn-secondary">
+              <span>Manage Products Catalog</span>
+            </Link>
+          </div>
         </div>
       </div>
     </InventoryLayout>

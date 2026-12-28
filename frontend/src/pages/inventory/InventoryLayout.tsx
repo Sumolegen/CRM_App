@@ -41,7 +41,6 @@ interface InventoryLayoutProps {
 
 export const InventoryLayout: React.FC<InventoryLayoutProps> = ({
   title,
-  subtitle,
   actions,
   children,
 }) => {
@@ -59,23 +58,69 @@ export const InventoryLayout: React.FC<InventoryLayoutProps> = ({
 
   useEffect(() => {
     checkScroll();
-    window.addEventListener('resize', checkScroll);
-    return () => window.removeEventListener('resize', checkScroll);
+    const el = scrollRef.current;
+    if (!el) return;
+
+    const handleResize = () => checkScroll();
+    window.addEventListener('resize', handleResize);
+    el.addEventListener('scroll', checkScroll, { passive: true });
+
+    return () => {
+      window.removeEventListener('resize', handleResize);
+      el.removeEventListener('scroll', checkScroll);
+    };
   }, [checkScroll, location.pathname]);
+
+  useEffect(() => {
+    const el = scrollRef.current;
+    if (!el) return;
+
+    const centerActiveTab = () => {
+      const activeEl = el.querySelector('.erp-nav-item.is-active') as HTMLElement | null;
+      if (!activeEl) return;
+      const targetLeft = activeEl.offsetLeft - el.clientWidth / 2 + activeEl.offsetWidth / 2;
+      const maxScroll = Math.max(0, el.scrollWidth - el.clientWidth);
+      el.scrollTo({
+        left: Math.min(maxScroll, Math.max(0, targetLeft)),
+        behavior: 'smooth',
+      });
+    };
+
+    let raf2 = 0;
+    const raf1 = window.requestAnimationFrame(() => {
+      raf2 = window.requestAnimationFrame(() => {
+        centerActiveTab();
+        checkScroll();
+      });
+    });
+
+    return () => {
+      window.cancelAnimationFrame(raf1);
+      window.cancelAnimationFrame(raf2);
+    };
+  }, [location.pathname, checkScroll]);
 
   const scrollTabs = (dir: 'left' | 'right') => {
     const el = scrollRef.current;
     if (!el) return;
     el.scrollBy({ left: dir === 'left' ? -240 : 240, behavior: 'smooth' });
-    setTimeout(checkScroll, 200);
+  };
+
+  const handleWheelScroll = (e: React.WheelEvent<HTMLDivElement>) => {
+    const el = scrollRef.current;
+    if (!el) return;
+    if (Math.abs(e.deltaY) > Math.abs(e.deltaX) && el.scrollWidth > el.clientWidth) {
+      e.preventDefault();
+      el.scrollLeft += e.deltaY;
+    }
   };
 
   return (
     <div id="erp-enterprise-root" className="app-layout erp-shell">
       <Navbar />
-      <main className="erp-main-content">
+      <main className="app-main-content lg-page ld-page erp-main-content">
         <div className="erp-container">
-          <div className="hrm-nav-bar-shell">
+          <div className="hrm-nav-bar-shell" role="navigation" aria-label="Inventory Navigation">
             {canScrollLeft && (
               <>
                 <button
@@ -86,16 +131,21 @@ export const InventoryLayout: React.FC<InventoryLayoutProps> = ({
                 >
                   <ChevronLeftIcon size={15} />
                 </button>
-                <div className="hrm-nav-fade left" />
+                <div className="hrm-nav-fade left" aria-hidden="true" />
               </>
             )}
 
-            <div ref={scrollRef} className="hrm-nav-scroll-viewport" onScroll={checkScroll}>
+            <div
+              ref={scrollRef}
+              className="erp-nav-scroll-wrapper"
+              onWheel={handleWheelScroll}
+            >
               <nav className="erp-nav-tabs" aria-label="Inventory Quick Navigation">
                 {INVENTORY_NAV_TABS.map((tab) => {
                   const isActive =
                     tab.path === '/inventory'
-                      ? location.pathname === '/inventory' || location.pathname === '/inventory/dashboard'
+                      ? location.pathname === '/inventory' ||
+                        location.pathname === '/inventory/dashboard'
                       : location.pathname === tab.path;
                   return (
                     <NavLink
@@ -103,7 +153,7 @@ export const InventoryLayout: React.FC<InventoryLayoutProps> = ({
                       to={tab.path}
                       className={`erp-nav-item ${isActive ? 'is-active' : ''}`}
                     >
-                      {tab.label}
+                      <span>{tab.label}</span>
                     </NavLink>
                   );
                 })}
@@ -112,7 +162,7 @@ export const InventoryLayout: React.FC<InventoryLayoutProps> = ({
 
             {canScrollRight && (
               <>
-                <div className="hrm-nav-fade right" />
+                <div className="hrm-nav-fade right" aria-hidden="true" />
                 <button
                   type="button"
                   className="hrm-nav-scroll-btn right"
@@ -128,12 +178,11 @@ export const InventoryLayout: React.FC<InventoryLayoutProps> = ({
           <header className="erp-header">
             <div className="erp-header-left">
               <h1 className="erp-title">{title}</h1>
-              {subtitle && <p className="erp-subtitle">{subtitle}</p>}
             </div>
             {actions && <div className="erp-header-actions">{actions}</div>}
           </header>
 
-          {children}
+          <div className="erp-body-flow">{children}</div>
         </div>
       </main>
     </div>

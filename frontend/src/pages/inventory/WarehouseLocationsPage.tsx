@@ -1,8 +1,23 @@
 import React, { useCallback, useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { InventoryLayout } from './InventoryLayout';
 import { inventoryService } from '../../services/inventory.service';
 import type { InvWarehouse, InvWarehouseLocation } from '../../types/inventory.types';
-import { PlusIcon, RefreshCwIcon, EditIcon, TrashIcon, XIcon } from '../../components/common/Icons';
+import {
+  PlusIcon,
+  RefreshCwIcon,
+  EditIcon,
+  TrashIcon,
+  BuildingIcon,
+  XIcon,
+} from '../../components/common/Icons';
+
+const getErrorMessage = (err: any, fallback: string) => {
+  if (Array.isArray(err?.validationErrors) && err.validationErrors.length > 0) {
+    return err.validationErrors.join(', ');
+  }
+  return err?.message || fallback;
+};
 
 export const WarehouseLocationsPage: React.FC = () => {
   const [locations, setLocations] = useState<InvWarehouseLocation[]>([]);
@@ -11,6 +26,7 @@ export const WarehouseLocationsPage: React.FC = () => {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [modalError, setModalError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
 
   const [showModal, setShowModal] = useState(false);
@@ -26,22 +42,31 @@ export const WarehouseLocationsPage: React.FC = () => {
     status: 'ACTIVE' as 'ACTIVE' | 'INACTIVE',
   });
 
-  const loadData = useCallback(async () => {
-    try {
-      setLoading(true);
-      setError(null);
-      const [locRes, whRes] = await Promise.all([
-        inventoryService.getWarehouseLocations({ warehouseId: warehouseFilter || undefined }),
-        inventoryService.getWarehouses({ status: 'ACTIVE' }),
-      ]);
-      setLocations(locRes?.data || []);
-      setWarehouses(whRes?.data || []);
-    } catch (err: any) {
-      setError(err?.message || 'Failed to load warehouse storage locations');
-    } finally {
-      setLoading(false);
-    }
-  }, [warehouseFilter]);
+  useEffect(() => {
+    if (!success) return;
+    const timer = window.setTimeout(() => setSuccess(null), 5000);
+    return () => window.clearTimeout(timer);
+  }, [success]);
+
+  const loadData = useCallback(
+    async (opts?: { preserveMessages?: boolean }) => {
+      try {
+        setLoading(true);
+        if (!opts?.preserveMessages) setError(null);
+        const [locRes, whRes] = await Promise.all([
+          inventoryService.getWarehouseLocations({ warehouseId: warehouseFilter || undefined }),
+          inventoryService.getWarehouses({ status: 'ACTIVE' }),
+        ]);
+        setLocations(locRes?.data || []);
+        setWarehouses(whRes?.data || []);
+      } catch (err: any) {
+        setError(getErrorMessage(err, 'Failed to load warehouse storage locations'));
+      } finally {
+        setLoading(false);
+      }
+    },
+    [warehouseFilter],
+  );
 
   useEffect(() => {
     loadData();
@@ -51,7 +76,7 @@ export const WarehouseLocationsPage: React.FC = () => {
     e.preventDefault();
     try {
       setSaving(true);
-      setError(null);
+      setModalError(null);
       const payload = {
         warehouseId: form.warehouseId,
         zone: form.zone.trim().toUpperCase(),
@@ -70,9 +95,9 @@ export const WarehouseLocationsPage: React.FC = () => {
         setSuccess('Created bin location');
       }
       setShowModal(false);
-      loadData();
+      await loadData({ preserveMessages: true });
     } catch (err: any) {
-      setError(err?.message || 'Failed to save bin location');
+      setModalError(getErrorMessage(err, 'Failed to save bin location'));
     } finally {
       setSaving(false);
     }
@@ -83,22 +108,22 @@ export const WarehouseLocationsPage: React.FC = () => {
     try {
       await inventoryService.deleteWarehouseLocation(loc.id);
       setSuccess(`Deleted '${loc.locationCode}'`);
-      loadData();
+      await loadData({ preserveMessages: true });
     } catch (err: any) {
-      setError(err?.message || 'Failed to delete location');
+      setError(getErrorMessage(err, 'Failed to delete location'));
     }
   };
 
   return (
     <InventoryLayout
-      title="Warehouse Locations (Zone / Rack / Shelf / Bin)"
-      subtitle="Granular storage location hierarchy for bin-wise inventory tracking"
+      title="Bin Locations (Zone / Rack / Shelf / Bin)"
       actions={
         <button
           type="button"
           className="erp-btn erp-btn-primary"
           onClick={() => {
             setEditing(null);
+            setModalError(null);
             setForm({
               warehouseId: warehouseFilter || warehouses[0]?.id || '',
               zone: 'ZONE-A',
@@ -112,23 +137,41 @@ export const WarehouseLocationsPage: React.FC = () => {
             setShowModal(true);
           }}
         >
-          <PlusIcon size={15} /> Add Location
+          <PlusIcon size={15} />
+          <span>Add Location</span>
         </button>
       }
     >
-      {error && <div style={{ padding: 12, borderRadius: 10, background: '#ffe4e6', color: '#be123c' }}>{error}</div>}
-      {success && <div style={{ padding: 12, borderRadius: 10, background: '#ecfdf5', color: '#047857' }}>{success}</div>}
-
       <div className="hrm-toolbar-card">
         <div className="hrm-toolbar-controls">
-          <select className="hrm-filter-select" value={warehouseFilter} onChange={(e) => setWarehouseFilter(e.target.value)}>
+          <select
+            className="hrm-filter-select"
+            value={warehouseFilter}
+            onChange={(e) => setWarehouseFilter(e.target.value)}
+            aria-label="Filter by warehouse"
+          >
             <option value="">All Warehouses</option>
             {warehouses.map((w) => (
-              <option key={w.id} value={w.id}>{w.name} ({w.code})</option>
+              <option key={w.id} value={w.id}>
+                {w.name} ({w.code})
+              </option>
             ))}
           </select>
-          <button type="button" className="erp-btn erp-btn-secondary" onClick={loadData}>
-            <RefreshCwIcon size={15} /> Refresh
+        </div>
+        <div className="hrm-toolbar-controls">
+          <span className="hrm-count-pill">
+            {locations.length} {locations.length === 1 ? 'location' : 'locations'}
+          </span>
+          <button
+            type="button"
+            className="erp-btn-icon"
+            style={{ width: 38, height: 38 }}
+            onClick={() => loadData()}
+            title="Refresh"
+            aria-label="Refresh locations"
+            disabled={loading}
+          >
+            <RefreshCwIcon size={15} className={loading ? 'icon-spin' : ''} />
           </button>
         </div>
       </div>
@@ -145,35 +188,60 @@ export const WarehouseLocationsPage: React.FC = () => {
                 <th>Shelf</th>
                 <th>Bin</th>
                 <th>Status</th>
-                <th className="is-right">Actions</th>
+                <th className="is-right">Action</th>
               </tr>
             </thead>
             <tbody>
               {loading ? (
-                <tr><td colSpan={8} style={{ textAlign: 'center', padding: 24 }}>Loading bin locations...</td></tr>
+                <tr>
+                  <td colSpan={8} className="hrm-table-empty">
+                    Loading bin locations...
+                  </td>
+                </tr>
               ) : locations.length === 0 ? (
-                <tr><td colSpan={8} style={{ textAlign: 'center', padding: 24, color: '#64748b' }}>No storage bins configured yet.</td></tr>
+                <tr>
+                  <td colSpan={8} className="hrm-table-empty">
+                    No storage bins configured yet.
+                  </td>
+                </tr>
               ) : (
                 locations.map((loc) => (
                   <tr key={loc.id}>
-                    <td><strong><code>{loc.locationCode}</code></strong></td>
-                    <td>{loc.warehouse?.name} ({loc.warehouse?.code})</td>
-                    <td>{loc.zone}</td>
+                    <td>
+                      <span className="hrm-id-badge">{loc.locationCode}</span>
+                    </td>
+                    <td>
+                      <div className="hrm-contact-cell">
+                        <span className="hrm-emp-name">{loc.warehouse?.name}</span>
+                        <span className="hrm-contact-phone">{loc.warehouse?.code}</span>
+                      </div>
+                    </td>
+                    <td>
+                      <span className="hrm-type-badge">{loc.zone}</span>
+                    </td>
                     <td>{loc.rack}</td>
                     <td>{loc.shelf}</td>
                     <td>{loc.bin}</td>
                     <td>
-                      <span className={`erp-badge ${loc.status === 'ACTIVE' ? 'erp-badge-emerald' : 'erp-badge-rose'}`}>
+                      <span
+                        className={`hrm-status-pill ${
+                          loc.status === 'ACTIVE' ? 'is-active' : 'is-inactive'
+                        }`}
+                      >
                         {loc.status}
                       </span>
                     </td>
                     <td className="is-right">
-                      <div style={{ display: 'inline-flex', gap: 6 }}>
+                      <div className="hrm-actions-group">
                         <button
                           type="button"
-                          className="erp-btn erp-btn-secondary"
+                          className="erp-btn-icon"
+                          style={{ width: 30, height: 30 }}
+                          title="Edit Location"
+                          aria-label="Edit location"
                           onClick={() => {
                             setEditing(loc);
+                            setModalError(null);
                             setForm({
                               warehouseId: loc.warehouseId,
                               zone: loc.zone,
@@ -189,7 +257,14 @@ export const WarehouseLocationsPage: React.FC = () => {
                         >
                           <EditIcon size={14} />
                         </button>
-                        <button type="button" className="erp-btn erp-btn-secondary" onClick={() => handleDelete(loc)}>
+                        <button
+                          type="button"
+                          className="erp-btn-icon erp-btn-icon-danger"
+                          style={{ width: 30, height: 30 }}
+                          title="Delete Location"
+                          aria-label="Delete location"
+                          onClick={() => handleDelete(loc)}
+                        >
                           <TrashIcon size={14} />
                         </button>
                       </div>
@@ -202,70 +277,186 @@ export const WarehouseLocationsPage: React.FC = () => {
         </div>
       </div>
 
-      {showModal && (
-        <div className="erp-modal-overlay" role="dialog" aria-modal="true">
-          <div className="erp-modal" style={{ maxWidth: 560 }}>
-            <div className="erp-modal-header">
-              <h2 className="erp-modal-title">{editing ? 'Edit Storage Location' : 'Create Storage Location'}</h2>
-              <button type="button" className="erp-modal-close" onClick={() => setShowModal(false)}>
-                <XIcon size={18} />
-              </button>
+      {showModal &&
+        createPortal(
+          <div
+            className="erp-modal-overlay"
+            role="dialog"
+            aria-modal="true"
+            onClick={(e) => {
+              if (e.target === e.currentTarget && !saving) setShowModal(false);
+            }}
+          >
+            <div className="erp-modal hrm-edit-modal" style={{ maxWidth: 580, width: '96vw' }}>
+              <div className="hrm-profile-header">
+                <div className="hrm-profile-identity">
+                  <span className="hrm-profile-avatar" aria-hidden="true">
+                    <BuildingIcon size={18} />
+                  </span>
+                  <div className="hrm-profile-heading-group">
+                    <h2 className="hrm-profile-name">
+                      {editing ? 'Edit Storage Location' : 'Create Storage Location'}
+                    </h2>
+                    <div className="hrm-profile-meta">
+                      <span>Zone, rack, shelf &amp; bin assignment</span>
+                    </div>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  className="erp-modal-close"
+                  disabled={saving}
+                  onClick={() => setShowModal(false)}
+                  aria-label="Close modal"
+                >
+                  <XIcon size={18} />
+                </button>
+              </div>
+              <form onSubmit={handleSave} className="hrm-edit-form">
+                <div className="hrm-edit-body">
+                  {modalError && (
+                    <div className="hrm-modal-error" role="alert">
+                      <span>{modalError}</span>
+                    </div>
+                  )}
+                  <div className="hrm-form-stack">
+                    <div className="hrm-form-field">
+                      <label className="hrm-form-label">Warehouse *</label>
+                      <select
+                        className="hrm-form-control"
+                        required
+                        value={form.warehouseId}
+                        onChange={(e) => setForm({ ...form, warehouseId: e.target.value })}
+                      >
+                        <option value="">Select Warehouse...</option>
+                        {warehouses.map((w) => (
+                          <option key={w.id} value={w.id}>
+                            {w.name} ({w.code})
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                    <div className="hrm-form-grid-4">
+                      <div className="hrm-form-field">
+                        <label className="hrm-form-label">Zone *</label>
+                        <input
+                          className="hrm-form-control"
+                          required
+                          value={form.zone}
+                          onChange={(e) => setForm({ ...form, zone: e.target.value })}
+                        />
+                      </div>
+                      <div className="hrm-form-field">
+                        <label className="hrm-form-label">Rack *</label>
+                        <input
+                          className="hrm-form-control"
+                          required
+                          value={form.rack}
+                          onChange={(e) => setForm({ ...form, rack: e.target.value })}
+                        />
+                      </div>
+                      <div className="hrm-form-field">
+                        <label className="hrm-form-label">Shelf *</label>
+                        <input
+                          className="hrm-form-control"
+                          required
+                          value={form.shelf}
+                          onChange={(e) => setForm({ ...form, shelf: e.target.value })}
+                        />
+                      </div>
+                      <div className="hrm-form-field">
+                        <label className="hrm-form-label">Bin *</label>
+                        <input
+                          className="hrm-form-control"
+                          required
+                          value={form.bin}
+                          onChange={(e) => setForm({ ...form, bin: e.target.value })}
+                        />
+                      </div>
+                    </div>
+                    <div className="hrm-form-grid-2">
+                      <div className="hrm-form-field">
+                        <label className="hrm-form-label">Location Code (Optional)</label>
+                        <input
+                          className="hrm-form-control"
+                          value={form.locationCode}
+                          onChange={(e) => setForm({ ...form, locationCode: e.target.value })}
+                          placeholder="Auto: WH-ZONE-R1-S1-B01"
+                        />
+                      </div>
+                      <div className="hrm-form-field">
+                        <label className="hrm-form-label">Status</label>
+                        <select
+                          className="hrm-form-control"
+                          value={form.status}
+                          onChange={(e) => setForm({ ...form, status: e.target.value as any })}
+                        >
+                          <option value="ACTIVE">ACTIVE</option>
+                          <option value="INACTIVE">INACTIVE</option>
+                        </select>
+                      </div>
+                    </div>
+                    <div className="hrm-form-field">
+                      <label className="hrm-form-label">Notes / Aisle Info</label>
+                      <input
+                        className="hrm-form-control"
+                        value={form.description}
+                        onChange={(e) => setForm({ ...form, description: e.target.value })}
+                      />
+                    </div>
+                  </div>
+                </div>
+                <div className="hrm-edit-footer">
+                  <button
+                    type="button"
+                    className="erp-btn erp-btn-secondary"
+                    disabled={saving}
+                    onClick={() => setShowModal(false)}
+                  >
+                    Cancel
+                  </button>
+                  <button type="submit" className="erp-btn erp-btn-primary" disabled={saving}>
+                    {saving ? 'Saving...' : 'Save Location'}
+                  </button>
+                </div>
+              </form>
             </div>
-            <form onSubmit={handleSave}>
-              <div className="erp-modal-body">
-                <div className="erp-form-group">
-                  <label className="erp-label">Warehouse *</label>
-                  <select className="erp-select" required value={form.warehouseId} onChange={(e) => setForm({ ...form, warehouseId: e.target.value })}>
-                    <option value="">Select Warehouse...</option>
-                    {warehouses.map((w) => (
-                      <option key={w.id} value={w.id}>{w.name} ({w.code})</option>
-                    ))}
-                  </select>
-                </div>
-                <div className="erp-form-row">
-                  <div className="erp-form-group">
-                    <label className="erp-label">Zone *</label>
-                    <input className="erp-input" required value={form.zone} onChange={(e) => setForm({ ...form, zone: e.target.value })} />
-                  </div>
-                  <div className="erp-form-group">
-                    <label className="erp-label">Rack *</label>
-                    <input className="erp-input" required value={form.rack} onChange={(e) => setForm({ ...form, rack: e.target.value })} />
-                  </div>
-                  <div className="erp-form-group">
-                    <label className="erp-label">Shelf *</label>
-                    <input className="erp-input" required value={form.shelf} onChange={(e) => setForm({ ...form, shelf: e.target.value })} />
-                  </div>
-                  <div className="erp-form-group">
-                    <label className="erp-label">Bin *</label>
-                    <input className="erp-input" required value={form.bin} onChange={(e) => setForm({ ...form, bin: e.target.value })} />
-                  </div>
-                </div>
-                <div className="erp-form-row">
-                  <div className="erp-form-group">
-                    <label className="erp-label">Location Code (Optional auto-build)</label>
-                    <input className="erp-input" value={form.locationCode} onChange={(e) => setForm({ ...form, locationCode: e.target.value })} placeholder="Auto: WH-ZONE-R1-S1-B01" />
-                  </div>
-                  <div className="erp-form-group">
-                    <label className="erp-label">Status</label>
-                    <select className="erp-select" value={form.status} onChange={(e) => setForm({ ...form, status: e.target.value as any })}>
-                      <option value="ACTIVE">ACTIVE</option>
-                      <option value="INACTIVE">INACTIVE</option>
-                    </select>
-                  </div>
-                </div>
-                <div className="erp-form-group">
-                  <label className="erp-label">Notes / Aisle Info</label>
-                  <input className="erp-input" value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} />
-                </div>
+          </div>,
+          document.body,
+        )}
+
+      {(success || error) &&
+        createPortal(
+          <div className="hrm-toast-stack" aria-live="polite">
+            {error && (
+              <div className="hrm-toast is-error" role="alert">
+                <span>{error}</span>
+                <button
+                  type="button"
+                  className="hrm-toast-close"
+                  onClick={() => setError(null)}
+                  aria-label="Dismiss error"
+                >
+                  <XIcon size={14} />
+                </button>
               </div>
-              <div className="erp-modal-footer">
-                <button type="button" className="erp-btn erp-btn-secondary" onClick={() => setShowModal(false)}>Cancel</button>
-                <button type="submit" className="erp-btn erp-btn-primary" disabled={saving}>{saving ? 'Saving...' : 'Save Location'}</button>
+            )}
+            {success && (
+              <div className="hrm-toast is-success" role="status">
+                <span>{success}</span>
+                <button
+                  type="button"
+                  className="hrm-toast-close"
+                  onClick={() => setSuccess(null)}
+                  aria-label="Dismiss notification"
+                >
+                  <XIcon size={14} />
+                </button>
               </div>
-            </form>
-          </div>
-        </div>
-      )}
+            )}
+          </div>,
+          document.body,
+        )}
     </InventoryLayout>
   );
 };

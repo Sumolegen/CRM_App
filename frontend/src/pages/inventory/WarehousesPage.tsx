@@ -1,8 +1,40 @@
 import React, { useCallback, useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { InventoryLayout } from './InventoryLayout';
 import { inventoryService } from '../../services/inventory.service';
 import { INDIAN_STATES, type InvWarehouse } from '../../types/inventory.types';
-import { PlusIcon, RefreshCwIcon, SearchIcon, EditIcon, TrashIcon, XIcon } from '../../components/common/Icons';
+import {
+  PlusIcon,
+  RefreshCwIcon,
+  SearchIcon,
+  EditIcon,
+  TrashIcon,
+  BuildingIcon,
+  XIcon,
+} from '../../components/common/Icons';
+
+const getErrorMessage = (err: any, fallback: string) => {
+  if (Array.isArray(err?.validationErrors) && err.validationErrors.length > 0) {
+    return err.validationErrors.join(', ');
+  }
+  return err?.message || fallback;
+};
+
+const EMPTY_FORM = {
+  name: '',
+  code: '',
+  branchId: '',
+  address: '',
+  city: '',
+  state: 'Tamil Nadu',
+  pinCode: '',
+  gstin: '',
+  contactPerson: '',
+  contactNumber: '',
+  email: '',
+  isDefault: false,
+  status: 'ACTIVE' as 'ACTIVE' | 'INACTIVE',
+};
 
 export const WarehousesPage: React.FC = () => {
   const [warehouses, setWarehouses] = useState<InvWarehouse[]>([]);
@@ -12,43 +44,39 @@ export const WarehousesPage: React.FC = () => {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [modalError, setModalError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
 
   const [showModal, setShowModal] = useState(false);
   const [editing, setEditing] = useState<InvWarehouse | null>(null);
-  const [form, setForm] = useState({
-    name: '',
-    code: '',
-    branchId: '',
-    address: '',
-    city: '',
-    state: 'Tamil Nadu',
-    pinCode: '',
-    gstin: '',
-    contactPerson: '',
-    contactNumber: '',
-    email: '',
-    isDefault: false,
-    status: 'ACTIVE' as 'ACTIVE' | 'INACTIVE',
-  });
+  const [form, setForm] = useState(EMPTY_FORM);
 
-  const loadData = useCallback(async () => {
-    try {
-      setLoading(true);
-      setError(null);
-      const [whRes, brRes] = await Promise.all([
-        inventoryService.getWarehouses({ search: search || undefined, status: statusFilter }),
-        inventoryService.getCrmBranches().catch(() => ({ data: [] })),
-      ]);
-      setWarehouses(whRes?.data || []);
-      const brList = brRes?.data || (Array.isArray(brRes) ? brRes : []);
-      setBranches(brList);
-    } catch (err: any) {
-      setError(err?.message || 'Failed to load warehouses');
-    } finally {
-      setLoading(false);
-    }
-  }, [search, statusFilter]);
+  useEffect(() => {
+    if (!success) return;
+    const timer = window.setTimeout(() => setSuccess(null), 5000);
+    return () => window.clearTimeout(timer);
+  }, [success]);
+
+  const loadData = useCallback(
+    async (opts?: { preserveMessages?: boolean }) => {
+      try {
+        setLoading(true);
+        if (!opts?.preserveMessages) setError(null);
+        const [whRes, brRes] = await Promise.all([
+          inventoryService.getWarehouses({ search: search || undefined, status: statusFilter }),
+          inventoryService.getCrmBranches().catch(() => ({ data: [] })),
+        ]);
+        setWarehouses(whRes?.data || []);
+        const brList = brRes?.data || (Array.isArray(brRes) ? brRes : []);
+        setBranches(brList);
+      } catch (err: any) {
+        setError(getErrorMessage(err, 'Failed to load warehouses'));
+      } finally {
+        setLoading(false);
+      }
+    },
+    [search, statusFilter],
+  );
 
   useEffect(() => {
     loadData();
@@ -71,7 +99,7 @@ export const WarehousesPage: React.FC = () => {
     e.preventDefault();
     try {
       setSaving(true);
-      setError(null);
+      setModalError(null);
       const payload = {
         name: form.name.trim(),
         code: form.code.trim().toUpperCase(),
@@ -95,9 +123,9 @@ export const WarehousesPage: React.FC = () => {
         setSuccess(`Created warehouse '${payload.name}'`);
       }
       setShowModal(false);
-      loadData();
+      await loadData({ preserveMessages: true });
     } catch (err: any) {
-      setError(err?.message || 'Failed to save warehouse');
+      setModalError(getErrorMessage(err, 'Failed to save warehouse'));
     } finally {
       setSaving(false);
     }
@@ -108,66 +136,77 @@ export const WarehousesPage: React.FC = () => {
     try {
       await inventoryService.deleteWarehouse(w.id);
       setSuccess(`Deactivated warehouse '${w.name}'`);
-      loadData();
+      await loadData({ preserveMessages: true });
     } catch (err: any) {
-      setError(err?.message || 'Failed to deactivate warehouse');
+      setError(getErrorMessage(err, 'Failed to deactivate warehouse'));
     }
   };
 
   return (
     <InventoryLayout
       title="Warehouses Management"
-      subtitle="Multi-warehouse locations integrated with existing CRM/HRM branches and state GSTINs"
       actions={
         <button
           type="button"
           className="erp-btn erp-btn-primary"
           onClick={() => {
             setEditing(null);
-            setForm({
-              name: '',
-              code: '',
-              branchId: '',
-              address: '',
-              city: '',
-              state: 'Tamil Nadu',
-              pinCode: '',
-              gstin: '',
-              contactPerson: '',
-              contactNumber: '',
-              email: '',
-              isDefault: false,
-              status: 'ACTIVE',
-            });
+            setModalError(null);
+            setForm(EMPTY_FORM);
             setShowModal(true);
           }}
         >
-          <PlusIcon size={15} /> Add Warehouse
+          <PlusIcon size={15} />
+          <span>Add Warehouse</span>
         </button>
       }
     >
-      {error && <div style={{ padding: 12, borderRadius: 10, background: '#ffe4e6', color: '#be123c' }}>{error}</div>}
-      {success && <div style={{ padding: 12, borderRadius: 10, background: '#ecfdf5', color: '#047857' }}>{success}</div>}
-
       <div className="hrm-toolbar-card">
         <div className="hrm-search-field">
-          <SearchIcon size={16} className="hrm-search-field-icon" />
+          <SearchIcon size={16} className="hrm-search-field-icon" aria-hidden="true" />
           <input
             type="text"
             className="hrm-search-field-input"
             placeholder="Search warehouses by name, code, city, or state..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
+            aria-label="Search warehouses"
           />
+          {search && (
+            <button
+              type="button"
+              className="hrm-search-clear-btn"
+              onClick={() => setSearch('')}
+              aria-label="Clear search"
+            >
+              <XIcon size={14} />
+            </button>
+          )}
         </div>
         <div className="hrm-toolbar-controls">
-          <select className="hrm-filter-select" value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)}>
+          <select
+            className="hrm-filter-select"
+            value={statusFilter}
+            onChange={(e) => setStatusFilter(e.target.value)}
+            aria-label="Filter by status"
+          >
             <option value="ALL">All Statuses</option>
             <option value="ACTIVE">Active</option>
             <option value="INACTIVE">Inactive</option>
           </select>
-          <button type="button" className="erp-btn erp-btn-secondary" onClick={loadData}>
-            <RefreshCwIcon size={15} />
+          <span className="hrm-count-pill">
+            {warehouses.length} {warehouses.length === 1 ? 'warehouse' : 'warehouses'}
+          </span>
+          <button
+            type="button"
+            className="erp-btn-icon"
+            style={{ width: 38, height: 38 }}
+            onClick={() => loadData()}
+            title="Refresh"
+            aria-label="Refresh warehouses"
+            disabled={loading}
+          >
+            <RefreshCwIcon size={15} className={loading ? 'icon-spin' : ''} />
           </button>
         </div>
       </div>
@@ -179,53 +218,92 @@ export const WarehousesPage: React.FC = () => {
               <tr>
                 <th>Warehouse</th>
                 <th>CRM Branch</th>
-                <th>City / State / PIN</th>
+                <th>Location</th>
                 <th>GSTIN</th>
                 <th>Contact</th>
-                <th className="is-right">Bins / Stock SKUs</th>
+                <th className="is-right">Bins / SKUs</th>
                 <th>Status</th>
-                <th className="is-right">Actions</th>
+                <th className="is-right">Action</th>
               </tr>
             </thead>
             <tbody>
               {loading ? (
-                <tr><td colSpan={8} style={{ textAlign: 'center', padding: 24 }}>Loading warehouses...</td></tr>
+                <tr>
+                  <td colSpan={8} className="hrm-table-empty">
+                    Loading warehouses...
+                  </td>
+                </tr>
               ) : warehouses.length === 0 ? (
-                <tr><td colSpan={8} style={{ textAlign: 'center', padding: 24, color: '#64748b' }}>No warehouses configured yet.</td></tr>
+                <tr>
+                  <td colSpan={8} className="hrm-table-empty">
+                    No warehouses configured yet.
+                  </td>
+                </tr>
               ) : (
                 warehouses.map((w) => (
                   <tr key={w.id}>
                     <td>
-                      <div style={{ fontWeight: 700 }}>
-                        {w.name} {w.isDefault && <span className="erp-badge erp-badge-cyan">Default</span>}
+                      <div className="hrm-contact-cell" style={{ gap: 3 }}>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+                          <span className="hrm-emp-name">{w.name}</span>
+                          {w.isDefault && <span className="hrm-status-pill is-active">Default</span>}
+                        </div>
+                        <span className="hrm-contact-phone">{w.code}</span>
                       </div>
-                      <div style={{ fontSize: 12, color: '#64748b' }}>{w.code}</div>
                     </td>
-                    <td>{w.branch ? `${w.branch.name}` : <span style={{ color: '#94a3b8' }}>Independent</span>}</td>
                     <td>
-                      <div>{[w.city, w.state].filter(Boolean).join(', ') || '—'}</div>
-                      {w.pinCode && <div style={{ fontSize: 11.5, color: '#64748b' }}>PIN: {w.pinCode}</div>}
+                      {w.branch ? (
+                        w.branch.name
+                      ) : (
+                        <span className="hrm-contact-phone">Independent</span>
+                      )}
                     </td>
-                    <td><code>{w.gstin || '—'}</code></td>
                     <td>
-                      <div>{w.contactPerson || '—'}</div>
-                      <div style={{ fontSize: 11.5, color: '#64748b' }}>{w.contactNumber || w.email || ''}</div>
+                      <div className="hrm-contact-cell">
+                        <span className="hrm-cell-text">
+                          {[w.city, w.state].filter(Boolean).join(', ') || '—'}
+                        </span>
+                        {w.pinCode && <span className="hrm-contact-phone">PIN: {w.pinCode}</span>}
+                      </div>
                     </td>
-                    <td className="is-right">
+                    <td>
+                      {w.gstin ? (
+                        <span className="hrm-id-badge">{w.gstin}</span>
+                      ) : (
+                        <span className="hrm-contact-phone">—</span>
+                      )}
+                    </td>
+                    <td>
+                      <div className="hrm-contact-cell">
+                        <span className="hrm-cell-text">{w.contactPerson || '—'}</span>
+                        <span className="hrm-contact-phone">
+                          {w.contactNumber || w.email || ''}
+                        </span>
+                      </div>
+                    </td>
+                    <td className="is-right" style={{ whiteSpace: 'nowrap' }}>
                       {w._count?.locations ?? 0} bins / {w._count?.stockBalances ?? 0} SKUs
                     </td>
                     <td>
-                      <span className={`erp-badge ${w.status === 'ACTIVE' ? 'erp-badge-emerald' : 'erp-badge-rose'}`}>
+                      <span
+                        className={`hrm-status-pill ${
+                          w.status === 'ACTIVE' ? 'is-active' : 'is-inactive'
+                        }`}
+                      >
                         {w.status}
                       </span>
                     </td>
                     <td className="is-right">
-                      <div style={{ display: 'inline-flex', gap: 6 }}>
+                      <div className="hrm-actions-group">
                         <button
                           type="button"
-                          className="erp-btn erp-btn-secondary"
+                          className="erp-btn-icon"
+                          style={{ width: 30, height: 30 }}
+                          title="Edit Warehouse"
+                          aria-label="Edit warehouse"
                           onClick={() => {
                             setEditing(w);
+                            setModalError(null);
                             setForm({
                               name: w.name,
                               code: w.code,
@@ -246,7 +324,14 @@ export const WarehousesPage: React.FC = () => {
                         >
                           <EditIcon size={14} />
                         </button>
-                        <button type="button" className="erp-btn erp-btn-secondary" onClick={() => handleDelete(w)}>
+                        <button
+                          type="button"
+                          className="erp-btn-icon erp-btn-icon-danger"
+                          style={{ width: 30, height: 30 }}
+                          title="Deactivate Warehouse"
+                          aria-label="Deactivate warehouse"
+                          onClick={() => handleDelete(w)}
+                        >
                           <TrashIcon size={14} />
                         </button>
                       </div>
@@ -259,103 +344,245 @@ export const WarehousesPage: React.FC = () => {
         </div>
       </div>
 
-      {showModal && (
-        <div className="erp-modal-overlay" role="dialog" aria-modal="true">
-          <div className="erp-modal" style={{ maxWidth: 680 }}>
-            <div className="erp-modal-header">
-              <h2 className="erp-modal-title">{editing ? 'Edit Warehouse' : 'Create Warehouse'}</h2>
-              <button type="button" className="erp-modal-close" onClick={() => setShowModal(false)}>
-                <XIcon size={18} />
-              </button>
+      {showModal &&
+        createPortal(
+          <div
+            className="erp-modal-overlay"
+            role="dialog"
+            aria-modal="true"
+            onClick={(e) => {
+              if (e.target === e.currentTarget && !saving) setShowModal(false);
+            }}
+          >
+            <div className="erp-modal hrm-edit-modal" style={{ maxWidth: 680, width: '96vw' }}>
+              <div className="hrm-profile-header">
+                <div className="hrm-profile-identity">
+                  <span className="hrm-profile-avatar" aria-hidden="true">
+                    <BuildingIcon size={18} />
+                  </span>
+                  <div className="hrm-profile-heading-group">
+                    <h2 className="hrm-profile-name">
+                      {editing ? 'Edit Warehouse' : 'Create Warehouse'}
+                    </h2>
+                    <div className="hrm-profile-meta">
+                      <span>Branch link, address, GSTIN &amp; contact details</span>
+                    </div>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  className="erp-modal-close"
+                  disabled={saving}
+                  onClick={() => setShowModal(false)}
+                  aria-label="Close modal"
+                >
+                  <XIcon size={18} />
+                </button>
+              </div>
+              <form onSubmit={handleSave} className="hrm-edit-form">
+                <div className="hrm-edit-body">
+                  {modalError && (
+                    <div className="hrm-modal-error" role="alert">
+                      <span>{modalError}</span>
+                    </div>
+                  )}
+                  <div className="hrm-form-stack">
+                    <div className="hrm-form-grid-3">
+                      <div className="hrm-form-field">
+                        <label className="hrm-form-label">Warehouse Name *</label>
+                        <input
+                          className="hrm-form-control"
+                          required
+                          value={form.name}
+                          onChange={(e) => setForm({ ...form, name: e.target.value })}
+                        />
+                      </div>
+                      <div className="hrm-form-field">
+                        <label className="hrm-form-label">Warehouse Code *</label>
+                        <input
+                          className="hrm-form-control"
+                          required
+                          value={form.code}
+                          onChange={(e) => setForm({ ...form, code: e.target.value })}
+                          placeholder="WH-CHN-01"
+                        />
+                      </div>
+                      <div className="hrm-form-field">
+                        <label className="hrm-form-label">Link CRM Branch</label>
+                        <select
+                          className="hrm-form-control"
+                          value={form.branchId}
+                          onChange={(e) => handleBranchPick(e.target.value)}
+                        >
+                          <option value="">None (Standalone)</option>
+                          {branches.map((br) => (
+                            <option key={br.id} value={br.id}>
+                              {br.name} ({br.state || 'IN'})
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+                    </div>
+
+                    <div className="hrm-form-grid-3">
+                      <div className="hrm-form-field">
+                        <label className="hrm-form-label">City</label>
+                        <input
+                          className="hrm-form-control"
+                          value={form.city}
+                          onChange={(e) => setForm({ ...form, city: e.target.value })}
+                        />
+                      </div>
+                      <div className="hrm-form-field">
+                        <label className="hrm-form-label">State</label>
+                        <select
+                          className="hrm-form-control"
+                          value={form.state}
+                          onChange={(e) => setForm({ ...form, state: e.target.value })}
+                        >
+                          {INDIAN_STATES.map((s) => (
+                            <option key={s} value={s}>
+                              {s}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+                      <div className="hrm-form-field">
+                        <label className="hrm-form-label">PIN Code</label>
+                        <input
+                          className="hrm-form-control"
+                          maxLength={6}
+                          value={form.pinCode}
+                          onChange={(e) => setForm({ ...form, pinCode: e.target.value })}
+                          placeholder="600001"
+                        />
+                      </div>
+                    </div>
+
+                    <div className="hrm-form-grid-3">
+                      <div className="hrm-form-field">
+                        <label className="hrm-form-label">GSTIN (Optional)</label>
+                        <input
+                          className="hrm-form-control"
+                          maxLength={15}
+                          value={form.gstin}
+                          onChange={(e) =>
+                            setForm({ ...form, gstin: e.target.value.toUpperCase() })
+                          }
+                          placeholder="33AABCU9603R1ZM"
+                        />
+                      </div>
+                      <div className="hrm-form-field">
+                        <label className="hrm-form-label">Contact Person</label>
+                        <input
+                          className="hrm-form-control"
+                          value={form.contactPerson}
+                          onChange={(e) => setForm({ ...form, contactPerson: e.target.value })}
+                        />
+                      </div>
+                      <div className="hrm-form-field">
+                        <label className="hrm-form-label">Contact Number</label>
+                        <input
+                          className="hrm-form-control"
+                          value={form.contactNumber}
+                          onChange={(e) => setForm({ ...form, contactNumber: e.target.value })}
+                        />
+                      </div>
+                    </div>
+
+                    <div className="hrm-form-grid-2">
+                      <div className="hrm-form-field">
+                        <label className="hrm-form-label">Email</label>
+                        <input
+                          type="email"
+                          className="hrm-form-control"
+                          value={form.email}
+                          onChange={(e) => setForm({ ...form, email: e.target.value })}
+                        />
+                      </div>
+                      <div className="hrm-form-field">
+                        <label className="hrm-form-label">Status</label>
+                        <select
+                          className="hrm-form-control"
+                          value={form.status}
+                          onChange={(e) => setForm({ ...form, status: e.target.value as any })}
+                        >
+                          <option value="ACTIVE">ACTIVE</option>
+                          <option value="INACTIVE">INACTIVE</option>
+                        </select>
+                      </div>
+                    </div>
+
+                    <div className="hrm-form-field">
+                      <label className="hrm-form-label">Street Address</label>
+                      <input
+                        className="hrm-form-control"
+                        value={form.address}
+                        onChange={(e) => setForm({ ...form, address: e.target.value })}
+                      />
+                    </div>
+
+                    <label className="hrm-check-card">
+                      <input
+                        type="checkbox"
+                        checked={form.isDefault}
+                        onChange={(e) => setForm({ ...form, isDefault: e.target.checked })}
+                      />
+                      <span>Set as Default Warehouse for stock &amp; purchasing</span>
+                    </label>
+                  </div>
+                </div>
+                <div className="hrm-edit-footer">
+                  <button
+                    type="button"
+                    className="erp-btn erp-btn-secondary"
+                    disabled={saving}
+                    onClick={() => setShowModal(false)}
+                  >
+                    Cancel
+                  </button>
+                  <button type="submit" className="erp-btn erp-btn-primary" disabled={saving}>
+                    {saving ? 'Saving...' : 'Save Warehouse'}
+                  </button>
+                </div>
+              </form>
             </div>
-            <form onSubmit={handleSave}>
-              <div className="erp-modal-body">
-                <div className="erp-form-row">
-                  <div className="erp-form-group">
-                    <label className="erp-label">Warehouse Name *</label>
-                    <input className="erp-input" required value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} />
-                  </div>
-                  <div className="erp-form-group">
-                    <label className="erp-label">Warehouse Code *</label>
-                    <input className="erp-input" required value={form.code} onChange={(e) => setForm({ ...form, code: e.target.value })} placeholder="WH-CHN-01" />
-                  </div>
-                  <div className="erp-form-group">
-                    <label className="erp-label">Link Existing CRM Branch</label>
-                    <select className="erp-select" value={form.branchId} onChange={(e) => handleBranchPick(e.target.value)}>
-                      <option value="">None (Standalone Warehouse)</option>
-                      {branches.map((br) => (
-                        <option key={br.id} value={br.id}>{br.name} ({br.state || 'IN'})</option>
-                      ))}
-                    </select>
-                  </div>
-                </div>
+          </div>,
+          document.body,
+        )}
 
-                <div className="erp-form-row">
-                  <div className="erp-form-group">
-                    <label className="erp-label">City</label>
-                    <input className="erp-input" value={form.city} onChange={(e) => setForm({ ...form, city: e.target.value })} />
-                  </div>
-                  <div className="erp-form-group">
-                    <label className="erp-label">State (GST Place of Supply)</label>
-                    <select className="erp-select" value={form.state} onChange={(e) => setForm({ ...form, state: e.target.value })}>
-                      {INDIAN_STATES.map((s) => (
-                        <option key={s} value={s}>{s}</option>
-                      ))}
-                    </select>
-                  </div>
-                  <div className="erp-form-group">
-                    <label className="erp-label">PIN Code</label>
-                    <input className="erp-input" maxLength={6} value={form.pinCode} onChange={(e) => setForm({ ...form, pinCode: e.target.value })} placeholder="600001" />
-                  </div>
-                </div>
-
-                <div className="erp-form-row">
-                  <div className="erp-form-group">
-                    <label className="erp-label">GSTIN (Optional)</label>
-                    <input className="erp-input" maxLength={15} value={form.gstin} onChange={(e) => setForm({ ...form, gstin: e.target.value.toUpperCase() })} placeholder="33AABCU9603R1ZM" />
-                  </div>
-                  <div className="erp-form-group">
-                    <label className="erp-label">Contact Person</label>
-                    <input className="erp-input" value={form.contactPerson} onChange={(e) => setForm({ ...form, contactPerson: e.target.value })} />
-                  </div>
-                  <div className="erp-form-group">
-                    <label className="erp-label">Contact Number</label>
-                    <input className="erp-input" value={form.contactNumber} onChange={(e) => setForm({ ...form, contactNumber: e.target.value })} />
-                  </div>
-                </div>
-
-                <div className="erp-form-row">
-                  <div className="erp-form-group">
-                    <label className="erp-label">Email</label>
-                    <input type="email" className="erp-input" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} />
-                  </div>
-                  <div className="erp-form-group">
-                    <label className="erp-label">Status</label>
-                    <select className="erp-select" value={form.status} onChange={(e) => setForm({ ...form, status: e.target.value as any })}>
-                      <option value="ACTIVE">ACTIVE</option>
-                      <option value="INACTIVE">INACTIVE</option>
-                    </select>
-                  </div>
-                </div>
-
-                <div className="erp-form-group">
-                  <label className="erp-label">Street Address</label>
-                  <input className="erp-input" value={form.address} onChange={(e) => setForm({ ...form, address: e.target.value })} />
-                </div>
-
-                <label style={{ display: 'inline-flex', alignItems: 'center', gap: 8, fontSize: 13 }}>
-                  <input type="checkbox" checked={form.isDefault} onChange={(e) => setForm({ ...form, isDefault: e.target.checked })} />
-                  Set as Default Warehouse for stock & purchasing
-                </label>
+      {(success || error) &&
+        createPortal(
+          <div className="hrm-toast-stack" aria-live="polite">
+            {error && (
+              <div className="hrm-toast is-error" role="alert">
+                <span>{error}</span>
+                <button
+                  type="button"
+                  className="hrm-toast-close"
+                  onClick={() => setError(null)}
+                  aria-label="Dismiss error"
+                >
+                  <XIcon size={14} />
+                </button>
               </div>
-              <div className="erp-modal-footer">
-                <button type="button" className="erp-btn erp-btn-secondary" onClick={() => setShowModal(false)}>Cancel</button>
-                <button type="submit" className="erp-btn erp-btn-primary" disabled={saving}>{saving ? 'Saving...' : 'Save Warehouse'}</button>
+            )}
+            {success && (
+              <div className="hrm-toast is-success" role="status">
+                <span>{success}</span>
+                <button
+                  type="button"
+                  className="hrm-toast-close"
+                  onClick={() => setSuccess(null)}
+                  aria-label="Dismiss notification"
+                >
+                  <XIcon size={14} />
+                </button>
               </div>
-            </form>
-          </div>
-        </div>
-      )}
+            )}
+          </div>,
+          document.body,
+        )}
     </InventoryLayout>
   );
 };

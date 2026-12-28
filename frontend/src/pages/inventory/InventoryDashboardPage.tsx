@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { Link } from 'react-router-dom';
 import { InventoryLayout } from './InventoryLayout';
 import { inventoryService } from '../../services/inventory.service';
@@ -19,6 +20,7 @@ import {
   DollarSignIcon,
   BarChart2Icon,
   ArrowRightIcon,
+  XIcon,
 } from '../../components/common/Icons';
 
 export const InventoryDashboardPage: React.FC = () => {
@@ -69,165 +71,246 @@ export const InventoryDashboardPage: React.FC = () => {
   return (
     <InventoryLayout
       title="Inventory Dashboard"
-      subtitle="Live PostgreSQL valuation, warehouse distribution, stock velocity & replenishment alerts"
       actions={
-        <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
+        <>
           <Link to="/inventory/products" className="erp-btn erp-btn-primary">
-            Manage Products <ArrowRightIcon size={14} />
+            <span>Manage Products</span>
+            <ArrowRightIcon size={14} />
           </Link>
-          <button type="button" className="erp-btn erp-btn-secondary" onClick={loadData} disabled={loading}>
-            <RefreshCwIcon size={15} /> Refresh
+          <button
+            type="button"
+            className="erp-btn erp-btn-secondary"
+            onClick={loadData}
+            disabled={loading}
+          >
+            <RefreshCwIcon size={15} className={loading ? 'icon-spin' : ''} />
+            <span>Refresh</span>
           </button>
-        </div>
+        </>
       }
     >
       {/* Filters Bar */}
       <div className="hrm-toolbar-card">
-        <div className="hrm-toolbar-controls" style={{ flexWrap: 'wrap', gap: 12, width: '100%' }}>
-          <select
-            className="hrm-filter-select"
-            value={warehouseId}
-            onChange={(e) => setWarehouseId(e.target.value)}
-            aria-label="Filter by Warehouse"
-          >
-            <option value="">All Warehouses</option>
-            {warehouses.map((w) => (
-              <option key={w.id} value={w.id}>
-                {w.name} ({w.code})
-              </option>
-            ))}
-          </select>
+        <div
+          style={{
+            display: 'grid',
+            gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))',
+            gap: 12,
+            width: '100%',
+            alignItems: 'end',
+          }}
+        >
+          <div className="hrm-form-field">
+            <label className="hrm-form-label" style={{ fontSize: 11 }}>
+              Warehouse
+            </label>
+            <select
+              className="hrm-form-control"
+              style={{ height: 38 }}
+              value={warehouseId}
+              onChange={(e) => setWarehouseId(e.target.value)}
+              aria-label="Filter by Warehouse"
+            >
+              <option value="">All Warehouses</option>
+              {warehouses.map((w) => (
+                <option key={w.id} value={w.id}>
+                  {w.name} ({w.code})
+                </option>
+              ))}
+            </select>
+          </div>
 
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-            <label style={{ fontSize: 12.5, fontWeight: 600, color: '#475569' }}>From:</label>
+          <div className="hrm-form-field">
+            <label className="hrm-form-label" style={{ fontSize: 11 }}>
+              From Date
+            </label>
             <input
               type="date"
-              className="erp-input"
-              style={{ width: 'auto', padding: '7px 10px' }}
+              className="hrm-form-control"
+              style={{ height: 38 }}
               value={fromDate}
               onChange={(e) => setFromDate(e.target.value)}
             />
           </div>
 
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-            <label style={{ fontSize: 12.5, fontWeight: 600, color: '#475569' }}>To:</label>
+          <div className="hrm-form-field">
+            <label className="hrm-form-label" style={{ fontSize: 11 }}>
+              To Date
+            </label>
             <input
               type="date"
-              className="erp-input"
-              style={{ width: 'auto', padding: '7px 10px' }}
+              className="hrm-form-control"
+              style={{ height: 38 }}
               value={toDate}
               onChange={(e) => setToDate(e.target.value)}
             />
           </div>
 
           {(warehouseId || fromDate || toDate) && (
-            <button
-              type="button"
-              className="erp-btn erp-btn-secondary"
-              onClick={() => {
-                setWarehouseId('');
-                setFromDate('');
-                setToDate('');
-              }}
-            >
-              Clear Filters
-            </button>
+            <div style={{ display: 'flex', alignItems: 'flex-end' }}>
+              <button
+                type="button"
+                className="erp-btn erp-btn-secondary"
+                style={{ height: 38 }}
+                onClick={() => {
+                  setWarehouseId('');
+                  setFromDate('');
+                  setToDate('');
+                }}
+              >
+                Clear Filters
+              </button>
+            </div>
           )}
         </div>
       </div>
 
-      {error && (
-        <div className="erp-alert erp-alert-danger" style={{ padding: 14, borderRadius: 10, background: '#ffe4e6', color: '#be123c' }}>
-          {error}
-        </div>
-      )}
-
-      {/* 8 Core Summary KPI Cards */}
-      <div className="erp-stats-grid">
-        <div className="erp-stat-card">
-          <div className="erp-stat-header">
-            <span>Total Products</span>
-            <BriefcaseIcon size={16} />
+      {/* 8 Core Summary KPI Cards (Unified CRM Green Theme) */}
+      <div className="hrm-kpi-grid">
+        <div
+          className="hrm-kpi-card"
+          style={{
+            ['--kpi-accent' as any]: '#10b981',
+            ['--kpi-accent-soft' as any]: 'rgba(16, 185, 129, 0.12)',
+          }}
+        >
+          <div className="hrm-kpi-top">
+            <span className="hrm-kpi-label">Total Products</span>
+            <span className="hrm-kpi-icon-box">
+              <BriefcaseIcon size={18} />
+            </span>
           </div>
-          <div className="erp-stat-value">{loading ? '—' : cards?.totalProducts ?? 0}</div>
-          <div className="erp-stat-footer">
-            <span>Categories: {cards?.totalCategories ?? 0}</span>
-          </div>
-        </div>
-
-        <div className="erp-stat-card">
-          <div className="erp-stat-header">
-            <span>Total Warehouses</span>
-            <BuildingIcon size={16} />
-          </div>
-          <div className="erp-stat-value">{loading ? '—' : cards?.totalWarehouses ?? 0}</div>
-          <div className="erp-stat-footer">
-            <span>Suppliers: {cards?.totalSuppliers ?? 0} • Customers: {cards?.totalCustomers ?? 0}</span>
-          </div>
+          <div className="hrm-kpi-value">{loading ? '—' : cards?.totalProducts ?? 0}</div>
+          <div className="hrm-kpi-sub">Categories: {cards?.totalCategories ?? 0}</div>
         </div>
 
-        <div className="erp-stat-card">
-          <div className="erp-stat-header">
-            <span>Total Stock Quantity</span>
-            <TagIcon size={16} />
+        <div
+          className="hrm-kpi-card"
+          style={{
+            ['--kpi-accent' as any]: '#059669',
+            ['--kpi-accent-soft' as any]: 'rgba(5, 150, 105, 0.12)',
+          }}
+        >
+          <div className="hrm-kpi-top">
+            <span className="hrm-kpi-label">Total Warehouses</span>
+            <span className="hrm-kpi-icon-box">
+              <BuildingIcon size={18} />
+            </span>
           </div>
-          <div className="erp-stat-value">{loading ? '—' : formatQty(cards?.totalStockQuantity)}</div>
-          <div className="erp-stat-footer">Physical units across active stores</div>
+          <div className="hrm-kpi-value">{loading ? '—' : cards?.totalWarehouses ?? 0}</div>
+          <div className="hrm-kpi-sub">
+            Suppliers: {cards?.totalSuppliers ?? 0} · Customers: {cards?.totalCustomers ?? 0}
+          </div>
         </div>
 
-        <div className="erp-stat-card">
-          <div className="erp-stat-header">
-            <span>Total Inventory Valuation</span>
-            <DollarSignIcon size={16} />
+        <div
+          className="hrm-kpi-card"
+          style={{
+            ['--kpi-accent' as any]: '#10b981',
+            ['--kpi-accent-soft' as any]: 'rgba(16, 185, 129, 0.12)',
+          }}
+        >
+          <div className="hrm-kpi-top">
+            <span className="hrm-kpi-label">Stock Quantity</span>
+            <span className="hrm-kpi-icon-box">
+              <TagIcon size={18} />
+            </span>
           </div>
-          <div className="erp-stat-value" style={{ fontSize: 22 }}>
+          <div className="hrm-kpi-value">
+            {loading ? '—' : formatQty(cards?.totalStockQuantity)}
+          </div>
+          <div className="hrm-kpi-sub">Physical units across stores</div>
+        </div>
+
+        <div
+          className="hrm-kpi-card"
+          style={{
+            ['--kpi-accent' as any]: '#059669',
+            ['--kpi-accent-soft' as any]: 'rgba(5, 150, 105, 0.12)',
+          }}
+        >
+          <div className="hrm-kpi-top">
+            <span className="hrm-kpi-label">Inventory Valuation</span>
+            <span className="hrm-kpi-icon-box">
+              <DollarSignIcon size={18} />
+            </span>
+          </div>
+          <div className="hrm-kpi-value" style={{ fontSize: 22 }}>
             {loading ? '—' : formatInr(cards?.totalInventoryValuation)}
           </div>
-          <div className="erp-stat-footer">Live INR stock ledger value</div>
+          <div className="hrm-kpi-sub">Live INR stock ledger value</div>
         </div>
 
-        <div className="erp-stat-card erp-stat-card-tinted">
-          <div className="erp-stat-header">
-            <span>Low Stock Products</span>
-            <AlertCircleIcon size={16} />
+        <div
+          className="hrm-kpi-card"
+          style={{
+            ['--kpi-accent' as any]: '#10b981',
+            ['--kpi-accent-soft' as any]: 'rgba(16, 185, 129, 0.12)',
+          }}
+        >
+          <div className="hrm-kpi-top">
+            <span className="hrm-kpi-label">Low Stock Products</span>
+            <span className="hrm-kpi-icon-box">
+              <AlertCircleIcon size={18} />
+            </span>
           </div>
-          <div className="erp-stat-value" style={{ color: '#b45309' }}>
-            {loading ? '—' : cards?.lowStockProducts ?? 0}
-          </div>
-          <div className="erp-stat-footer">At or below reorder threshold</div>
+          <div className="hrm-kpi-value">{loading ? '—' : cards?.lowStockProducts ?? 0}</div>
+          <div className="hrm-kpi-sub">At or below reorder threshold</div>
         </div>
 
-        <div className="erp-stat-card erp-stat-card-tinted">
-          <div className="erp-stat-header">
-            <span>Out of Stock Products</span>
-            <AlertCircleIcon size={16} />
+        <div
+          className="hrm-kpi-card"
+          style={{
+            ['--kpi-accent' as any]: '#059669',
+            ['--kpi-accent-soft' as any]: 'rgba(5, 150, 105, 0.12)',
+          }}
+        >
+          <div className="hrm-kpi-top">
+            <span className="hrm-kpi-label">Out of Stock</span>
+            <span className="hrm-kpi-icon-box">
+              <AlertCircleIcon size={18} />
+            </span>
           </div>
-          <div className="erp-stat-value" style={{ color: '#be123c' }}>
-            {loading ? '—' : cards?.outOfStockProducts ?? 0}
-          </div>
-          <div className="erp-stat-footer">Zero physical quantity</div>
+          <div className="hrm-kpi-value">{loading ? '—' : cards?.outOfStockProducts ?? 0}</div>
+          <div className="hrm-kpi-sub">Zero physical quantity</div>
         </div>
 
-        <div className="erp-stat-card">
-          <div className="erp-stat-header">
-            <span>Active Suppliers</span>
-            <UsersIcon size={16} />
+        <div
+          className="hrm-kpi-card"
+          style={{
+            ['--kpi-accent' as any]: '#10b981',
+            ['--kpi-accent-soft' as any]: 'rgba(16, 185, 129, 0.12)',
+          }}
+        >
+          <div className="hrm-kpi-top">
+            <span className="hrm-kpi-label">Active Suppliers</span>
+            <span className="hrm-kpi-icon-box">
+              <UsersIcon size={18} />
+            </span>
           </div>
-          <div className="erp-stat-value">{loading ? '—' : cards?.totalSuppliers ?? 0}</div>
-          <div className="erp-stat-footer">
+          <div className="hrm-kpi-value">{loading ? '—' : cards?.totalSuppliers ?? 0}</div>
+          <div className="hrm-kpi-sub">
             <Link to="/inventory/suppliers" style={{ color: '#059669', fontWeight: 600 }}>
-              View Supplier Directory →
+              View Directory →
             </Link>
           </div>
         </div>
 
-        <div className="erp-stat-card">
-          <div className="erp-stat-header">
-            <span>Linked GST Customers</span>
-            <UsersIcon size={16} />
+        <div
+          className="hrm-kpi-card"
+          style={{
+            ['--kpi-accent' as any]: '#059669',
+            ['--kpi-accent-soft' as any]: 'rgba(5, 150, 105, 0.12)',
+          }}
+        >
+          <div className="hrm-kpi-top">
+            <span className="hrm-kpi-label">Linked Customers</span>
+            <span className="hrm-kpi-icon-box">
+              <UsersIcon size={18} />
+            </span>
           </div>
-          <div className="erp-stat-value">{loading ? '—' : cards?.totalCustomers ?? 0}</div>
-          <div className="erp-stat-footer">
+          <div className="hrm-kpi-value">{loading ? '—' : cards?.totalCustomers ?? 0}</div>
+          <div className="hrm-kpi-sub">
             <Link to="/inventory/customers" style={{ color: '#059669', fontWeight: 600 }}>
               View CRM Customers →
             </Link>
@@ -235,80 +318,189 @@ export const InventoryDashboardPage: React.FC = () => {
         </div>
       </div>
 
-      {/* Charts Row: Monthly Purchase vs Sales + Stock Inward vs Outward */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(360px, 1fr))', gap: 20 }}>
-        <div className="hrm-table-card" style={{ padding: 20 }}>
-          <h3 style={{ margin: '0 0 14px', fontSize: 15.5, color: '#062E03', display: 'flex', alignItems: 'center', gap: 8 }}>
-            <BarChart2Icon size={16} /> Monthly Purchase vs Sales Summary
-          </h3>
-          {(summary?.monthlyPurchaseSummary || []).length === 0 ? (
-            <p style={{ color: '#64748b', fontSize: 13 }}>No transaction periods in selected date window.</p>
-          ) : (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-              {summary?.monthlyPurchaseSummary.map((po, idx) => {
-                const so = summary?.monthlySalesSummary[idx];
-                const poPct = Math.min(100, Math.round((po.totalAmount / maxPurchase) * 100));
-                const soPct = Math.min(100, Math.round(((so?.totalAmount || 0) / maxPurchase) * 100));
-                return (
-                  <div key={po.month} style={{ fontSize: 12.5 }}>
-                    <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 4 }}>
-                      <strong>{po.month}</strong>
-                      <span style={{ color: '#475569' }}>
-                        PO: {formatInr(po.totalAmount)} ({po.count}) | SO: {formatInr(so?.totalAmount || 0)} ({so?.count || 0})
+      {/* Charts Row */}
+      <div
+        style={{
+          display: 'grid',
+          gridTemplateColumns: 'repeat(auto-fit, minmax(360px, 1fr))',
+          gap: 16,
+        }}
+      >
+        <div className="hrm-table-card">
+          <div className="hrm-panel-header">
+            <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
+              <BarChart2Icon size={16} />
+              <span>Monthly Purchase vs Sales Summary</span>
+            </span>
+            <div style={{ display: 'inline-flex', gap: 8, fontSize: 11.5, fontWeight: 600 }}>
+              <span style={{ color: '#059669' }}>● PO</span>
+              <span style={{ color: '#34d399' }}>● SO</span>
+            </div>
+          </div>
+          <div style={{ padding: 18 }}>
+            {(summary?.monthlyPurchaseSummary || []).length === 0 ? (
+              <div className="hrm-table-empty" style={{ padding: 20 }}>
+                No transaction periods in selected date window.
+              </div>
+            ) : (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+                {summary?.monthlyPurchaseSummary.map((po, idx) => {
+                  const so = summary?.monthlySalesSummary[idx];
+                  const poPct = Math.min(100, Math.round((po.totalAmount / maxPurchase) * 100));
+                  const soPct = Math.min(
+                    100,
+                    Math.round(((so?.totalAmount || 0) / maxPurchase) * 100),
+                  );
+                  return (
+                    <div key={po.month} style={{ fontSize: 12.5 }}>
+                      <div
+                        style={{
+                          display: 'flex',
+                          justifyContent: 'space-between',
+                          marginBottom: 5,
+                        }}
+                      >
+                        <strong>{po.month}</strong>
+                        <span style={{ color: '#64748b' }}>
+                          PO: {formatInr(po.totalAmount)} ({po.count}) · SO:{' '}
+                          {formatInr(so?.totalAmount || 0)} ({so?.count || 0})
+                        </span>
+                      </div>
+                      <div style={{ display: 'grid', gap: 4 }}>
+                        <div
+                          style={{
+                            height: 7,
+                            background: 'rgba(16, 185, 129, 0.12)',
+                            borderRadius: 9999,
+                            overflow: 'hidden',
+                          }}
+                        >
+                          <div
+                            style={{
+                              width: `${poPct}%`,
+                              height: '100%',
+                              background: '#059669',
+                              borderRadius: 9999,
+                            }}
+                          />
+                        </div>
+                        <div
+                          style={{
+                            height: 7,
+                            background: 'rgba(16, 185, 129, 0.12)',
+                            borderRadius: 9999,
+                            overflow: 'hidden',
+                          }}
+                        >
+                          <div
+                            style={{
+                              width: `${soPct}%`,
+                              height: '100%',
+                              background: '#34d399',
+                              borderRadius: 9999,
+                            }}
+                          />
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+        </div>
+
+        <div className="hrm-table-card">
+          <div className="hrm-panel-header">
+            <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
+              <TrendingUpIcon size={16} />
+              <span>Stock Inward vs Outward Movement</span>
+            </span>
+            <div style={{ display: 'inline-flex', gap: 8, fontSize: 11.5, fontWeight: 600 }}>
+              <span style={{ color: '#10b981' }}>● Inward</span>
+              <span style={{ color: '#065f46' }}>● Outward</span>
+            </div>
+          </div>
+          <div style={{ padding: 18 }}>
+            {(summary?.stockInwardVsOutward || []).length === 0 ? (
+              <div className="hrm-table-empty" style={{ padding: 20 }}>
+                No stock ledger movements recorded yet.
+              </div>
+            ) : (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+                {summary?.stockInwardVsOutward.map((m) => (
+                  <div key={m.month} style={{ fontSize: 12.5 }}>
+                    <div
+                      style={{
+                        display: 'flex',
+                        justifyContent: 'space-between',
+                        marginBottom: 5,
+                      }}
+                    >
+                      <strong>{m.month}</strong>
+                      <span style={{ color: '#64748b' }}>
+                        In: +{formatQty(m.inwardQty)} · Out: -{formatQty(m.outwardQty)}
                       </span>
                     </div>
                     <div style={{ display: 'grid', gap: 4 }}>
-                      <div style={{ height: 7, background: '#f1f5f9', borderRadius: 6, overflow: 'hidden' }}>
-                        <div style={{ width: `${poPct}%`, height: '100%', background: '#0ea5e9' }} />
+                      <div
+                        style={{
+                          height: 7,
+                          background: 'rgba(16, 185, 129, 0.12)',
+                          borderRadius: 9999,
+                          overflow: 'hidden',
+                        }}
+                      >
+                        <div
+                          style={{
+                            width: `${Math.round((m.inwardQty / maxMovement) * 100)}%`,
+                            height: '100%',
+                            background: '#10b981',
+                            borderRadius: 9999,
+                          }}
+                        />
                       </div>
-                      <div style={{ height: 7, background: '#f1f5f9', borderRadius: 6, overflow: 'hidden' }}>
-                        <div style={{ width: `${soPct}%`, height: '100%', background: '#10b981' }} />
+                      <div
+                        style={{
+                          height: 7,
+                          background: 'rgba(16, 185, 129, 0.12)',
+                          borderRadius: 9999,
+                          overflow: 'hidden',
+                        }}
+                      >
+                        <div
+                          style={{
+                            width: `${Math.round((m.outwardQty / maxMovement) * 100)}%`,
+                            height: '100%',
+                            background: '#065f46',
+                            borderRadius: 9999,
+                          }}
+                        />
                       </div>
                     </div>
                   </div>
-                );
-              })}
-            </div>
-          )}
-        </div>
-
-        <div className="hrm-table-card" style={{ padding: 20 }}>
-          <h3 style={{ margin: '0 0 14px', fontSize: 15.5, color: '#062E03', display: 'flex', alignItems: 'center', gap: 8 }}>
-            <TrendingUpIcon size={16} /> Stock Inward vs Outward Movement
-          </h3>
-          {(summary?.stockInwardVsOutward || []).length === 0 ? (
-            <p style={{ color: '#64748b', fontSize: 13 }}>No stock ledger movements recorded yet.</p>
-          ) : (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-              {summary?.stockInwardVsOutward.map((m) => (
-                <div key={m.month} style={{ fontSize: 12.5 }}>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 4 }}>
-                    <strong>{m.month}</strong>
-                    <span style={{ color: '#475569' }}>
-                      In: +{formatQty(m.inwardQty)} | Out: -{formatQty(m.outwardQty)}
-                    </span>
-                  </div>
-                  <div style={{ display: 'grid', gap: 4 }}>
-                    <div style={{ height: 7, background: '#f1f5f9', borderRadius: 6, overflow: 'hidden' }}>
-                      <div style={{ width: `${Math.round((m.inwardQty / maxMovement) * 100)}%`, height: '100%', background: '#10b981' }} />
-                    </div>
-                    <div style={{ height: 7, background: '#f1f5f9', borderRadius: 6, overflow: 'hidden' }}>
-                      <div style={{ width: `${Math.round((m.outwardQty / maxMovement) * 100)}%`, height: '100%', background: '#f59e0b' }} />
-                    </div>
-                  </div>
-                </div>
-              ))}
-            </div>
-          )}
+                ))}
+              </div>
+            )}
+          </div>
         </div>
       </div>
 
       {/* Warehouse Distribution & Low Stock Alerts */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(360px, 1fr))', gap: 20 }}>
-        <div className="hrm-table-card" style={{ padding: 20 }}>
-          <h3 style={{ margin: '0 0 12px', fontSize: 15.5, color: '#062E03' }}>
-            Warehouse-wise Stock Distribution
-          </h3>
+      <div
+        style={{
+          display: 'grid',
+          gridTemplateColumns: 'repeat(auto-fit, minmax(360px, 1fr))',
+          gap: 16,
+        }}
+      >
+        <div className="hrm-table-card">
+          <div className="hrm-panel-header">
+            <span>Warehouse-wise Stock Distribution</span>
+            <span className="hrm-count-pill">
+              {(summary?.warehouseDistribution || []).length} stores
+            </span>
+          </div>
           <div className="hrm-table-scroll">
             <table className="hrm-data-table">
               <thead>
@@ -323,7 +515,7 @@ export const InventoryDashboardPage: React.FC = () => {
               <tbody>
                 {(summary?.warehouseDistribution || []).length === 0 ? (
                   <tr>
-                    <td colSpan={5} style={{ textAlign: 'center', color: '#64748b' }}>
+                    <td colSpan={5} className="hrm-table-empty">
                       No active warehouses created yet.
                     </td>
                   </tr>
@@ -331,13 +523,19 @@ export const InventoryDashboardPage: React.FC = () => {
                   summary?.warehouseDistribution.map((w) => (
                     <tr key={w.warehouseId}>
                       <td>
-                        <strong>{w.name}</strong>
-                        <div style={{ fontSize: 11.5, color: '#64748b' }}>{w.code}</div>
+                        <div className="hrm-contact-cell">
+                          <span className="hrm-emp-name">{w.name}</span>
+                          <span className="hrm-contact-phone">{w.code}</span>
+                        </div>
                       </td>
                       <td>{w.state || '—'}</td>
                       <td className="is-right">{w.productCount}</td>
                       <td className="is-right">{formatQty(w.totalQty)}</td>
-                      <td className="is-right">{formatInr(w.totalValue)}</td>
+                      <td className="is-right">
+                        <span className="hrm-salary-val" style={{ color: '#059669' }}>
+                          {formatInr(w.totalValue)}
+                        </span>
+                      </td>
                     </tr>
                   ))
                 )}
@@ -346,10 +544,11 @@ export const InventoryDashboardPage: React.FC = () => {
           </div>
         </div>
 
-        <div className="hrm-table-card" style={{ padding: 20 }}>
-          <h3 style={{ margin: '0 0 12px', fontSize: 15.5, color: '#062E03' }}>
-            Low Stock & Out of Stock Alerts
-          </h3>
+        <div className="hrm-table-card">
+          <div className="hrm-panel-header">
+            <span>Low Stock &amp; Out of Stock Alerts</span>
+            <span className="hrm-count-pill">{(summary?.lowStockAlerts || []).length} alerts</span>
+          </div>
           <div className="hrm-table-scroll">
             <table className="hrm-data-table">
               <thead>
@@ -363,7 +562,7 @@ export const InventoryDashboardPage: React.FC = () => {
               <tbody>
                 {(summary?.lowStockAlerts || []).length === 0 ? (
                   <tr>
-                    <td colSpan={4} style={{ textAlign: 'center', color: '#64748b' }}>
+                    <td colSpan={4} className="hrm-table-empty">
                       All active products are adequately stocked.
                     </td>
                   </tr>
@@ -371,8 +570,10 @@ export const InventoryDashboardPage: React.FC = () => {
                   summary?.lowStockAlerts.map((item) => (
                     <tr key={item.productId}>
                       <td>
-                        <strong>{item.name}</strong>
-                        <div style={{ fontSize: 11.5, color: '#64748b' }}>{item.sku}</div>
+                        <div className="hrm-contact-cell">
+                          <span className="hrm-emp-name">{item.name}</span>
+                          <span className="hrm-contact-phone">{item.sku}</span>
+                        </div>
                       </td>
                       <td className="is-right">
                         {formatQty(item.currentStock)} {item.unitSymbol}
@@ -380,8 +581,8 @@ export const InventoryDashboardPage: React.FC = () => {
                       <td className="is-right">{formatQty(item.reorderLevel)}</td>
                       <td>
                         <span
-                          className={`erp-badge ${
-                            item.stockStatus === 'OUT_OF_STOCK' ? 'erp-badge-rose' : 'erp-badge-amber'
+                          className={`hrm-status-pill ${
+                            item.stockStatus === 'OUT_OF_STOCK' ? 'is-terminated' : 'is-leave'
                           }`}
                         >
                           {item.stockStatus.replace(/_/g, ' ')}
@@ -397,32 +598,78 @@ export const InventoryDashboardPage: React.FC = () => {
       </div>
 
       {/* Top/Slow Moving & Recent Activity */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(360px, 1fr))', gap: 20 }}>
-        <div className="hrm-table-card" style={{ padding: 20 }}>
-          <h3 style={{ margin: '0 0 12px', fontSize: 15.5, color: '#062E03' }}>Top Moving vs Slow Moving</h3>
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 14 }}>
+      <div
+        style={{
+          display: 'grid',
+          gridTemplateColumns: 'repeat(auto-fit, minmax(360px, 1fr))',
+          gap: 16,
+        }}
+      >
+        <div className="hrm-table-card">
+          <div className="hrm-panel-header">
+            <span>Top Moving vs Slow Moving</span>
+          </div>
+          <div style={{ padding: 18, display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 16 }}>
             <div>
-              <div style={{ fontSize: 12, fontWeight: 700, color: '#047857', marginBottom: 8 }}>TOP MOVING</div>
+              <div
+                style={{
+                  fontSize: 11.5,
+                  fontWeight: 700,
+                  color: '#059669',
+                  letterSpacing: '0.04em',
+                  marginBottom: 8,
+                }}
+              >
+                TOP MOVING
+              </div>
               {(summary?.topMovingProducts || []).length === 0 ? (
-                <div style={{ fontSize: 12.5, color: '#64748b' }}>No outward movement yet.</div>
+                <div className="hrm-contact-phone">No outward movement yet.</div>
               ) : (
                 summary?.topMovingProducts.map((p) => (
-                  <div key={p.productId} style={{ padding: '6px 0', borderBottom: '1px solid #f1f5f9', fontSize: 12.5 }}>
-                    <div style={{ fontWeight: 600 }}>{p.name}</div>
-                    <div style={{ color: '#64748b' }}>Out: {formatQty(p.outwardQty)} {p.unitSymbol}</div>
+                  <div
+                    key={p.productId}
+                    style={{
+                      padding: '8px 0',
+                      borderBottom: '1px solid rgba(16, 185, 129, 0.12)',
+                      fontSize: 12.5,
+                    }}
+                  >
+                    <div className="hrm-emp-name">{p.name}</div>
+                    <div className="hrm-contact-phone">
+                      Out: {formatQty(p.outwardQty)} {p.unitSymbol}
+                    </div>
                   </div>
                 ))
               )}
             </div>
             <div>
-              <div style={{ fontSize: 12, fontWeight: 700, color: '#b45309', marginBottom: 8 }}>SLOW MOVING</div>
+              <div
+                style={{
+                  fontSize: 11.5,
+                  fontWeight: 700,
+                  color: '#065f46',
+                  letterSpacing: '0.04em',
+                  marginBottom: 8,
+                }}
+              >
+                SLOW MOVING
+              </div>
               {(summary?.slowMovingProducts || []).length === 0 ? (
-                <div style={{ fontSize: 12.5, color: '#64748b' }}>No slow stock identified.</div>
+                <div className="hrm-contact-phone">No slow stock identified.</div>
               ) : (
                 summary?.slowMovingProducts.map((p) => (
-                  <div key={p.productId} style={{ padding: '6px 0', borderBottom: '1px solid #f1f5f9', fontSize: 12.5 }}>
-                    <div style={{ fontWeight: 600 }}>{p.name}</div>
-                    <div style={{ color: '#64748b' }}>Stock: {formatQty(p.currentStock)} (Out: {formatQty(p.outwardQty)})</div>
+                  <div
+                    key={p.productId}
+                    style={{
+                      padding: '8px 0',
+                      borderBottom: '1px solid rgba(16, 185, 129, 0.12)',
+                      fontSize: 12.5,
+                    }}
+                  >
+                    <div className="hrm-emp-name">{p.name}</div>
+                    <div className="hrm-contact-phone">
+                      Stock: {formatQty(p.currentStock)} (Out: {formatQty(p.outwardQty)})
+                    </div>
                   </div>
                 ))
               )}
@@ -430,42 +677,99 @@ export const InventoryDashboardPage: React.FC = () => {
           </div>
         </div>
 
-        <div className="hrm-table-card" style={{ padding: 20 }}>
-          <h3 style={{ margin: '0 0 12px', fontSize: 15.5, color: '#062E03' }}>
-            Recent Stock Ledger, Purchase & Sales Orders
-          </h3>
-          {(summary?.recentTransactions || []).length === 0 &&
-          (summary?.recentPurchaseOrders || []).length === 0 &&
-          (summary?.recentSalesOrders || []).length === 0 ? (
-            <p style={{ color: '#64748b', fontSize: 13 }}>
-              Recent stock transactions, purchase orders, and sales orders will appear automatically as documents are created and posted.
-            </p>
-          ) : (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 8, fontSize: 12.5 }}>
-              {summary?.recentTransactions.slice(0, 5).map((tx: any) => (
-                <div key={tx.id} style={{ display: 'flex', justifyContent: 'space-between', borderBottom: '1px solid #f1f5f9', paddingBottom: 6 }}>
-                  <span>
-                    <strong>{tx.transactionNumber}</strong> — {tx.product?.name} ({tx.warehouse?.code})
-                  </span>
-                  <span className="erp-badge erp-badge-blue">{tx.transactionType}</span>
-                </div>
-              ))}
-              {summary?.recentPurchaseOrders.slice(0, 3).map((po: any) => (
-                <div key={po.id} style={{ display: 'flex', justifyContent: 'space-between', borderBottom: '1px solid #f1f5f9', paddingBottom: 6 }}>
-                  <span>PO <strong>{po.poNumber}</strong> ({po.supplier?.supplierName})</span>
-                  <span>{formatInr(po.totalAmount)}</span>
-                </div>
-              ))}
-              {summary?.recentSalesOrders.slice(0, 3).map((so: any) => (
-                <div key={so.id} style={{ display: 'flex', justifyContent: 'space-between', borderBottom: '1px solid #f1f5f9', paddingBottom: 6 }}>
-                  <span>SO <strong>{so.salesOrderNumber}</strong></span>
-                  <span>{formatInr(so.totalAmount)}</span>
-                </div>
-              ))}
-            </div>
-          )}
+        <div className="hrm-table-card">
+          <div className="hrm-panel-header">
+            <span>Recent Ledger &amp; Orders</span>
+          </div>
+          <div style={{ padding: 18 }}>
+            {(summary?.recentTransactions || []).length === 0 &&
+            (summary?.recentPurchaseOrders || []).length === 0 &&
+            (summary?.recentSalesOrders || []).length === 0 ? (
+              <div className="hrm-table-empty" style={{ padding: 20 }}>
+                Recent stock transactions, purchase orders, and sales orders will appear as
+                documents are posted.
+              </div>
+            ) : (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 10, fontSize: 12.5 }}>
+                {summary?.recentTransactions.slice(0, 5).map((tx: any) => (
+                  <div
+                    key={tx.id}
+                    style={{
+                      display: 'flex',
+                      justifyContent: 'space-between',
+                      alignItems: 'center',
+                      borderBottom: '1px solid rgba(16, 185, 129, 0.12)',
+                      paddingBottom: 8,
+                      gap: 10,
+                    }}
+                  >
+                    <span>
+                      <strong>{tx.transactionNumber}</strong> — {tx.product?.name} (
+                      {tx.warehouse?.code})
+                    </span>
+                    <span className="hrm-type-badge">{tx.transactionType}</span>
+                  </div>
+                ))}
+                {summary?.recentPurchaseOrders.slice(0, 3).map((po: any) => (
+                  <div
+                    key={po.id}
+                    style={{
+                      display: 'flex',
+                      justifyContent: 'space-between',
+                      borderBottom: '1px solid rgba(16, 185, 129, 0.12)',
+                      paddingBottom: 8,
+                    }}
+                  >
+                    <span>
+                      PO <strong>{po.poNumber}</strong> ({po.supplier?.supplierName})
+                    </span>
+                    <span className="hrm-salary-val" style={{ color: '#059669' }}>
+                      {formatInr(po.totalAmount)}
+                    </span>
+                  </div>
+                ))}
+                {summary?.recentSalesOrders.slice(0, 3).map((so: any) => (
+                  <div
+                    key={so.id}
+                    style={{
+                      display: 'flex',
+                      justifyContent: 'space-between',
+                      borderBottom: '1px solid rgba(16, 185, 129, 0.12)',
+                      paddingBottom: 8,
+                    }}
+                  >
+                    <span>
+                      SO <strong>{so.salesOrderNumber}</strong>
+                    </span>
+                    <span className="hrm-salary-val" style={{ color: '#059669' }}>
+                      {formatInr(so.totalAmount)}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
         </div>
       </div>
+
+      {/* Floating Feedback Toast */}
+      {error &&
+        createPortal(
+          <div className="hrm-toast-stack" aria-live="polite">
+            <div className="hrm-toast is-error" role="alert">
+              <span>{error}</span>
+              <button
+                type="button"
+                className="hrm-toast-close"
+                onClick={() => setError(null)}
+                aria-label="Dismiss error"
+              >
+                <XIcon size={14} />
+              </button>
+            </div>
+          </div>,
+          document.body,
+        )}
     </InventoryLayout>
   );
 };
