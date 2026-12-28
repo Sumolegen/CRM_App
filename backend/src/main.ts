@@ -139,6 +139,10 @@ async function bootstrap() {
     .addTag('Inventory - Stock Transfers', 'Inter-warehouse transfer approvals, dispatch, in-transit tracking & receipt')
     .addTag('Inventory - Stock Adjustments', 'Cycle counts, excess/shortage, damaged/expired adjustments & approval posting')
     .addTag('Inventory - Stock Reservations', 'Order stock reservations (Available = Physical - Reserved) & release workflows')
+    .addTag('Inventory - Sales Orders', 'Customer GST Sales Orders with automatic stock reservation & release on cancel')
+    .addTag('Inventory - Delivery Challans', 'E-Way bill dispatch, FEFO batch picking, SO reservation settlement & stock deduction')
+    .addTag('Inventory - Sales Invoices', 'Indian GST Tax Invoices with CGST/SGST vs IGST breakup & receivable sync')
+    .addTag('Inventory - Sales Returns & Credit Notes', 'Customer returns with condition inspection, restock vs quarantine & Credit Notes')
     .build();
 
   const document = SwaggerModule.createDocument(app, config);

@@ -20,6 +20,10 @@ import type {
   InvStockTransfer,
   InvStockAdjustment,
   InvStockReservation,
+  InvSalesOrder,
+  InvDeliveryChallan,
+  InvSalesInvoice,
+  InvSalesReturn,
 } from '../types/inventory.types';
 
 const toQuery = (params?: Record<string, any>) => {
@@ -359,5 +363,68 @@ export const inventoryService = {
   },
   releaseStockReservation(id: string, payload?: { releaseQty?: number }): Promise<InvStockReservation> {
     return api.post(`/inventory/stock-reservations/${id}/release`, payload || {});
+  },
+
+  // ---------- PHASE 4: SALES MANAGEMENT ----------
+
+  getSalesOrders(params?: { search?: string; customerId?: string; warehouseId?: string; status?: string; page?: number; limit?: number }): Promise<{ data: InvSalesOrder[]; meta: any }> {
+    return api.get(`/inventory/sales-orders${toQuery(params)}`);
+  },
+  getSalesOrder(id: string): Promise<InvSalesOrder> {
+    return api.get(`/inventory/sales-orders/${id}`);
+  },
+  createSalesOrder(payload: Record<string, any>): Promise<InvSalesOrder> {
+    return api.post('/inventory/sales-orders', payload);
+  },
+  submitSalesOrder(id: string): Promise<InvSalesOrder> {
+    return api.post(`/inventory/sales-orders/${id}/submit`);
+  },
+  approveSalesOrder(id: string): Promise<InvSalesOrder> {
+    return api.post(`/inventory/sales-orders/${id}/approve`);
+  },
+  cancelSalesOrder(id: string): Promise<InvSalesOrder> {
+    return api.post(`/inventory/sales-orders/${id}/cancel`);
+  },
+  closeSalesOrder(id: string): Promise<InvSalesOrder> {
+    return api.post(`/inventory/sales-orders/${id}/close`);
+  },
+
+  getDeliveryChallans(params?: { search?: string; customerId?: string; warehouseId?: string; salesOrderId?: string; status?: string; page?: number; limit?: number }): Promise<{ data: InvDeliveryChallan[]; meta: any }> {
+    return api.get(`/inventory/delivery-challans${toQuery(params)}`);
+  },
+  createDeliveryChallan(payload: Record<string, any>): Promise<InvDeliveryChallan> {
+    return api.post('/inventory/delivery-challans', payload);
+  },
+  dispatchDeliveryChallan(id: string): Promise<InvDeliveryChallan> {
+    return api.post(`/inventory/delivery-challans/${id}/dispatch`);
+  },
+  deliverDeliveryChallan(id: string): Promise<InvDeliveryChallan> {
+    return api.post(`/inventory/delivery-challans/${id}/deliver`);
+  },
+  cancelDeliveryChallan(id: string): Promise<InvDeliveryChallan> {
+    return api.post(`/inventory/delivery-challans/${id}/cancel`);
+  },
+
+  getSalesInvoices(params?: { search?: string; customerId?: string; paymentStatus?: string; page?: number; limit?: number }): Promise<{ data: InvSalesInvoice[]; meta: any }> {
+    return api.get(`/inventory/sales-invoices${toQuery(params)}`);
+  },
+  createSalesInvoice(payload: Record<string, any>): Promise<InvSalesInvoice> {
+    return api.post('/inventory/sales-invoices', payload);
+  },
+  updateSalesInvoicePayment(id: string, paymentStatus: 'UNPAID' | 'PARTIAL' | 'PAID'): Promise<InvSalesInvoice> {
+    return api.patch(`/inventory/sales-invoices/${id}/payment-status`, { paymentStatus });
+  },
+
+  getSalesReturns(params?: { search?: string; customerId?: string; warehouseId?: string; status?: string; page?: number; limit?: number }): Promise<{ data: InvSalesReturn[]; meta: any }> {
+    return api.get(`/inventory/sales-returns${toQuery(params)}`);
+  },
+  createSalesReturn(payload: Record<string, any>): Promise<InvSalesReturn> {
+    return api.post('/inventory/sales-returns', payload);
+  },
+  postSalesReturn(id: string): Promise<InvSalesReturn> {
+    return api.post(`/inventory/sales-returns/${id}/post`);
+  },
+  rejectSalesReturn(id: string): Promise<InvSalesReturn> {
+    return api.post(`/inventory/sales-returns/${id}/reject`);
   },
 };

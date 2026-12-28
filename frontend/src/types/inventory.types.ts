@@ -562,4 +562,130 @@ export interface InvStockReservation {
   createdAt: string;
 }
 
+// ---------- PHASE 4: SALES MANAGEMENT ----------
+
+export interface InvSalesOrderItem {
+  id?: string;
+  productId: string;
+  product?: InvProduct;
+  quantity: number;
+  dispatchedQty?: number;
+  unitPrice: number;
+  discountPercent?: number;
+  gstRate?: number;
+  taxInclusive?: boolean;
+  taxableAmount?: number;
+  gstAmount?: number;
+  totalAmount?: number;
+}
+
+export interface InvSalesOrder {
+  id: string;
+  salesOrderNumber: string;
+  customerId: string;
+  customerName?: string;
+  customer?: InvCustomer;
+  warehouseId: string;
+  warehouse?: { id: string; name: string; code: string; state?: string | null };
+  orderDate: string;
+  expectedDeliveryDate?: string | null;
+  taxableAmount: number;
+  cgstAmount: number;
+  sgstAmount: number;
+  igstAmount: number;
+  discountAmount: number;
+  totalAmount: number;
+  paymentTerms?: string | null;
+  notes?: string | null;
+  status: 'DRAFT' | 'PENDING_APPROVAL' | 'APPROVED' | 'PARTIALLY_DISPATCHED' | 'FULLY_DISPATCHED' | 'CANCELLED' | 'CLOSED';
+  items: InvSalesOrderItem[];
+}
+
+export interface InvDeliveryChallanItem {
+  id?: string;
+  productId: string;
+  product?: InvProduct;
+  quantity: number;
+  batchNumber?: string | null;
+  serialNumbers?: string[];
+  locationId?: string | null;
+}
+
+export interface InvDeliveryChallan {
+  id: string;
+  challanNumber: string;
+  customerId: string;
+  customerName?: string;
+  customer?: InvCustomer;
+  salesOrderId?: string | null;
+  salesOrder?: { id: string; salesOrderNumber: string; status: string } | null;
+  warehouseId: string;
+  warehouse?: { id: string; name: string; code: string };
+  dispatchDate: string;
+  transportDetails?: string | null;
+  vehicleNumber?: string | null;
+  ewayBillRef?: string | null;
+  remarks?: string | null;
+  status: 'DRAFT' | 'DISPATCHED' | 'DELIVERED' | 'CANCELLED';
+  dispatchedAt?: string | null;
+  items: InvDeliveryChallanItem[];
+}
+
+export interface InvSalesInvoice {
+  id: string;
+  invoiceNumber: string;
+  customerId: string;
+  customerName?: string;
+  customer?: InvCustomer;
+  salesOrderId?: string | null;
+  salesOrder?: { id: string; salesOrderNumber: string } | null;
+  deliveryChallanId?: string | null;
+  deliveryChallan?: { id: string; challanNumber: string; ewayBillRef?: string | null } | null;
+  invoiceDate: string;
+  dueDate?: string | null;
+  taxableAmount: number;
+  cgstAmount: number;
+  sgstAmount: number;
+  igstAmount: number;
+  discountAmount: number;
+  totalAmount: number;
+  paymentStatus: 'UNPAID' | 'PARTIAL' | 'PAID';
+  ewayBillRef?: string | null;
+  lineItemsJson?: any[];
+}
+
+export interface InvSalesReturnItem {
+  id?: string;
+  productId: string;
+  product?: InvProduct;
+  returnQty: number;
+  unitPrice: number;
+  taxAmount?: number;
+  totalAmount?: number;
+  batchNumber?: string | null;
+}
+
+export interface InvSalesReturn {
+  id: string;
+  returnNumber: string;
+  customerId: string;
+  customerName?: string;
+  customer?: InvCustomer;
+  salesInvoiceId?: string | null;
+  salesInvoice?: { id: string; invoiceNumber: string } | null;
+  warehouseId: string;
+  warehouse?: { id: string; name: string; code: string };
+  returnDate: string;
+  reason?: string | null;
+  condition: 'GOOD' | 'DAMAGED' | 'EXPIRED';
+  restockDecision: 'RESTOCK' | 'QUARANTINE_DAMAGED' | 'SCRAP';
+  taxAdjustmentAmt: number;
+  totalReturnAmount: number;
+  creditNoteNumber?: string | null;
+  status: 'DRAFT' | 'ACCEPTED_POSTED' | 'REJECTED';
+  postedAt?: string | null;
+  items: InvSalesReturnItem[];
+}
+
+
 

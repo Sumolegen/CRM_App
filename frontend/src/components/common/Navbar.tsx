@@ -153,10 +153,10 @@ const INVENTORY_SUB_GROUPS: InvNavSubGroup[] = [
     key: 'sales',
     label: 'Sales Management',
     items: [
-      { label: 'Sales Orders', path: '/inventory/sales-orders', phase: 'P4' },
-      { label: 'Delivery Challans', path: '/inventory/delivery-challans', phase: 'P4' },
-      { label: 'Sales Invoices', path: '/inventory/sales-invoices', phase: 'P4' },
-      { label: 'Sales Returns', path: '/inventory/sales-returns', phase: 'P4' },
+      { label: 'Sales Orders', path: '/inventory/sales-orders' },
+      { label: 'Delivery Challans', path: '/inventory/delivery-challans' },
+      { label: 'Sales Invoices', path: '/inventory/sales-invoices' },
+      { label: 'Sales Returns', path: '/inventory/sales-returns' },
     ],
   },
   {

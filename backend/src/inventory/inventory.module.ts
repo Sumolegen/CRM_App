@@ -18,6 +18,10 @@ import { InvStockModule } from './stock/stock.module';
 import { InvStockTransfersModule } from './stock-transfers/stock-transfers.module';
 import { InvStockAdjustmentsModule } from './stock-adjustments/stock-adjustments.module';
 import { InvStockReservationsModule } from './stock-reservations/stock-reservations.module';
+import { InvSalesOrdersModule } from './sales-orders/sales-orders.module';
+import { InvDeliveryChallansModule } from './delivery-challans/delivery-challans.module';
+import { InvSalesInvoicesModule } from './sales-invoices/sales-invoices.module';
+import { InvSalesReturnsModule } from './sales-returns/sales-returns.module';
 
 @Module({
   imports: [
@@ -40,6 +44,10 @@ import { InvStockReservationsModule } from './stock-reservations/stock-reservati
     InvStockTransfersModule,
     InvStockAdjustmentsModule,
     InvStockReservationsModule,
+    InvSalesOrdersModule,
+    InvDeliveryChallansModule,
+    InvSalesInvoicesModule,
+    InvSalesReturnsModule,
   ],
   exports: [
     InvCommonModule,
@@ -61,6 +69,10 @@ import { InvStockReservationsModule } from './stock-reservations/stock-reservati
     InvStockTransfersModule,
     InvStockAdjustmentsModule,
     InvStockReservationsModule,
+    InvSalesOrdersModule,
+    InvDeliveryChallansModule,
+    InvSalesInvoicesModule,
+    InvSalesReturnsModule,
   ],
 })
 export class InventoryModule {}

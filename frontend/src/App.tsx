@@ -200,6 +200,10 @@ import {
   StockAdjustmentsPage,
   StockLedgerPage,
   StockReservationsPage,
+  SalesOrdersPage,
+  DeliveryChallansPage,
+  SalesInvoicesPage,
+  SalesReturnsPage,
 } from './pages/inventory';
 import { NotFoundPage } from './pages/NotFoundPage';
 import { ApiConfigBanner } from './components/common/ApiConfigBanner';
@@ -552,50 +556,10 @@ export function App() {
         <Route path="/inventory/goods-receipts" element={<GoodsReceiptsPage />} />
         <Route path="/inventory/purchase-invoices" element={<PurchaseInvoicesPage />} />
         <Route path="/inventory/purchase-returns" element={<PurchaseReturnsPage />} />
-        <Route
-          path="/inventory/sales-orders"
-          element={
-            <InventoryPhaseNoticePage
-              title="Sales Orders"
-              phase="Phase 4 — Sales Management"
-              description="CRM customer sales orders with automatic stock reservation and dispatch tracking."
-              capabilities={['Available Stock Check', 'Auto Reservation', 'GST Tax Engine', 'Dispatch Tracking']}
-            />
-          }
-        />
-        <Route
-          path="/inventory/delivery-challans"
-          element={
-            <InventoryPhaseNoticePage
-              title="Delivery Challans"
-              phase="Phase 4 — Sales Management"
-              description="Transport details, vehicle number, E-Way Bill reference, and outward stock posting."
-              capabilities={['E-Way Bill Ref', 'Vehicle & Transporter Info', 'Sales Order Fulfillment', 'FEFO/FIFO Issue']}
-            />
-          }
-        />
-        <Route
-          path="/inventory/sales-invoices"
-          element={
-            <InventoryPhaseNoticePage
-              title="Sales Invoices"
-              phase="Phase 4 — Sales Management"
-              description="Compliant Indian GST Tax Invoices with CGST, SGST, IGST & payment tracking."
-              capabilities={['Challan/SO Linking', 'GST Split Logic', 'Payment Status', 'Receivable Sync']}
-            />
-          }
-        />
-        <Route
-          path="/inventory/sales-returns"
-          element={
-            <InventoryPhaseNoticePage
-              title="Sales Returns & Credit Notes"
-              phase="Phase 4 — Sales Management"
-              description="Customer returns with quality grading and conditional restocking to saleable/damaged stock."
-              capabilities={['Condition Inspection', 'Restock vs Scrap', 'Credit Note GST Adjust', 'Ledger Credit']}
-            />
-          }
-        />
+        <Route path="/inventory/sales-orders" element={<SalesOrdersPage />} />
+        <Route path="/inventory/delivery-challans" element={<DeliveryChallansPage />} />
+        <Route path="/inventory/sales-invoices" element={<SalesInvoicesPage />} />
+        <Route path="/inventory/sales-returns" element={<SalesReturnsPage />} />
         <Route path="/inventory/stock-overview" element={<StockOverviewPage />} />
         <Route path="/inventory/stock-inward" element={<StockInwardPage />} />
         <Route path="/inventory/stock-outward" element={<StockOutwardPage />} />

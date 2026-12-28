@@ -22,3 +22,7 @@ export { StockTransfersPage } from './StockTransfersPage';
 export { StockAdjustmentsPage } from './StockAdjustmentsPage';
 export { StockLedgerPage } from './StockLedgerPage';
 export { StockReservationsPage } from './StockReservationsPage';
+export { SalesOrdersPage } from './SalesOrdersPage';
+export { DeliveryChallansPage } from './DeliveryChallansPage';
+export { SalesInvoicesPage } from './SalesInvoicesPage';
+export { SalesReturnsPage } from './SalesReturnsPage';
