@@ -1,4 +1,5 @@
 import React, { useEffect, useState, useCallback, useMemo } from 'react';
+import { createPortal } from 'react-dom';
 import { HrmLayout } from '../HrmLayout';
 import { hrmService } from '../../../services/hrm.service';
 import type { HrmBranch } from '../../../types/hrm.types';
@@ -56,6 +57,13 @@ const REPORT_CATALOG: Record<ReportCategory, Array<{ type: string; label: string
   ],
 };
 
+const getErrorMessage = (err: any, fallback: string) => {
+  if (Array.isArray(err?.validationErrors) && err.validationErrors.length > 0) {
+    return err.validationErrors.join(', ');
+  }
+  return err?.message || fallback;
+};
+
 export const ReportsPage: React.FC = () => {
   const now = new Date();
   const [category, setCategory] = useState<ReportCategory>('EMPLOYEE');
@@ -77,37 +85,53 @@ export const ReportsPage: React.FC = () => {
   const pageSize = 25;
 
   const [loading, setLoading] = useState(true);
+  const [exporting, setExporting] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
 
   useEffect(() => {
-    hrmService.getBranches().then((r) => setBranches(r.data || [])).catch(() => {});
+    if (!success) return;
+    const timer = window.setTimeout(() => setSuccess(null), 5000);
+    return () => window.clearTimeout(timer);
+  }, [success]);
+
+  useEffect(() => {
+    hrmService
+      .getBranches()
+      .then((r) => setBranches(r.data || []))
+      .catch(() => {});
   }, []);
 
-  const buildParams = useCallback(() => ({
-    type: reportType,
-    month,
-    year,
-    financialYear,
-    ...(stateFilter !== 'ALL' ? { state: stateFilter } : {}),
-    ...(branchId ? { branchId } : {}),
-    ...(fromDate ? { fromDate } : {}),
-    ...(toDate ? { toDate } : {}),
-  }), [reportType, month, year, financialYear, stateFilter, branchId, fromDate, toDate]);
+  const buildParams = useCallback(
+    () => ({
+      type: reportType,
+      month,
+      year: year >= 2000 && year <= 2100 ? year : now.getFullYear(),
+      financialYear,
+      ...(stateFilter !== 'ALL' ? { state: stateFilter } : {}),
+      ...(branchId ? { branchId } : {}),
+      ...(fromDate ? { fromDate } : {}),
+      ...(toDate ? { toDate } : {}),
+    }),
+    [reportType, month, year, financialYear, stateFilter, branchId, fromDate, toDate],
+  );
 
-  const loadReport = useCallback(async () => {
-    try {
-      setLoading(true);
-      setError(null);
-      const data = await hrmService.generateReport(buildParams());
-      setReport(data);
-      setPage(1);
-    } catch (err: any) {
-      setError(err?.message || 'Failed to generate HR report');
-    } finally {
-      setLoading(false);
-    }
-  }, [buildParams]);
+  const loadReport = useCallback(
+    async (opts?: { preserveMessages?: boolean }) => {
+      try {
+        setLoading(true);
+        if (!opts?.preserveMessages) setError(null);
+        const data = await hrmService.generateReport(buildParams());
+        setReport(data);
+        setPage(1);
+      } catch (err: any) {
+        setError(getErrorMessage(err, 'Failed to generate HR report'));
+      } finally {
+        setLoading(false);
+      }
+    },
+    [buildParams],
+  );
 
   useEffect(() => {
     loadReport();
@@ -115,10 +139,14 @@ export const ReportsPage: React.FC = () => {
 
   const handleExport = async (format: 'csv' | 'excel' | 'html') => {
     try {
+      setExporting(format);
+      setError(null);
       await hrmService.downloadReportExport(buildParams(), format);
       setSuccess(`Exported ${report?.title || reportType} (${format.toUpperCase()})`);
     } catch (err: any) {
-      setError(err?.message || `Failed to export ${format.toUpperCase()}`);
+      setError(getErrorMessage(err, `Failed to export ${format.toUpperCase()}`));
+    } finally {
+      setExporting(null);
     }
   };
 
@@ -126,14 +154,22 @@ export const ReportsPage: React.FC = () => {
     const raw: any[] = report?.rows || [];
     const q = search.trim().toLowerCase();
     const filtered = q
-      ? raw.filter((row) => Object.values(row).some((v) => String(v ?? '').toLowerCase().includes(q)))
+      ? raw.filter((row) =>
+          Object.values(row).some((v) =>
+            String(v ?? '')
+              .toLowerCase()
+              .includes(q),
+          ),
+        )
       : raw;
     if (!sortCol) return filtered;
     return [...filtered].sort((a, b) => {
       const av = a[sortCol] ?? '';
       const bv = b[sortCol] ?? '';
       if (typeof av === 'number' && typeof bv === 'number') return sortAsc ? av - bv : bv - av;
-      return sortAsc ? String(av).localeCompare(String(bv)) : String(bv).localeCompare(String(av));
+      return sortAsc
+        ? String(av).localeCompare(String(bv))
+        : String(bv).localeCompare(String(av));
     });
   }, [report, search, sortCol, sortAsc]);
 
@@ -143,13 +179,16 @@ export const ReportsPage: React.FC = () => {
   }, [processedRows, page]);
 
   const totalPages = Math.max(1, Math.ceil(processedRows.length / pageSize));
-  const columns: Array<{ key: string; label: string; isCurrency?: boolean; isNumeric?: boolean }> =
-    report?.columns || [];
+  const columns: Array<{
+    key: string;
+    label: string;
+    isCurrency?: boolean;
+    isNumeric?: boolean;
+  }> = report?.columns || [];
 
   return (
     <HrmLayout
-      title="Indian HRMS Reports, Statutory Registers & Exports"
-      subtitle="Live PostgreSQL analytics and downloadable CSV, Excel (.xls) & Print-PDF registers across Employee, Attendance, Payroll & Compliance"
+      title="HRMS Reports & Statutory Registers"
       activeTab="reports"
       error={error}
       success={success}
@@ -157,202 +196,330 @@ export const ReportsPage: React.FC = () => {
       onDismissSuccess={() => setSuccess(null)}
       actions={
         <>
-          <button type="button" onClick={() => handleExport('csv')} className="erp-btn erp-btn-secondary">
-            <DownloadIcon size={15} /><span>Export CSV</span>
+          <button
+            type="button"
+            onClick={() => handleExport('csv')}
+            className="erp-btn erp-btn-secondary"
+            disabled={Boolean(exporting)}
+          >
+            <DownloadIcon size={15} />
+            <span>{exporting === 'csv' ? 'Exporting...' : 'CSV'}</span>
           </button>
-          <button type="button" onClick={() => handleExport('excel')} className="erp-btn erp-btn-secondary">
-            <FileTextIcon size={15} /><span>Export Excel (.xls)</span>
+          <button
+            type="button"
+            onClick={() => handleExport('excel')}
+            className="erp-btn erp-btn-secondary"
+            disabled={Boolean(exporting)}
+          >
+            <FileTextIcon size={15} />
+            <span>{exporting === 'excel' ? 'Exporting...' : 'Excel'}</span>
           </button>
-          <button type="button" onClick={() => handleExport('html')} className="erp-btn erp-btn-primary">
-            <FileTextIcon size={15} /><span>Printable PDF View</span>
+          <button
+            type="button"
+            onClick={() => handleExport('html')}
+            className="erp-btn erp-btn-primary"
+            disabled={Boolean(exporting)}
+          >
+            <FileTextIcon size={15} />
+            <span>{exporting === 'html' ? 'Opening...' : 'Print PDF'}</span>
           </button>
-          <button type="button" onClick={loadReport} className="erp-btn erp-btn-secondary" disabled={loading}>
-            <RefreshCwIcon size={15} /><span>Refresh</span>
+          <button
+            type="button"
+            onClick={() => loadReport()}
+            className="erp-btn erp-btn-secondary"
+            disabled={loading}
+          >
+            <RefreshCwIcon size={15} className={loading ? 'icon-spin' : ''} />
+            <span>Refresh</span>
           </button>
         </>
       }
     >
-      {/* Category & Period Filters Card */}
-      <div
-        className="hrm-toolbar-card"
-        style={{
-          marginBottom: 14,
-          flexDirection: 'column',
-          alignItems: 'stretch',
-          gap: 12,
-        }}
-      >
-        <div
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            flexWrap: 'wrap',
-            gap: 12,
-          }}
-        >
-          <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', alignItems: 'center' }}>
-            {([
-              ['EMPLOYEE', 'Employee Reports', <UsersIcon key="e" size={14} />],
-              ['ATTENDANCE', 'Attendance & Leave', <CalendarIcon key="a" size={14} />],
-              ['PAYROLL', 'Payroll Reports', <DollarSignIcon key="p" size={14} />],
-              ['STATUTORY', 'Statutory Registers', <ShieldIcon key="s" size={14} />],
-            ] as [ReportCategory, string, React.ReactNode][]).map(([cat, lbl, icon]) => (
+      {/* Unified Category, Sub-Report & Period Filters Card */}
+      <div className="hrm-toolbar-card hrm-toolbar-stacked">
+        {/* Category Segmented Tabs */}
+        <div className="hrm-segmented-tabs-scroll">
+          <div className="hrm-segmented-tabs" role="tablist" aria-label="Report categories">
+            {(
+              [
+                ['EMPLOYEE', 'Employee Reports', <UsersIcon key="e" size={14} />],
+                ['ATTENDANCE', 'Attendance & Leave', <CalendarIcon key="a" size={14} />],
+                ['PAYROLL', 'Payroll Reports', <DollarSignIcon key="p" size={14} />],
+                ['STATUTORY', 'Statutory Registers', <ShieldIcon key="s" size={14} />],
+              ] as [ReportCategory, string, React.ReactNode][]
+            ).map(([cat, lbl, icon]) => (
               <button
                 key={cat}
                 type="button"
-                className={`erp-btn erp-btn-sm ${category === cat ? 'erp-btn-primary' : 'erp-btn-secondary'}`}
+                role="tab"
+                aria-selected={category === cat}
+                className={`hrm-segmented-tab ${category === cat ? 'is-active' : ''}`}
                 onClick={() => {
                   setCategory(cat);
                   setReportType(REPORT_CATALOG[cat][0].type);
                 }}
-              >{icon}<span>{lbl}</span></button>
+              >
+                {icon}
+                <span>{lbl}</span>
+                <span className="hrm-segmented-count">{REPORT_CATALOG[cat].length}</span>
+              </button>
             ))}
           </div>
+        </div>
 
-          <div className="hrm-toolbar-controls" style={{ flexWrap: 'wrap', gap: 8 }}>
+        {/* Report Type Sub-Tabs */}
+        <div
+          className="hrm-segmented-tabs-scroll"
+          style={{
+            paddingTop: 10,
+            borderTop: '1px solid rgba(16, 185, 129, 0.14)',
+          }}
+        >
+          <div style={{ display: 'inline-flex', alignItems: 'center', gap: 6, flexWrap: 'nowrap' }}>
+            {REPORT_CATALOG[category].map((item) => (
+              <button
+                key={item.type}
+                type="button"
+                className={`erp-btn erp-btn-sm ${
+                  reportType === item.type ? 'erp-btn-primary' : 'erp-btn-secondary'
+                }`}
+                onClick={() => setReportType(item.type)}
+              >
+                {item.label}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        {/* Labeled Period, Location & Date Range Filters */}
+        <div
+          style={{
+            display: 'grid',
+            gridTemplateColumns: 'repeat(auto-fit, minmax(126px, 1fr))',
+            gap: 10,
+            paddingTop: 12,
+            borderTop: '1px solid rgba(16, 185, 129, 0.14)',
+            width: '100%',
+          }}
+        >
+          <div className="hrm-form-field">
+            <label className="hrm-form-label" style={{ fontSize: 11 }}>
+              Month
+            </label>
             <select
-              className="hrm-filter-select"
-              style={{ minWidth: 96 }}
+              className="hrm-form-control"
+              style={{ height: 38 }}
               value={month}
               onChange={(e) => setMonth(Number(e.target.value))}
               aria-label="Month"
             >
               {Array.from({ length: 12 }, (_, i) => i + 1).map((m) => (
-                <option key={m} value={m}>{new Date(2026, m - 1, 1).toLocaleString('en-IN', { month: 'short' })}</option>
+                <option key={m} value={m}>
+                  {new Date(2026, m - 1, 1).toLocaleString('en-IN', { month: 'short' })}
+                </option>
               ))}
             </select>
+          </div>
+
+          <div className="hrm-form-field">
+            <label className="hrm-form-label" style={{ fontSize: 11 }}>
+              Year
+            </label>
             <input
               type="number"
-              className="erp-form-input"
-              style={{ width: 84, height: 40, padding: '0 10px' }}
+              className="hrm-form-control"
+              style={{ height: 38 }}
+              min={2000}
+              max={2100}
               value={year}
-              onChange={(e) => setYear(Number(e.target.value))}
+              onChange={(e) => {
+                const next = Number(e.target.value);
+                setYear(Number.isFinite(next) ? next : now.getFullYear());
+              }}
               aria-label="Year"
             />
+          </div>
+
+          <div className="hrm-form-field">
+            <label className="hrm-form-label" style={{ fontSize: 11 }}>
+              Financial Year
+            </label>
             <input
-              className="erp-form-input"
-              style={{ width: 92, height: 40, padding: '0 10px' }}
+              className="hrm-form-control"
+              style={{ height: 38 }}
               value={financialYear}
               onChange={(e) => setFinancialYear(e.target.value)}
-              title="Financial Year"
+              placeholder="2026-27"
               aria-label="Financial Year"
             />
+          </div>
+
+          <div className="hrm-form-field">
+            <label className="hrm-form-label" style={{ fontSize: 11 }}>
+              State
+            </label>
             <select
-              className="hrm-filter-select"
-              style={{ minWidth: 140 }}
+              className="hrm-form-control"
+              style={{ height: 38 }}
               value={stateFilter}
               onChange={(e) => setStateFilter(e.target.value)}
               aria-label="State Filter"
             >
               <option value="ALL">All States</option>
-              {INDIAN_STATES.map((s) => <option key={s} value={s}>{s}</option>)}
+              {INDIAN_STATES.map((s) => (
+                <option key={s} value={s}>
+                  {s}
+                </option>
+              ))}
             </select>
+          </div>
+
+          <div className="hrm-form-field">
+            <label className="hrm-form-label" style={{ fontSize: 11 }}>
+              Branch
+            </label>
             <select
-              className="hrm-filter-select"
-              style={{ minWidth: 145 }}
+              className="hrm-form-control"
+              style={{ height: 38 }}
               value={branchId}
               onChange={(e) => setBranchId(e.target.value)}
               aria-label="Branch Filter"
             >
               <option value="">All Branches</option>
-              {branches.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}
+              {branches.map((b) => (
+                <option key={b.id} value={b.id}>
+                  {b.name}
+                </option>
+              ))}
             </select>
           </div>
-        </div>
 
-        {/* Report Type Selector Pills */}
+          <div className="hrm-form-field">
+            <label className="hrm-form-label" style={{ fontSize: 11 }}>
+              From Date
+            </label>
+            <input
+              type="date"
+              className="hrm-form-control"
+              style={{ height: 38 }}
+              value={fromDate}
+              onChange={(e) => setFromDate(e.target.value)}
+              aria-label="From Date"
+            />
+          </div>
+
+          <div className="hrm-form-field">
+            <label className="hrm-form-label" style={{ fontSize: 11 }}>
+              To Date
+            </label>
+            <input
+              type="date"
+              className="hrm-form-control"
+              style={{ height: 38 }}
+              value={toDate}
+              onChange={(e) => setToDate(e.target.value)}
+              aria-label="To Date"
+            />
+          </div>
+        </div>
+      </div>
+
+      {/* Statutory Preparation Notice (CRM Emerald Theme) */}
+      {report?.disclaimer && (
         <div
           style={{
             display: 'flex',
-            gap: 6,
-            flexWrap: 'wrap',
             alignItems: 'center',
-            paddingTop: 10,
-            borderTop: '1px solid rgba(16, 185, 129, 0.14)',
+            gap: 10,
+            padding: '10px 14px',
+            borderRadius: 12,
+            background: '#f0fdf4',
+            border: '1px solid rgba(16, 185, 129, 0.28)',
+            fontSize: 12.5,
+            color: '#065f46',
+            lineHeight: 1.5,
           }}
         >
-          {REPORT_CATALOG[category].map((item) => (
-            <button
-              key={item.type}
-              type="button"
-              className={`erp-btn erp-btn-sm ${reportType === item.type ? 'erp-btn-primary' : 'erp-btn-secondary'}`}
-              onClick={() => setReportType(item.type)}
-            >{item.label}</button>
-          ))}
-        </div>
-      </div>
-
-      {/* Non-Filing Statutory Notice */}
-      {report?.disclaimer && (
-        <div style={{ padding: '9px 14px', borderRadius: 10, background: '#fef3c7', border: '1px solid #f59e0b', fontSize: 12, color: '#78350f', marginBottom: 14 }}>
-          <strong>Statutory Preparation Notice:</strong> {report.disclaimer}
+          <ShieldIcon size={16} style={{ flexShrink: 0, color: '#059669' }} />
+          <span>
+            <strong>Statutory Preparation Notice:</strong> {report.disclaimer}
+          </span>
         </div>
       )}
 
-      {/* Report Meta + Date Range + Search */}
-      <div className="hrm-toolbar-card" style={{ marginBottom: 14 }}>
-        <div style={{ minWidth: 220, flex: '1 1 280px' }}>
-          <strong style={{ fontSize: 15, display: 'block', lineHeight: 1.3 }}>{report?.title || 'Loading Report...'}</strong>
-          <div style={{ fontSize: 12, color: '#64748b', marginTop: 2 }}>
-            Period: {report?.periodLabel || '—'} · Matching Rows: <strong>{processedRows.length}</strong>
-            {report?.totals && (
-              <>
-                {' · '}
-                {Object.entries(report.totals).map(([k, v]) => `${k}: ${formatInr(Number(v))}`).join(' · ')}
-              </>
-            )}
-          </div>
-        </div>
-
-        <div className="hrm-toolbar-controls" style={{ flexWrap: 'wrap', gap: 10, flex: '1 1 420px', justifyContent: 'flex-end' }}>
-          <input
-            type="date"
-            className="erp-form-input"
-            style={{ width: 144, height: 40, padding: '0 10px' }}
-            value={fromDate}
-            onChange={(e) => setFromDate(e.target.value)}
-            title="From Date"
-            aria-label="From Date"
-          />
-          <input
-            type="date"
-            className="erp-form-input"
-            style={{ width: 144, height: 40, padding: '0 10px' }}
-            value={toDate}
-            onChange={(e) => setToDate(e.target.value)}
-            title="To Date"
-            aria-label="To Date"
-          />
-          <div className="hrm-search-field" style={{ flex: '1 1 220px', maxWidth: 280, minWidth: 200 }}>
-            <SearchIcon size={16} className="hrm-search-field-icon" aria-hidden="true" />
-            <input
-              type="text"
-              className="hrm-search-field-input"
-              placeholder="Filter report rows..."
-              value={search}
-              onChange={(e) => { setSearch(e.target.value); setPage(1); }}
-              aria-label="Filter report rows"
-            />
-            {search && (
-              <button
-                type="button"
-                className="hrm-search-clear-btn"
-                onClick={() => { setSearch(''); setPage(1); }}
-                aria-label="Clear filter"
-              >
-                <XIcon size={14} />
-              </button>
-            )}
-          </div>
-          <span className="hrm-count-pill">
-            {processedRows.length} {processedRows.length === 1 ? 'row' : 'rows'}
-          </span>
-        </div>
-      </div>
-
-      {/* Data Table */}
+      {/* Report Data Table Card with Unified Header & Search */}
       <div className="hrm-table-card">
+        <div className="hrm-panel-header">
+          <div style={{ minWidth: 220, flex: '1 1 280px' }}>
+            <div style={{ fontSize: 14.5, fontWeight: 700, lineHeight: 1.3 }}>
+              {report?.title || 'Loading Report...'}
+            </div>
+            <div
+              style={{
+                fontSize: 12,
+                fontWeight: 500,
+                color: '#64748b',
+                marginTop: 2,
+              }}
+            >
+              Period: {report?.periodLabel || '—'} · Matching Rows:{' '}
+              <strong>{processedRows.length}</strong>
+              {report?.totals && (
+                <>
+                  {' · '}
+                  {Object.entries(report.totals)
+                    .map(([k, v]) => `${k}: ${formatInr(Number(v))}`)
+                    .join(' · ')}
+                </>
+              )}
+            </div>
+          </div>
+
+          <div
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              gap: 10,
+              flexWrap: 'wrap',
+              justifyContent: 'flex-end',
+            }}
+          >
+            <div
+              className="hrm-search-field"
+              style={{ width: 260, maxWidth: '100%', minWidth: 200 }}
+            >
+              <SearchIcon size={15} className="hrm-search-field-icon" aria-hidden="true" />
+              <input
+                type="text"
+                className="hrm-search-field-input"
+                placeholder="Filter report rows..."
+                value={search}
+                onChange={(e) => {
+                  setSearch(e.target.value);
+                  setPage(1);
+                }}
+                aria-label="Filter report rows"
+              />
+              {search && (
+                <button
+                  type="button"
+                  className="hrm-search-clear-btn"
+                  onClick={() => {
+                    setSearch('');
+                    setPage(1);
+                  }}
+                  aria-label="Clear filter"
+                >
+                  <XIcon size={14} />
+                </button>
+              )}
+            </div>
+            <span className="hrm-count-pill">
+              {processedRows.length} {processedRows.length === 1 ? 'row' : 'rows'}
+            </span>
+          </div>
+        </div>
+
         <div className="hrm-table-scroll">
           <table className="hrm-data-table">
             <thead>
@@ -361,10 +528,13 @@ export const ReportsPage: React.FC = () => {
                   <th
                     key={c.key}
                     className={c.isCurrency || c.isNumeric ? 'is-right' : ''}
-                    style={{ cursor: 'pointer', userSelect: 'none' }}
+                    style={{ cursor: 'pointer', userSelect: 'none', whiteSpace: 'nowrap' }}
                     onClick={() => {
                       if (sortCol === c.key) setSortAsc(!sortAsc);
-                      else { setSortCol(c.key); setSortAsc(true); }
+                      else {
+                        setSortCol(c.key);
+                        setSortAsc(true);
+                      }
                     }}
                   >
                     {c.label} {sortCol === c.key ? (sortAsc ? '↑' : '↓') : ''}
@@ -373,35 +543,117 @@ export const ReportsPage: React.FC = () => {
               </tr>
             </thead>
             <tbody>
-              {pagedRows.length === 0 ? (
-                <tr><td colSpan={Math.max(1, columns.length)} style={{ textAlign: 'center', padding: 28, color: '#64748b' }}>No live database records found for the selected report criteria.</td></tr>
-              ) : pagedRows.map((row, idx) => (
-                <tr key={idx}>
-                  {columns.map((col) => {
-                    const val = row[col.key];
-                    return (
-                      <td key={col.key} className={col.isCurrency || col.isNumeric ? 'is-right' : ''}>
-                        {col.isCurrency && typeof val === 'number'
-                          ? formatInr(val)
-                          : String(val ?? '—')}
-                      </td>
-                    );
-                  })}
+              {loading ? (
+                <tr>
+                  <td colSpan={Math.max(1, columns.length)} className="hrm-table-empty">
+                    Generating report...
+                  </td>
                 </tr>
-              ))}
+              ) : pagedRows.length === 0 ? (
+                <tr>
+                  <td colSpan={Math.max(1, columns.length)} className="hrm-table-empty">
+                    No live database records found for the selected report criteria.
+                  </td>
+                </tr>
+              ) : (
+                pagedRows.map((row, idx) => (
+                  <tr key={idx}>
+                    {columns.map((col) => {
+                      const val = row[col.key];
+                      const isMoney = col.isCurrency && typeof val === 'number';
+                      return (
+                        <td
+                          key={col.key}
+                          className={col.isCurrency || col.isNumeric ? 'is-right' : ''}
+                          style={{ whiteSpace: 'nowrap' }}
+                        >
+                          {isMoney ? (
+                            <span className="hrm-salary-val" style={{ color: '#059669' }}>
+                              {formatInr(val)}
+                            </span>
+                          ) : (
+                            String(val ?? '—')
+                          )}
+                        </td>
+                      );
+                    })}
+                  </tr>
+                ))
+              )}
             </tbody>
           </table>
         </div>
+
         {totalPages > 1 && (
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '10px 16px', fontSize: 12, borderTop: '1px solid #e2e8f0' }}>
-            <span>Page {page} of {totalPages}</span>
+          <div
+            style={{
+              display: 'flex',
+              justifyContent: 'space-between',
+              alignItems: 'center',
+              padding: '12px 18px',
+              fontSize: 12.5,
+              borderTop: '1px solid rgba(16, 185, 129, 0.14)',
+              color: '#475569',
+            }}
+          >
+            <span>
+              Page <strong>{page}</strong> of <strong>{totalPages}</strong>
+            </span>
             <div style={{ display: 'flex', gap: 6 }}>
-              <button type="button" className="erp-btn erp-btn-sm erp-btn-secondary" disabled={page <= 1} onClick={() => setPage(page - 1)}>Prev</button>
-              <button type="button" className="erp-btn erp-btn-sm erp-btn-secondary" disabled={page >= totalPages} onClick={() => setPage(page + 1)}>Next</button>
+              <button
+                type="button"
+                className="erp-btn erp-btn-sm erp-btn-secondary"
+                disabled={page <= 1}
+                onClick={() => setPage(page - 1)}
+              >
+                Prev
+              </button>
+              <button
+                type="button"
+                className="erp-btn erp-btn-sm erp-btn-secondary"
+                disabled={page >= totalPages}
+                onClick={() => setPage(page + 1)}
+              >
+                Next
+              </button>
             </div>
           </div>
         )}
       </div>
+
+      {/* Floating Feedback Toasts */}
+      {(success || error) &&
+        createPortal(
+          <div className="hrm-toast-stack" aria-live="polite">
+            {error && (
+              <div className="hrm-toast is-error" role="alert">
+                <span>{error}</span>
+                <button
+                  type="button"
+                  className="hrm-toast-close"
+                  onClick={() => setError(null)}
+                  aria-label="Dismiss error"
+                >
+                  <XIcon size={14} />
+                </button>
+              </div>
+            )}
+            {success && (
+              <div className="hrm-toast is-success" role="status">
+                <span>{success}</span>
+                <button
+                  type="button"
+                  className="hrm-toast-close"
+                  onClick={() => setSuccess(null)}
+                  aria-label="Dismiss notification"
+                >
+                  <XIcon size={14} />
+                </button>
+              </div>
+            )}
+          </div>,
+          document.body,
+        )}
     </HrmLayout>
   );
 };

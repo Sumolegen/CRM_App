@@ -364,25 +364,29 @@ export const HelpdeskPage: React.FC = () => {
                       </td>
                       <td className="is-right">
                         <div className="hrm-actions-group" style={{ justifyContent: 'flex-end' }}>
-                          <button
-                            type="button"
-                            className="erp-btn erp-btn-sm erp-btn-secondary"
-                            onClick={() => setViewTicket(t)}
-                          >
-                            <EyeIcon size={13} />
-                            <span>View</span>
-                          </button>
                           {isOpen && (
                             <button
                               type="button"
                               onClick={() => handleResolve(t.id)}
                               disabled={resolvingId === t.id}
-                              className="erp-btn erp-btn-sm erp-btn-primary"
+                              className="erp-btn-icon erp-btn-icon-primary"
+                              title={resolvingId === t.id ? 'Saving...' : 'Resolve Ticket'}
+                              aria-label="Resolve ticket"
+                              style={{ width: 30, height: 30 }}
                             >
-                              <CheckCircleIcon size={13} />
-                              <span>{resolvingId === t.id ? 'Saving...' : 'Resolve'}</span>
+                              <CheckCircleIcon size={14} />
                             </button>
                           )}
+                          <button
+                            type="button"
+                            className="erp-btn-icon"
+                            title="View Ticket Details"
+                            aria-label="View ticket details"
+                            style={{ width: 30, height: 30 }}
+                            onClick={() => setViewTicket(t)}
+                          >
+                            <EyeIcon size={14} />
+                          </button>
                         </div>
                       </td>
                     </tr>

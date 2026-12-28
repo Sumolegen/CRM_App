@@ -366,20 +366,23 @@ export const ExpensesPage: React.FC = () => {
                               type="button"
                               onClick={() => handleApprove(e.id)}
                               disabled={actionLoading !== null}
-                              className="erp-btn erp-btn-sm erp-btn-primary"
+                              className="erp-btn-icon erp-btn-icon-primary"
+                              title={actionLoading === e.id ? 'Approving...' : 'Approve'}
+                              aria-label="Approve claim"
+                              style={{ width: 30, height: 30 }}
                             >
-                              <CheckIcon size={13} />
-                              <span>{actionLoading === e.id ? 'Approving...' : 'Approve'}</span>
+                              <CheckIcon size={14} />
                             </button>
                           )}
                           <button
                             type="button"
                             onClick={() => setViewingExp(e)}
-                            className="erp-btn erp-btn-sm erp-btn-secondary"
+                            className="erp-btn-icon"
                             title="View Claim Details"
+                            aria-label="View claim details"
+                            style={{ width: 30, height: 30 }}
                           >
-                            <EyeIcon size={13} />
-                            <span>View</span>
+                            <EyeIcon size={14} />
                           </button>
                         </div>
                       </td>

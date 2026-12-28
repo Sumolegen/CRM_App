@@ -399,20 +399,23 @@ export const AssetsPage: React.FC = () => {
                             <button
                               type="button"
                               onClick={() => openAssignModal(a)}
-                              className="erp-btn erp-btn-sm erp-btn-primary"
+                              className="erp-btn-icon erp-btn-icon-primary"
+                              title="Assign Asset"
+                              aria-label="Assign asset"
+                              style={{ width: 30, height: 30 }}
                             >
-                              <UserPlusIcon size={13} />
-                              <span>Assign</span>
+                              <UserPlusIcon size={14} />
                             </button>
                           )}
                           <button
                             type="button"
                             onClick={() => setViewingAsset(a)}
-                            className="erp-btn erp-btn-sm erp-btn-secondary"
+                            className="erp-btn-icon"
                             title="View Asset Details"
+                            aria-label="View asset details"
+                            style={{ width: 30, height: 30 }}
                           >
-                            <EyeIcon size={13} />
-                            <span>View</span>
+                            <EyeIcon size={14} />
                           </button>
                         </div>
                       </td>

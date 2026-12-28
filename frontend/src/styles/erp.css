@@ -175,6 +175,23 @@
   color: #0f172a !important;
 }
 
+.erp-btn-icon-primary {
+  background: #10b981 !important;
+  color: #ffffff !important;
+  border-color: #10b981 !important;
+}
+
+.erp-btn-icon-primary:hover:not(:disabled) {
+  background: #059669 !important;
+  color: #ffffff !important;
+  border-color: #059669 !important;
+}
+
+.erp-btn-icon-primary:disabled {
+  opacity: 0.6 !important;
+  cursor: not-allowed !important;
+}
+
 .erp-btn-icon-danger:hover {
   background: #fee2e2 !important;
   color: #ef4444 !important;
