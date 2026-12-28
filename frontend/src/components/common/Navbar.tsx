@@ -176,7 +176,7 @@ const INVENTORY_SUB_GROUPS: InvNavSubGroup[] = [
 
 const INVENTORY_FLAT_BOTTOM_ITEMS = [
   { label: 'Batch and Serial Number Management', path: '/inventory/batches-serials' },
-  { label: 'Inventory Reports', path: '/inventory/reports', phase: 'P6' },
+  { label: 'Inventory Reports', path: '/inventory/reports' },
   { label: 'Inventory Settings', path: '/inventory/settings' },
 ];
 
@@ -408,6 +408,51 @@ const SEARCHABLE_ITEMS: SearchableModuleItem[] = [
     keywords: ['customers', 'credit limit', 'gst', 'crm contacts', 'b2b'],
     description: 'CRM-integrated B2B/B2C customer GST & credit profiles',
     icon: <UsersIcon size={16} />,
+  },
+  {
+    id: 'inv-po',
+    title: 'Purchase Orders & GRN',
+    category: 'Inventory Module',
+    path: '/inventory/purchase-orders',
+    keywords: ['purchase orders', 'grn', 'requisitions', 'purchase invoices', 'debit note'],
+    description: 'Supplier POs, Goods Receipt Notes, Bills & Purchase Returns',
+    icon: <FileTextIcon size={16} />,
+  },
+  {
+    id: 'inv-so',
+    title: 'Sales Orders & Challans',
+    category: 'Inventory Module',
+    path: '/inventory/sales-orders',
+    keywords: ['sales orders', 'delivery challans', 'e-way bill', 'sales invoices', 'credit notes'],
+    description: 'Customer GST orders, E-Way challans, Tax Invoices & Returns',
+    icon: <FileTextIcon size={16} />,
+  },
+  {
+    id: 'inv-stock',
+    title: 'Stock Overview & Ledger',
+    category: 'Inventory Module',
+    path: '/inventory/stock-overview',
+    keywords: ['stock overview', 'inward', 'outward', 'transfers', 'adjustments', 'ledger', 'reservations'],
+    description: 'Real-time warehouse stock, transfers, physical counts & immutable ledger',
+    icon: <BriefcaseIcon size={16} />,
+  },
+  {
+    id: 'inv-batches',
+    title: 'Batches, Serials & Valuation',
+    category: 'Inventory Module',
+    path: '/inventory/batches-serials',
+    keywords: ['batch', 'expiry', 'fefo', 'serial number', 'warranty', 'barcode', 'qr', 'valuation'],
+    description: 'FEFO expiry tracking, serial warranties, barcode scanner & FIFO layers',
+    icon: <TagIcon size={16} />,
+  },
+  {
+    id: 'inv-reports',
+    title: 'Inventory Reports & Alerts',
+    category: 'Inventory Module',
+    path: '/inventory/reports',
+    keywords: ['reports', 'stock summary', 'gst register', 'dead stock', 'expiry report', 'alerts'],
+    description: '20 real-database Inventory & GST reports with CSV/Excel/PDF exports',
+    icon: <BarChart2Icon size={16} />,
   },
   {
     id: 'inv-settings',
@@ -1439,7 +1484,6 @@ export const Navbar: React.FC = () => {
                     }}
                   >
                     <span>{item.label}</span>
-                    {item.phase && <span className="sidebar-phase-pill">{item.phase}</span>}
                   </Link>
                 );
               })}

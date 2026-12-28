@@ -477,4 +477,51 @@ export const inventoryService = {
   getValuationSummary(params?: { warehouseId?: string }): Promise<any> {
     return api.get(`/inventory/valuation/summary${toQuery(params)}`);
   },
+
+  // ---------- PHASE 6: 20 REPORTS & OPERATIONAL ALERTS ----------
+
+  getReportCatalog(): Promise<Array<{ key: string; title: string; category: string; description: string }>> {
+    return api.get('/inventory/reports/catalog');
+  },
+  generateReport(
+    reportKey: string,
+    params?: {
+      fromDate?: string;
+      toDate?: string;
+      warehouseId?: string;
+      productId?: string;
+      categoryId?: string;
+      supplierId?: string;
+      customerId?: string;
+      search?: string;
+    },
+  ): Promise<any> {
+    return api.get(`/inventory/reports/generate/${reportKey}${toQuery(params)}`);
+  },
+  exportReport(
+    reportKey: string,
+    format: 'csv' | 'excel' = 'csv',
+    params?: {
+      fromDate?: string;
+      toDate?: string;
+      warehouseId?: string;
+      productId?: string;
+      categoryId?: string;
+      supplierId?: string;
+      customerId?: string;
+      search?: string;
+    },
+  ): Promise<void> {
+    const ext = format === 'excel' ? 'xls' : 'csv';
+    return api.downloadFile(
+      `/inventory/reports/export/${reportKey}${toQuery({ ...params, format })}`,
+      `${reportKey}-report.${ext}`,
+    );
+  },
+  getAlertsFeed(): Promise<{ liveAlerts: any[]; inAppNotifications: any[]; unreadCount: number }> {
+    return api.get('/inventory/reports/alerts/feed');
+  },
+  scanAlerts(sendEmails = false): Promise<{ evaluated: number; dispatchedInApp: number; dispatchedEmails: number; alerts: any[] }> {
+    return api.post('/inventory/reports/alerts/scan', { sendEmails });
+  },
 };

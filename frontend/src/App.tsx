@@ -187,7 +187,6 @@ import {
   SuppliersPage,
   CustomersPage,
   InventorySettingsPage,
-  InventoryPhaseNoticePage,
   PurchaseRequisitionsPage,
   PurchaseOrdersPage,
   GoodsReceiptsPage,
@@ -205,6 +204,7 @@ import {
   SalesInvoicesPage,
   SalesReturnsPage,
   BatchesSerialsValuationPage,
+  InventoryReportsPage,
 } from './pages/inventory';
 import { NotFoundPage } from './pages/NotFoundPage';
 import { ApiConfigBanner } from './components/common/ApiConfigBanner';
@@ -569,17 +569,7 @@ export function App() {
         <Route path="/inventory/stock-ledger" element={<StockLedgerPage />} />
         <Route path="/inventory/stock-reservations" element={<StockReservationsPage />} />
         <Route path="/inventory/batches-serials" element={<BatchesSerialsValuationPage />} />
-        <Route
-          path="/inventory/reports"
-          element={
-            <InventoryPhaseNoticePage
-              title="Inventory Analytical & GST Reports"
-              phase="Phase 6 — Reporting & Finalization"
-              description="All 20 analytical, valuation, movement, register, expiry & aging reports with PDF/Excel/CSV export."
-              capabilities={['20 Database Reports', 'FIFO / Weighted Valuation', 'Purchase & Sales GST Registers', 'PDF / Excel / CSV Export']}
-            />
-          }
-        />
+        <Route path="/inventory/reports" element={<InventoryReportsPage />} />
 
         <Route path="/profile" element={<ProfilePage />} />
         <Route path="/change-password" element={<ChangePasswordPage />} />

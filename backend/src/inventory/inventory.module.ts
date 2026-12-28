@@ -25,6 +25,7 @@ import { InvSalesReturnsModule } from './sales-returns/sales-returns.module';
 import { InvBatchesModule } from './batches/batches.module';
 import { InvSerialNumbersModule } from './serial-numbers/serial-numbers.module';
 import { InvValuationModule } from './valuation/valuation.module';
+import { InvReportsModule } from './reports/reports.module';
 
 @Module({
   imports: [
@@ -54,6 +55,7 @@ import { InvValuationModule } from './valuation/valuation.module';
     InvBatchesModule,
     InvSerialNumbersModule,
     InvValuationModule,
+    InvReportsModule,
   ],
   exports: [
     InvCommonModule,
@@ -82,6 +84,7 @@ import { InvValuationModule } from './valuation/valuation.module';
     InvBatchesModule,
     InvSerialNumbersModule,
     InvValuationModule,
+    InvReportsModule,
   ],
 })
 export class InventoryModule {}

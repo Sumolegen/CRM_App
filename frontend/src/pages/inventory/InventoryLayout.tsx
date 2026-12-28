@@ -30,6 +30,7 @@ export const INVENTORY_NAV_TABS = [
   { id: 'stock-ledger', label: 'Stock Ledger', path: '/inventory/stock-ledger' },
   { id: 'stock-reservations', label: 'Reservations', path: '/inventory/stock-reservations' },
   { id: 'batches-serials', label: 'Batches & Serials', path: '/inventory/batches-serials' },
+  { id: 'reports', label: 'Reports', path: '/inventory/reports' },
   { id: 'settings', label: 'Settings', path: '/inventory/settings' },
 ];
 

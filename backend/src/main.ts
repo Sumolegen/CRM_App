@@ -146,6 +146,7 @@ async function bootstrap() {
     .addTag('Inventory - Batches & FEFO Expiry', 'Batch tracking, FEFO picking allocation & near-expiry/expired alerts')
     .addTag('Inventory - Serial Numbers & Warranty', 'Serialized unit lifecycle traceability & warranty tracking')
     .addTag('Inventory - Barcode, QR & Stock Valuation', 'GS1-India EAN-13 barcode generation, unified scanner & FIFO/Weighted valuation layers')
+    .addTag('Inventory - Reports & Operational Alerts', '20 database-driven analytical/GST reports (CSV/Excel export) & real-time Inventory notifications')
     .build();
 
   const document = SwaggerModule.createDocument(app, config);
