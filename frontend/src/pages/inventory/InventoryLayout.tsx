@@ -18,6 +18,13 @@ export const INVENTORY_NAV_TABS = [
   { id: 'goods-receipts', label: 'GRN', path: '/inventory/goods-receipts' },
   { id: 'purchase-invoices', label: 'Purchase Invoices', path: '/inventory/purchase-invoices' },
   { id: 'purchase-returns', label: 'Purchase Returns', path: '/inventory/purchase-returns' },
+  { id: 'stock-overview', label: 'Stock Overview', path: '/inventory/stock-overview' },
+  { id: 'stock-inward', label: 'Stock Inward', path: '/inventory/stock-inward' },
+  { id: 'stock-outward', label: 'Stock Outward', path: '/inventory/stock-outward' },
+  { id: 'stock-transfers', label: 'Stock Transfers', path: '/inventory/stock-transfers' },
+  { id: 'stock-adjustments', label: 'Adjustments', path: '/inventory/stock-adjustments' },
+  { id: 'stock-ledger', label: 'Stock Ledger', path: '/inventory/stock-ledger' },
+  { id: 'stock-reservations', label: 'Reservations', path: '/inventory/stock-reservations' },
   { id: 'settings', label: 'Settings', path: '/inventory/settings' },
 ];
 

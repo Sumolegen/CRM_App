@@ -193,6 +193,13 @@ import {
   GoodsReceiptsPage,
   PurchaseInvoicesPage,
   PurchaseReturnsPage,
+  StockOverviewPage,
+  StockInwardPage,
+  StockOutwardPage,
+  StockTransfersPage,
+  StockAdjustmentsPage,
+  StockLedgerPage,
+  StockReservationsPage,
 } from './pages/inventory';
 import { NotFoundPage } from './pages/NotFoundPage';
 import { ApiConfigBanner } from './components/common/ApiConfigBanner';
@@ -589,83 +596,13 @@ export function App() {
             />
           }
         />
-        <Route
-          path="/inventory/stock-overview"
-          element={
-            <InventoryPhaseNoticePage
-              title="Stock Overview"
-              phase="Phase 3 — Core Stock Management"
-              description="Real-time warehouse stock breakdown: opening, inward, outward, reserved, available, damaged & valuation."
-              capabilities={['Warehouse Filtering', 'Available = Physical - Reserved', 'Reorder Status', 'Weighted Cost']}
-            />
-          }
-        />
-        <Route
-          path="/inventory/stock-inward"
-          element={
-            <InventoryPhaseNoticePage
-              title="Stock Inward"
-              phase="Phase 3 — Core Stock Management"
-              description="Opening stock uploads, GRN receipts, restocked sales returns & authorized inward postings."
-              capabilities={['Opening Stock Import', 'Atomic Row Locks', 'Valuation Layer Creation', 'Immutable Ledger']}
-            />
-          }
-        />
-        <Route
-          path="/inventory/stock-outward"
-          element={
-            <InventoryPhaseNoticePage
-              title="Stock Outward"
-              phase="Phase 3 — Core Stock Management"
-              description="Controlled outward stock issues preventing negative stock unless explicitly allowed."
-              capabilities={['Dispatches & Returns', 'Negative Stock Guard', 'FIFO/Weighted Deduction', 'Audit Trail']}
-            />
-          }
-        />
-        <Route
-          path="/inventory/stock-transfers"
-          element={
-            <InventoryPhaseNoticePage
-              title="Stock Transfers"
-              phase="Phase 3 — Core Stock Management"
-              description="Inter-warehouse transfers with in-transit tracking across Dispatch and Receive steps."
-              capabilities={['Request -> Approve -> Dispatch -> Receive', 'In-Transit Accounting', 'Zero Stock Loss', 'Location Transfers']}
-            />
-          }
-        />
-        <Route
-          path="/inventory/stock-adjustments"
-          element={
-            <InventoryPhaseNoticePage
-              title="Stock Adjustments"
-              phase="Phase 3 — Core Stock Management"
-              description="Physical stock counts, excess/shortage/damaged/expired adjustments with mandatory approvals."
-              capabilities={['Reason Codes', 'Approval Gate', 'Damaged vs Saleable', 'Audit History']}
-            />
-          }
-        />
-        <Route
-          path="/inventory/stock-ledger"
-          element={
-            <InventoryPhaseNoticePage
-              title="Immutable Stock Ledger"
-              phase="Phase 3 — Core Stock Management"
-              description="Tamper-proof chronological transaction ledger showing running balances per SKU & warehouse."
-              capabilities={['Append-Only Ledger', 'Running Balance', 'Source Document Links', 'CSV/Excel/PDF Export']}
-            />
-          }
-        />
-        <Route
-          path="/inventory/stock-reservations"
-          element={
-            <InventoryPhaseNoticePage
-              title="Stock Reservations"
-              phase="Phase 3 — Core Stock Management"
-              description="Allocate & lock stock for approved sales orders and release automatically on cancellation."
-              capabilities={['Over-Reservation Prevention', 'Order Reservation Lock', 'Release on Cancel', 'Available Qty Sync']}
-            />
-          }
-        />
+        <Route path="/inventory/stock-overview" element={<StockOverviewPage />} />
+        <Route path="/inventory/stock-inward" element={<StockInwardPage />} />
+        <Route path="/inventory/stock-outward" element={<StockOutwardPage />} />
+        <Route path="/inventory/stock-transfers" element={<StockTransfersPage />} />
+        <Route path="/inventory/stock-adjustments" element={<StockAdjustmentsPage />} />
+        <Route path="/inventory/stock-ledger" element={<StockLedgerPage />} />
+        <Route path="/inventory/stock-reservations" element={<StockReservationsPage />} />
         <Route
           path="/inventory/batches-serials"
           element={

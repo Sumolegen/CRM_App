@@ -14,6 +14,10 @@ import { InvPurchaseOrdersModule } from './purchase-orders/purchase-orders.modul
 import { InvGoodsReceiptsModule } from './goods-receipts/goods-receipts.module';
 import { InvPurchaseInvoicesModule } from './purchase-invoices/purchase-invoices.module';
 import { InvPurchaseReturnsModule } from './purchase-returns/purchase-returns.module';
+import { InvStockModule } from './stock/stock.module';
+import { InvStockTransfersModule } from './stock-transfers/stock-transfers.module';
+import { InvStockAdjustmentsModule } from './stock-adjustments/stock-adjustments.module';
+import { InvStockReservationsModule } from './stock-reservations/stock-reservations.module';
 
 @Module({
   imports: [
@@ -32,6 +36,10 @@ import { InvPurchaseReturnsModule } from './purchase-returns/purchase-returns.mo
     InvGoodsReceiptsModule,
     InvPurchaseInvoicesModule,
     InvPurchaseReturnsModule,
+    InvStockModule,
+    InvStockTransfersModule,
+    InvStockAdjustmentsModule,
+    InvStockReservationsModule,
   ],
   exports: [
     InvCommonModule,
@@ -49,6 +57,10 @@ import { InvPurchaseReturnsModule } from './purchase-returns/purchase-returns.mo
     InvGoodsReceiptsModule,
     InvPurchaseInvoicesModule,
     InvPurchaseReturnsModule,
+    InvStockModule,
+    InvStockTransfersModule,
+    InvStockAdjustmentsModule,
+    InvStockReservationsModule,
   ],
 })
 export class InventoryModule {}

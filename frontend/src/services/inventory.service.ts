@@ -15,6 +15,11 @@ import type {
   InvGoodsReceiptNote,
   InvPurchaseInvoice,
   InvPurchaseReturn,
+  InvStockBalance,
+  InvStockLedgerEntry,
+  InvStockTransfer,
+  InvStockAdjustment,
+  InvStockReservation,
 } from '../types/inventory.types';
 
 const toQuery = (params?: Record<string, any>) => {
@@ -285,5 +290,74 @@ export const inventoryService = {
   },
   cancelPurchaseReturn(id: string): Promise<InvPurchaseReturn> {
     return api.post(`/inventory/purchase-returns/${id}/cancel`);
+  },
+
+  // ---------- PHASE 3: CORE STOCK MANAGEMENT ----------
+
+  getStockBalances(params?: { search?: string; warehouseId?: string; categoryId?: string; stockStatus?: string; page?: number; limit?: number }): Promise<{ data: InvStockBalance[]; meta: any }> {
+    return api.get(`/inventory/stock/balances${toQuery(params)}`);
+  },
+  getLocationStockBalances(params?: { warehouseId?: string; productId?: string }): Promise<{ data: any[]; meta: any }> {
+    return api.get(`/inventory/stock/location-balances${toQuery(params)}`);
+  },
+  recordStockInward(payload: Record<string, any>): Promise<any> {
+    return api.post('/inventory/stock/inward', payload);
+  },
+  recordStockOutward(payload: Record<string, any>): Promise<any> {
+    return api.post('/inventory/stock/outward', payload);
+  },
+  getStockLedger(params?: { search?: string; warehouseId?: string; productId?: string; transactionType?: string; fromDate?: string; toDate?: string; page?: number; limit?: number }): Promise<{ data: InvStockLedgerEntry[]; meta: any }> {
+    return api.get(`/inventory/stock/ledger${toQuery(params)}`);
+  },
+  exportStockLedger(params?: { warehouseId?: string; productId?: string; transactionType?: string; fromDate?: string; toDate?: string }): Promise<void> {
+    return api.downloadFile(`/inventory/stock/ledger/export${toQuery(params)}`, 'inventory-stock-ledger.csv');
+  },
+
+  // Stock Transfers
+  getStockTransfers(params?: { search?: string; sourceWarehouseId?: string; destinationWarehouseId?: string; status?: string; page?: number; limit?: number }): Promise<{ data: InvStockTransfer[]; meta: any }> {
+    return api.get(`/inventory/stock-transfers${toQuery(params)}`);
+  },
+  createStockTransfer(payload: Record<string, any>): Promise<InvStockTransfer> {
+    return api.post('/inventory/stock-transfers', payload);
+  },
+  submitStockTransfer(id: string): Promise<InvStockTransfer> {
+    return api.post(`/inventory/stock-transfers/${id}/submit`);
+  },
+  approveStockTransfer(id: string): Promise<InvStockTransfer> {
+    return api.post(`/inventory/stock-transfers/${id}/approve`);
+  },
+  dispatchStockTransfer(id: string): Promise<InvStockTransfer> {
+    return api.post(`/inventory/stock-transfers/${id}/dispatch`);
+  },
+  receiveStockTransfer(id: string): Promise<InvStockTransfer> {
+    return api.post(`/inventory/stock-transfers/${id}/receive`);
+  },
+  cancelStockTransfer(id: string): Promise<InvStockTransfer> {
+    return api.post(`/inventory/stock-transfers/${id}/cancel`);
+  },
+
+  // Stock Adjustments
+  getStockAdjustments(params?: { search?: string; warehouseId?: string; adjustmentType?: string; status?: string; page?: number; limit?: number }): Promise<{ data: InvStockAdjustment[]; meta: any }> {
+    return api.get(`/inventory/stock-adjustments${toQuery(params)}`);
+  },
+  createStockAdjustment(payload: Record<string, any>): Promise<InvStockAdjustment> {
+    return api.post('/inventory/stock-adjustments', payload);
+  },
+  approveAndPostAdjustment(id: string): Promise<InvStockAdjustment> {
+    return api.post(`/inventory/stock-adjustments/${id}/approve-post`);
+  },
+  rejectStockAdjustment(id: string): Promise<InvStockAdjustment> {
+    return api.post(`/inventory/stock-adjustments/${id}/reject`);
+  },
+
+  // Stock Reservations
+  getStockReservations(params?: { search?: string; warehouseId?: string; status?: string; page?: number; limit?: number }): Promise<{ data: InvStockReservation[]; meta: any }> {
+    return api.get(`/inventory/stock-reservations${toQuery(params)}`);
+  },
+  createStockReservation(payload: Record<string, any>): Promise<InvStockReservation> {
+    return api.post('/inventory/stock-reservations', payload);
+  },
+  releaseStockReservation(id: string, payload?: { releaseQty?: number }): Promise<InvStockReservation> {
+    return api.post(`/inventory/stock-reservations/${id}/release`, payload || {});
   },
 };

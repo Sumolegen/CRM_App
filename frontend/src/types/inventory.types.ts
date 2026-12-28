@@ -438,3 +438,128 @@ export interface InvPurchaseReturn {
   items: InvPurchaseReturnItem[];
 }
 
+// ---------- PHASE 3: CORE STOCK MANAGEMENT ----------
+
+export interface InvStockBalance {
+  id: string;
+  productId: string;
+  product?: {
+    id: string;
+    name: string;
+    sku: string;
+    productCode: string;
+    reorderLevel: number;
+    minStockLevel: number;
+    unit?: { symbol: string; name: string } | null;
+    category?: { id: string; name: string } | null;
+  };
+  warehouseId: string;
+  warehouse?: { id: string; name: string; code: string; state?: string | null };
+  openingStock: number;
+  totalInward: number;
+  totalOutward: number;
+  physicalQty: number;
+  reservedQty: number;
+  damagedQty: number;
+  inTransitQty: number;
+  availableQty: number;
+  weightedAvgCost: number;
+  totalValue: number;
+  reorderLevel: number;
+  stockStatus: 'IN_STOCK' | 'LOW_STOCK' | 'OUT_OF_STOCK';
+  lastMovedAt?: string | null;
+}
+
+export interface InvStockLedgerEntry {
+  id: string;
+  transactionNumber: string;
+  transactionDate: string;
+  transactionType: string;
+  productId: string;
+  product?: { id: string; name: string; sku: string; unit?: { symbol: string } | null };
+  warehouseId: string;
+  warehouse?: { id: string; name: string; code: string };
+  batch?: { id: string; batchNumber: string } | null;
+  inwardQty: number;
+  outwardQty: number;
+  runningBalance: number;
+  unitCost: number;
+  totalValue: number;
+  referenceType: string;
+  referenceId: string;
+  referenceNumber?: string | null;
+  remarks?: string | null;
+  createdBy?: string | null;
+  approvedBy?: string | null;
+}
+
+export interface InvStockTransferItem {
+  id?: string;
+  productId: string;
+  product?: { id: string; name: string; sku: string; unit?: { symbol: string } | null };
+  quantity: number;
+  dispatchedQty?: number;
+  receivedQty?: number;
+  batchNumber?: string | null;
+}
+
+export interface InvStockTransfer {
+  id: string;
+  transferNumber: string;
+  sourceWarehouseId: string;
+  sourceWarehouse?: { id: string; name: string; code: string };
+  destinationWarehouseId: string;
+  destinationWarehouse?: { id: string; name: string; code: string };
+  transferDate: string;
+  expectedArrivalDate?: string | null;
+  dispatchedAt?: string | null;
+  receivedAt?: string | null;
+  status: 'DRAFT' | 'PENDING_APPROVAL' | 'APPROVED' | 'IN_TRANSIT' | 'RECEIVED' | 'CANCELLED';
+  notes?: string | null;
+  approvedBy?: string | null;
+  items: InvStockTransferItem[];
+}
+
+export interface InvStockAdjustmentItem {
+  id?: string;
+  productId: string;
+  product?: { id: string; name: string; sku: string; unit?: { symbol: string } | null };
+  systemQty: number;
+  countedQty: number;
+  varianceQty: number;
+  unitCost: number;
+  batchNumber?: string | null;
+  notes?: string | null;
+}
+
+export interface InvStockAdjustment {
+  id: string;
+  adjustmentNumber: string;
+  warehouseId: string;
+  warehouse?: { id: string; name: string; code: string };
+  adjustmentDate: string;
+  adjustmentType: 'PHYSICAL_COUNT' | 'EXCESS' | 'SHORTAGE' | 'DAMAGED' | 'EXPIRED' | 'CORRECTION';
+  reason: string;
+  status: 'DRAFT' | 'PENDING_APPROVAL' | 'APPROVED_POSTED' | 'REJECTED';
+  approvedBy?: string | null;
+  approvedAt?: string | null;
+  items: InvStockAdjustmentItem[];
+}
+
+export interface InvStockReservation {
+  id: string;
+  productId: string;
+  product?: { id: string; name: string; sku: string; unit?: { symbol: string } | null };
+  warehouseId: string;
+  warehouse?: { id: string; name: string; code: string };
+  referenceType: string;
+  referenceId: string;
+  reservedQty: number;
+  releasedQty: number;
+  remainingReservedQty: number;
+  status: 'ACTIVE' | 'PARTIALLY_FULFILLED' | 'FULFILLED' | 'RELEASED';
+  reservedBy?: string | null;
+  createdAt: string;
+}
+
+

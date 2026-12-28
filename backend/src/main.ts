@@ -135,6 +135,10 @@ async function bootstrap() {
     .addTag('Inventory - Goods Receipt Notes (GRN)', 'QC receiving, batch/serial capture & atomic stock ledger posting')
     .addTag('Inventory - Purchase Invoices', 'Supplier tax invoices with duplicate invoice check & attachment upload')
     .addTag('Inventory - Purchase Returns & Debit Notes', 'Vendor return authorizations with atomic stock deduction & ledger audit')
+    .addTag('Inventory - Core Stock & Immutable Ledger', 'Warehouse stock overview, opening stock, inward/outward & append-only stock ledger')
+    .addTag('Inventory - Stock Transfers', 'Inter-warehouse transfer approvals, dispatch, in-transit tracking & receipt')
+    .addTag('Inventory - Stock Adjustments', 'Cycle counts, excess/shortage, damaged/expired adjustments & approval posting')
+    .addTag('Inventory - Stock Reservations', 'Order stock reservations (Available = Physical - Reserved) & release workflows')
     .build();
 
   const document = SwaggerModule.createDocument(app, config);
