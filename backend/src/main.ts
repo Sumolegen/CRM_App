@@ -130,6 +130,11 @@ async function bootstrap() {
     .addTag('Inventory - Suppliers', 'Supplier directory with Indian GSTIN/PAN validation & payable balances')
     .addTag('Inventory - Customers (CRM Linked)', 'CRM-integrated B2B/B2C customer GST & credit profiles')
     .addTag('Inventory - Settings & RBAC', 'FIFO/Weighted-Average valuation policy, GST defaults, document prefixes & RBAC matrix')
+    .addTag('Inventory - Purchase Requisitions', 'Internal material indent & approval workflows with PO conversion')
+    .addTag('Inventory - Purchase Orders', 'Supplier Purchase Orders with CGST/SGST/IGST split & partial/full receipt lifecycle')
+    .addTag('Inventory - Goods Receipt Notes (GRN)', 'QC receiving, batch/serial capture & atomic stock ledger posting')
+    .addTag('Inventory - Purchase Invoices', 'Supplier tax invoices with duplicate invoice check & attachment upload')
+    .addTag('Inventory - Purchase Returns & Debit Notes', 'Vendor return authorizations with atomic stock deduction & ledger audit')
     .build();
 
   const document = SwaggerModule.createDocument(app, config);

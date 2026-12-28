@@ -10,3 +10,8 @@ export { SuppliersPage } from './SuppliersPage';
 export { CustomersPage } from './CustomersPage';
 export { InventorySettingsPage } from './InventorySettingsPage';
 export { InventoryPhaseNoticePage } from './InventoryPhaseNoticePage';
+export { PurchaseRequisitionsPage } from './PurchaseRequisitionsPage';
+export { PurchaseOrdersPage } from './PurchaseOrdersPage';
+export { GoodsReceiptsPage } from './GoodsReceiptsPage';
+export { PurchaseInvoicesPage } from './PurchaseInvoicesPage';
+export { PurchaseReturnsPage } from './PurchaseReturnsPage';

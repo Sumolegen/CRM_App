@@ -9,6 +9,11 @@ import { InvSuppliersModule } from './suppliers/suppliers.module';
 import { InvCustomersModule } from './customers/customers.module';
 import { InvSettingsModule } from './settings/settings.module';
 import { InvDashboardModule } from './dashboard/dashboard.module';
+import { InvPurchaseRequisitionsModule } from './purchase-requisitions/purchase-requisitions.module';
+import { InvPurchaseOrdersModule } from './purchase-orders/purchase-orders.module';
+import { InvGoodsReceiptsModule } from './goods-receipts/goods-receipts.module';
+import { InvPurchaseInvoicesModule } from './purchase-invoices/purchase-invoices.module';
+import { InvPurchaseReturnsModule } from './purchase-returns/purchase-returns.module';
 
 @Module({
   imports: [
@@ -22,6 +27,11 @@ import { InvDashboardModule } from './dashboard/dashboard.module';
     InvCustomersModule,
     InvSettingsModule,
     InvDashboardModule,
+    InvPurchaseRequisitionsModule,
+    InvPurchaseOrdersModule,
+    InvGoodsReceiptsModule,
+    InvPurchaseInvoicesModule,
+    InvPurchaseReturnsModule,
   ],
   exports: [
     InvCommonModule,
@@ -34,6 +44,11 @@ import { InvDashboardModule } from './dashboard/dashboard.module';
     InvCustomersModule,
     InvSettingsModule,
     InvDashboardModule,
+    InvPurchaseRequisitionsModule,
+    InvPurchaseOrdersModule,
+    InvGoodsReceiptsModule,
+    InvPurchaseInvoicesModule,
+    InvPurchaseReturnsModule,
   ],
 })
 export class InventoryModule {}

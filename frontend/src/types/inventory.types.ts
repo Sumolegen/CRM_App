@@ -285,3 +285,156 @@ export interface InvDashboardSummary {
   recentPurchaseOrders: any[];
   recentSalesOrders: any[];
 }
+
+// ---------- PHASE 2: PURCHASE MANAGEMENT ----------
+
+export interface InvPurchaseRequisitionItem {
+  id?: string;
+  productId: string;
+  product?: InvProduct;
+  quantity: number;
+  remarks?: string | null;
+}
+
+export interface InvPurchaseRequisition {
+  id: string;
+  requisitionNumber: string;
+  requisitionDate: string;
+  requestedBy: string;
+  warehouseId: string;
+  warehouse?: { id: string; name: string; code: string; state?: string | null };
+  requiredDate?: string | null;
+  reason?: string | null;
+  approvalStatus: 'PENDING' | 'APPROVED' | 'REJECTED' | 'CONVERTED';
+  approvedBy?: string | null;
+  approvedAt?: string | null;
+  items: InvPurchaseRequisitionItem[];
+}
+
+export interface InvPurchaseOrderItem {
+  id?: string;
+  productId: string;
+  product?: InvProduct;
+  quantity: number;
+  receivedQty?: number;
+  unitPrice: number;
+  discountPercent?: number;
+  gstRate?: number;
+  taxInclusive?: boolean;
+  taxableAmount?: number;
+  gstAmount?: number;
+  totalAmount?: number;
+}
+
+export interface InvPurchaseOrder {
+  id: string;
+  poNumber: string;
+  supplierId: string;
+  supplier?: { id: string; supplierName: string; supplierCode: string; gstin?: string | null; state?: string | null };
+  warehouseId: string;
+  warehouse?: { id: string; name: string; code: string; state?: string | null };
+  requisitionId?: string | null;
+  poDate: string;
+  expectedDeliveryDate?: string | null;
+  taxableAmount: number;
+  cgstAmount: number;
+  sgstAmount: number;
+  igstAmount: number;
+  discountAmount: number;
+  totalAmount: number;
+  paymentTerms?: string | null;
+  notes?: string | null;
+  status: 'DRAFT' | 'PENDING_APPROVAL' | 'APPROVED' | 'PARTIALLY_RECEIVED' | 'FULLY_RECEIVED' | 'CANCELLED' | 'CLOSED';
+  items: InvPurchaseOrderItem[];
+  _count?: { goodsReceipts: number; invoices: number };
+}
+
+export interface InvGrnItem {
+  id?: string;
+  productId: string;
+  product?: InvProduct;
+  orderedQty?: number;
+  receivedQty: number;
+  acceptedQty: number;
+  rejectedQty?: number;
+  unitCost?: number;
+  batchNumber?: string | null;
+  mfgDate?: string | null;
+  expiryDate?: string | null;
+  serialNumbers?: string[];
+  locationId?: string | null;
+  remarks?: string | null;
+}
+
+export interface InvGoodsReceiptNote {
+  id: string;
+  grnNumber: string;
+  purchaseOrderId?: string | null;
+  purchaseOrder?: { id: string; poNumber: string; status: string } | null;
+  supplierId: string;
+  supplier?: { id: string; supplierName: string; supplierCode: string };
+  warehouseId: string;
+  warehouse?: { id: string; name: string; code: string };
+  receiptDate: string;
+  qualityInspectionStatus: 'PENDING' | 'PASSED' | 'PARTIAL' | 'REJECTED';
+  status: 'DRAFT' | 'APPROVED_POSTED' | 'CANCELLED';
+  postedAt?: string | null;
+  postedBy?: string | null;
+  remarks?: string | null;
+  items: InvGrnItem[];
+}
+
+export interface InvPurchaseInvoice {
+  id: string;
+  invoiceNumber: string;
+  supplierId: string;
+  supplier?: { id: string; supplierName: string; supplierCode: string; gstin?: string | null };
+  supplierInvoiceNumber: string;
+  invoiceDate: string;
+  dueDate?: string | null;
+  purchaseOrderId?: string | null;
+  purchaseOrder?: { id: string; poNumber: string; totalAmount?: number } | null;
+  grnId?: string | null;
+  grn?: { id: string; grnNumber: string; status?: string } | null;
+  taxableAmount: number;
+  cgstAmount: number;
+  sgstAmount: number;
+  igstAmount: number;
+  discountAmount: number;
+  totalAmount: number;
+  paymentStatus: 'UNPAID' | 'PARTIAL' | 'PAID';
+  attachmentUrl?: string | null;
+}
+
+export interface InvPurchaseReturnItem {
+  id?: string;
+  productId: string;
+  product?: InvProduct;
+  returnQty: number;
+  unitPrice: number;
+  taxAmount?: number;
+  totalAmount?: number;
+  batchNumber?: string | null;
+}
+
+export interface InvPurchaseReturn {
+  id: string;
+  returnNumber: string;
+  supplierId: string;
+  supplier?: { id: string; supplierName: string; supplierCode: string };
+  grnId?: string | null;
+  grn?: { id: string; grnNumber: string } | null;
+  purchaseInvoiceId?: string | null;
+  purchaseInvoice?: { id: string; invoiceNumber: string } | null;
+  warehouseId: string;
+  warehouse?: { id: string; name: string; code: string };
+  returnDate: string;
+  reason?: string | null;
+  taxAdjustmentAmt: number;
+  totalReturnAmount: number;
+  debitNoteNumber?: string | null;
+  status: 'DRAFT' | 'APPROVED_POSTED' | 'CANCELLED';
+  postedAt?: string | null;
+  items: InvPurchaseReturnItem[];
+}
+

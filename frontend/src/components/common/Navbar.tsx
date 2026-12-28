@@ -142,11 +142,11 @@ const INVENTORY_SUB_GROUPS: InvNavSubGroup[] = [
     key: 'purchase',
     label: 'Purchase Management',
     items: [
-      { label: 'Purchase Requisitions', path: '/inventory/purchase-requisitions', phase: 'P2' },
-      { label: 'Purchase Orders', path: '/inventory/purchase-orders', phase: 'P2' },
-      { label: 'Goods Receipt Notes', path: '/inventory/goods-receipts', phase: 'P2' },
-      { label: 'Purchase Invoices', path: '/inventory/purchase-invoices', phase: 'P2' },
-      { label: 'Purchase Returns', path: '/inventory/purchase-returns', phase: 'P2' },
+      { label: 'Purchase Requisitions', path: '/inventory/purchase-requisitions' },
+      { label: 'Purchase Orders', path: '/inventory/purchase-orders' },
+      { label: 'Goods Receipt Notes', path: '/inventory/goods-receipts' },
+      { label: 'Purchase Invoices', path: '/inventory/purchase-invoices' },
+      { label: 'Purchase Returns', path: '/inventory/purchase-returns' },
     ],
   },
   {

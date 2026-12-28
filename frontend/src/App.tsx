@@ -188,6 +188,11 @@ import {
   CustomersPage,
   InventorySettingsPage,
   InventoryPhaseNoticePage,
+  PurchaseRequisitionsPage,
+  PurchaseOrdersPage,
+  GoodsReceiptsPage,
+  PurchaseInvoicesPage,
+  PurchaseReturnsPage,
 } from './pages/inventory';
 import { NotFoundPage } from './pages/NotFoundPage';
 import { ApiConfigBanner } from './components/common/ApiConfigBanner';
@@ -535,61 +540,11 @@ export function App() {
         <Route path="/inventory/customers" element={<CustomersPage />} />
         <Route path="/inventory/settings" element={<InventorySettingsPage />} />
 
-        <Route
-          path="/inventory/purchase-requisitions"
-          element={
-            <InventoryPhaseNoticePage
-              title="Purchase Requisitions"
-              phase="Phase 2 — Purchase Management"
-              description="Internal material indent workflows from warehouse teams with multi-stage approval."
-              capabilities={['Requisition numbering', 'Warehouse indent', 'Manager approval', 'Convert to PO']}
-            />
-          }
-        />
-        <Route
-          path="/inventory/purchase-orders"
-          element={
-            <InventoryPhaseNoticePage
-              title="Purchase Orders"
-              phase="Phase 2 — Purchase Management"
-              description="Supplier PO lifecycle with CGST/SGST/IGST breakup and partial/full receipt tracking."
-              capabilities={['PO Draft -> Approval', 'HSN/GST Calculation', 'Partial Receipt Status', 'PDF/Print Ready']}
-            />
-          }
-        />
-        <Route
-          path="/inventory/goods-receipts"
-          element={
-            <InventoryPhaseNoticePage
-              title="Goods Receipt Notes (GRN)"
-              phase="Phase 2 — Purchase Management"
-              description="Transactional inbound receiving, QC accept/reject, batch/expiry/serial entry, and stock posting."
-              capabilities={['QC Inspection', 'Atomic Stock Posting', 'Batch & Serial Intake', 'Partial Deliveries']}
-            />
-          }
-        />
-        <Route
-          path="/inventory/purchase-invoices"
-          element={
-            <InventoryPhaseNoticePage
-              title="Purchase Invoices"
-              phase="Phase 2 — Purchase Management"
-              description="Supplier GST billing linked to POs & GRNs without double-counting physical stock."
-              capabilities={['PO/GRN Matching', 'CGST/SGST/IGST Split', 'Duplicate Invoice Guard', 'Payable Tracking']}
-            />
-          }
-        />
-        <Route
-          path="/inventory/purchase-returns"
-          element={
-            <InventoryPhaseNoticePage
-              title="Purchase Returns & Debit Notes"
-              phase="Phase 2 — Purchase Management"
-              description="Approved return-to-vendor workflow reducing stock balances with GST debit adjustments."
-              capabilities={['Return against GRN/Invoice', 'GST Tax Adjustment', 'Outward Stock Ledger Entry', 'Vendor Credit Sync']}
-            />
-          }
-        />
+        <Route path="/inventory/purchase-requisitions" element={<PurchaseRequisitionsPage />} />
+        <Route path="/inventory/purchase-orders" element={<PurchaseOrdersPage />} />
+        <Route path="/inventory/goods-receipts" element={<GoodsReceiptsPage />} />
+        <Route path="/inventory/purchase-invoices" element={<PurchaseInvoicesPage />} />
+        <Route path="/inventory/purchase-returns" element={<PurchaseReturnsPage />} />
         <Route
           path="/inventory/sales-orders"
           element={

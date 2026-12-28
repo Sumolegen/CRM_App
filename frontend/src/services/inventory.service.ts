@@ -10,6 +10,11 @@ import type {
   InvUnit,
   InvWarehouse,
   InvWarehouseLocation,
+  InvPurchaseRequisition,
+  InvPurchaseOrder,
+  InvGoodsReceiptNote,
+  InvPurchaseInvoice,
+  InvPurchaseReturn,
 } from '../types/inventory.types';
 
 const toQuery = (params?: Record<string, any>) => {
@@ -197,5 +202,88 @@ export const inventoryService = {
   },
   getRbacMatrix(): Promise<{ permissions: any[]; roles: Record<string, string[]> }> {
     return api.get('/inventory/settings/rbac-matrix');
+  },
+
+  // ---------- PHASE 2: PURCHASE MANAGEMENT ----------
+
+  // Purchase Requisitions
+  getPurchaseRequisitions(params?: { search?: string; warehouseId?: string; approvalStatus?: string; page?: number; limit?: number }): Promise<{ data: InvPurchaseRequisition[]; meta: any }> {
+    return api.get(`/inventory/purchase-requisitions${toQuery(params)}`);
+  },
+  createPurchaseRequisition(payload: Record<string, any>): Promise<InvPurchaseRequisition> {
+    return api.post('/inventory/purchase-requisitions', payload);
+  },
+  decidePurchaseRequisition(id: string, payload: { decision: 'APPROVED' | 'REJECTED'; reason?: string }): Promise<InvPurchaseRequisition> {
+    return api.patch(`/inventory/purchase-requisitions/${id}/decision`, payload);
+  },
+  convertRequisitionToPo(id: string, payload: { supplierId: string; expectedDeliveryDate?: string; paymentTerms?: string; notes?: string }): Promise<InvPurchaseOrder> {
+    return api.post(`/inventory/purchase-requisitions/${id}/convert-to-po`, payload);
+  },
+
+  // Purchase Orders
+  getPurchaseOrders(params?: { search?: string; supplierId?: string; warehouseId?: string; status?: string; page?: number; limit?: number }): Promise<{ data: InvPurchaseOrder[]; meta: any }> {
+    return api.get(`/inventory/purchase-orders${toQuery(params)}`);
+  },
+  getPurchaseOrder(id: string): Promise<InvPurchaseOrder> {
+    return api.get(`/inventory/purchase-orders/${id}`);
+  },
+  createPurchaseOrder(payload: Record<string, any>): Promise<InvPurchaseOrder> {
+    return api.post('/inventory/purchase-orders', payload);
+  },
+  submitPurchaseOrder(id: string): Promise<InvPurchaseOrder> {
+    return api.post(`/inventory/purchase-orders/${id}/submit`);
+  },
+  approvePurchaseOrder(id: string): Promise<InvPurchaseOrder> {
+    return api.post(`/inventory/purchase-orders/${id}/approve`);
+  },
+  cancelPurchaseOrder(id: string): Promise<InvPurchaseOrder> {
+    return api.post(`/inventory/purchase-orders/${id}/cancel`);
+  },
+  closePurchaseOrder(id: string): Promise<InvPurchaseOrder> {
+    return api.post(`/inventory/purchase-orders/${id}/close`);
+  },
+
+  // Goods Receipt Notes (GRN)
+  getGoodsReceipts(params?: { search?: string; supplierId?: string; warehouseId?: string; purchaseOrderId?: string; status?: string; page?: number; limit?: number }): Promise<{ data: InvGoodsReceiptNote[]; meta: any }> {
+    return api.get(`/inventory/goods-receipts${toQuery(params)}`);
+  },
+  createGoodsReceipt(payload: Record<string, any>): Promise<InvGoodsReceiptNote> {
+    return api.post('/inventory/goods-receipts', payload);
+  },
+  postGoodsReceipt(id: string, payload?: { qualityInspectionStatus?: string; remarks?: string }): Promise<InvGoodsReceiptNote> {
+    return api.post(`/inventory/goods-receipts/${id}/post`, payload || {});
+  },
+  cancelGoodsReceipt(id: string): Promise<InvGoodsReceiptNote> {
+    return api.post(`/inventory/goods-receipts/${id}/cancel`);
+  },
+
+  // Purchase Invoices
+  getPurchaseInvoices(params?: { search?: string; supplierId?: string; paymentStatus?: string; page?: number; limit?: number }): Promise<{ data: InvPurchaseInvoice[]; meta: any }> {
+    return api.get(`/inventory/purchase-invoices${toQuery(params)}`);
+  },
+  createPurchaseInvoice(payload: Record<string, any>): Promise<InvPurchaseInvoice> {
+    return api.post('/inventory/purchase-invoices', payload);
+  },
+  updatePurchaseInvoicePayment(id: string, paymentStatus: 'UNPAID' | 'PARTIAL' | 'PAID'): Promise<InvPurchaseInvoice> {
+    return api.patch(`/inventory/purchase-invoices/${id}/payment-status`, { paymentStatus });
+  },
+  uploadPurchaseInvoiceAttachment(id: string, file: File): Promise<InvPurchaseInvoice> {
+    const fd = new FormData();
+    fd.append('file', file);
+    return api.upload(`/inventory/purchase-invoices/${id}/attachment`, fd);
+  },
+
+  // Purchase Returns / Debit Notes
+  getPurchaseReturns(params?: { search?: string; supplierId?: string; warehouseId?: string; status?: string; page?: number; limit?: number }): Promise<{ data: InvPurchaseReturn[]; meta: any }> {
+    return api.get(`/inventory/purchase-returns${toQuery(params)}`);
+  },
+  createPurchaseReturn(payload: Record<string, any>): Promise<InvPurchaseReturn> {
+    return api.post('/inventory/purchase-returns', payload);
+  },
+  postPurchaseReturn(id: string): Promise<InvPurchaseReturn> {
+    return api.post(`/inventory/purchase-returns/${id}/post`);
+  },
+  cancelPurchaseReturn(id: string): Promise<InvPurchaseReturn> {
+    return api.post(`/inventory/purchase-returns/${id}/cancel`);
   },
 };

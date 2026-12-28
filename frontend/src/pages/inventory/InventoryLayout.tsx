@@ -13,6 +13,11 @@ export const INVENTORY_NAV_TABS = [
   { id: 'locations', label: 'Bin Locations', path: '/inventory/warehouse-locations' },
   { id: 'suppliers', label: 'Suppliers', path: '/inventory/suppliers' },
   { id: 'customers', label: 'Customers', path: '/inventory/customers' },
+  { id: 'purchase-requisitions', label: 'Requisitions', path: '/inventory/purchase-requisitions' },
+  { id: 'purchase-orders', label: 'Purchase Orders', path: '/inventory/purchase-orders' },
+  { id: 'goods-receipts', label: 'GRN', path: '/inventory/goods-receipts' },
+  { id: 'purchase-invoices', label: 'Purchase Invoices', path: '/inventory/purchase-invoices' },
+  { id: 'purchase-returns', label: 'Purchase Returns', path: '/inventory/purchase-returns' },
   { id: 'settings', label: 'Settings', path: '/inventory/settings' },
 ];
 
