@@ -15,4 +15,5 @@ export { TdsTcsPage } from './TdsTcsPage';
 export { ExpenseManagementPage } from './ExpenseManagementPage';
 export { FixedAssetsPage } from './FixedAssetsPage';
 export { BudgetsPage } from './BudgetsPage';
+export { IntegrationsPage } from './IntegrationsPage';
 export { FinancePhaseNoticePage } from './FinancePhaseNoticePage';

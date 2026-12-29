@@ -224,6 +224,7 @@ import {
   ExpenseManagementPage,
   FixedAssetsPage,
   BudgetsPage,
+  IntegrationsPage,
   FinancePhaseNoticePage,
 } from './pages/finance';
 import { NotFoundPage } from './pages/NotFoundPage';
@@ -682,6 +683,11 @@ export function App() {
         <Route path="/finance/budgets/allocation" element={<BudgetsPage initialTab="allocation" />} />
         <Route path="/finance/budgets/approval" element={<BudgetsPage initialTab="approval" />} />
         <Route path="/finance/budgets/variance" element={<BudgetsPage initialTab="variance" />} />
+        <Route path="/finance/integrations" element={<IntegrationsPage initialTab="payroll" />} />
+        <Route path="/finance/integrations/payroll" element={<IntegrationsPage initialTab="payroll" />} />
+        <Route path="/finance/integrations/inventory" element={<IntegrationsPage initialTab="inventory" />} />
+        <Route path="/finance/integrations/valuation" element={<IntegrationsPage initialTab="valuation" />} />
+        <Route path="/finance/integrations/crm" element={<IntegrationsPage initialTab="crm" />} />
         <Route path="/finance/reports/*" element={<FinancePhaseNoticePage title="Financial Statements & Statutory Reports" phaseLabel="Phase 7: Reporting & Finalization" description="Schedule III Profit & Loss, Balance Sheet, Cash Flow Statement, AP/AR, GST, TDS, BRS & Asset Reports (CSV/Excel/PDF)." />} />
 
         <Route path="/profile" element={<ProfilePage />} />

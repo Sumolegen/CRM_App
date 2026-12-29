@@ -163,6 +163,7 @@ async function bootstrap() {
     .addTag('Finance - Fixed Assets & Dual Depreciation (Book vs Income-Tax Act)', 'Fixed asset register, SLM/WDV book depreciation, separate Tax WDV blocks, transfers & disposals')
     .addTag('Finance - Budget Management & Variance Analytics', 'Annual, Department, Branch & Cost-Centre budgets with live Budget vs Actual GL variance')
     .addTag('Finance - Configurable Approval Workflows (Maker-Checker)', 'Threshold & Maker-Checker governance rules and central financial approval inbox')
+    .addTag('Finance - Cross-Module Integrations (HRM Payroll, Inventory & CRM)', 'HRM Payroll GL & payout sync, Inventory Returns/Adjustments/COGS valuation & CRM unified reconciliation')
     .build();
 
   const document = SwaggerModule.createDocument(app, config);

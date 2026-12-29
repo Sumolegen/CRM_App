@@ -717,4 +717,44 @@ export const financeService = {
   getApprovalRequests(params?: { entityType?: string; status?: string }): Promise<{ data: FinApprovalRequest[] }> {
     return api.get(`/finance/approvals/requests${toQuery(params)}`);
   },
+
+  // Phase 6: Cross-Module Integrations (HRM Payroll, Inventory & CRM)
+  getIntegrationsOverview(): Promise<any> {
+    return api.get('/finance/integrations/overview');
+  },
+  getIntegrationPayrollRuns(): Promise<{ data: any[] }> {
+    return api.get('/finance/integrations/payroll/runs');
+  },
+  postPayrollRunToFinance(runId: string, payload?: { postingDate?: string; narration?: string }): Promise<any> {
+    return api.post(`/finance/integrations/payroll/runs/${runId}/post`, payload || {});
+  },
+  recordPayrollPayment(runId: string, payload?: { bankAccountId?: string; paymentDate?: string; paymentReference?: string }): Promise<any> {
+    return api.post(`/finance/integrations/payroll/runs/${runId}/pay`, payload || {});
+  },
+  getInventoryIntegrationDocs(): Promise<{
+    purchaseReturns: any[];
+    salesReturns: any[];
+    stockAdjustments: any[];
+    cogsJournals: any[];
+  }> {
+    return api.get('/finance/integrations/inventory/documents');
+  },
+  postInventoryPurchaseReturn(id: string): Promise<any> {
+    return api.post(`/finance/integrations/inventory/purchase-returns/${id}/post`, {});
+  },
+  postInventorySalesReturn(id: string): Promise<any> {
+    return api.post(`/finance/integrations/inventory/sales-returns/${id}/post`, {});
+  },
+  postInventoryStockAdjustment(id: string): Promise<any> {
+    return api.post(`/finance/integrations/inventory/stock-adjustments/${id}/post`, {});
+  },
+  getInventoryValuationReconciliation(): Promise<any> {
+    return api.get('/finance/integrations/inventory/valuation');
+  },
+  postInventoryCogsBatch(payload: { periodCode: string; postingDate: string; warehouseId?: string }): Promise<any> {
+    return api.post('/finance/integrations/inventory/cogs/post', payload);
+  },
+  getCrmBranchReconciliation(): Promise<{ branches: any[]; departments: any[]; crmCustomers: any[] }> {
+    return api.get('/finance/integrations/crm-reconciliation');
+  },
 };

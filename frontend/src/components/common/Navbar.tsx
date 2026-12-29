@@ -197,7 +197,10 @@ interface FinNavSubGroup {
   items: { label: string; path: string; phase?: string }[];
 }
 
-const FINANCE_TOP_ITEMS = [{ label: 'Finance Dashboard', path: '/finance' }];
+const FINANCE_TOP_ITEMS = [
+  { label: 'Finance Dashboard', path: '/finance' },
+  { label: 'HRM & Inventory GL Sync', path: '/finance/integrations/payroll' },
+];
 
 const FINANCE_SUB_GROUPS: FinNavSubGroup[] = [
   {
@@ -909,6 +912,15 @@ const SEARCHABLE_ITEMS: SearchableModuleItem[] = [
     keywords: ['budgets', 'variance', 'budget vs actual', 'maker checker', 'approval workflows'],
     description: 'Annual/department/branch budgets, Budget vs Actual GL variance & Maker-Checker governance',
     icon: <ActivityIcon size={16} />,
+  },
+  {
+    id: 'finance-integrations',
+    title: 'HRM Payroll, Inventory & CRM GL Sync',
+    category: 'Finance Management',
+    path: '/finance/integrations/payroll',
+    keywords: ['payroll gl', 'salary payable', 'inventory cogs', 'fifo valuation', 'purchase return', 'sales return', 'stock adjustment'],
+    description: 'Cross-module GL posting for HRM Payroll runs, Inventory Returns/COGS & CRM Branch/Customer reconciliation',
+    icon: <ZapIcon size={16} />,
   },
 ];
 
