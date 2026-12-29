@@ -9,4 +9,5 @@ export { TrialBalancePage } from './TrialBalancePage';
 export { FinanceSettingsPage } from './FinanceSettingsPage';
 export { AccountsPayablePage } from './AccountsPayablePage';
 export { AccountsReceivablePage } from './AccountsReceivablePage';
+export { BankingCashPage } from './BankingCashPage';
 export { FinancePhaseNoticePage } from './FinancePhaseNoticePage';

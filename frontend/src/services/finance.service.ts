@@ -3,7 +3,12 @@ import type {
   FinAccountGroup,
   FinAccountingOverview,
   FinAuditLog,
+  FinBankAccount,
+  FinBankReconciliation,
+  FinBankTransaction,
+  FinCashAccount,
   FinChartOfAccount,
+  FinCheque,
   FinCustomerReceipt,
   FinFiscalYear,
   FinGeneralLedgerResult,
@@ -382,5 +387,65 @@ export const financeService = {
     overdueInvoices: any[];
   }> {
     return api.get(`/finance/ar/ageing${toQuery(params)}`);
+  },
+
+  // Phase 3: Banking, Cash, Cheques & Bank Reconciliation (BRS)
+  getBankAccounts(): Promise<{ data: FinBankAccount[] }> {
+    return api.get('/finance/banking/accounts');
+  },
+  revealBankAccountNumber(id: string): Promise<{ id: string; accountNumber: string; accountNumberMasked: string }> {
+    return api.get(`/finance/banking/accounts/${id}/reveal`);
+  },
+  createBankAccount(payload: any): Promise<FinBankAccount> {
+    return api.post('/finance/banking/accounts', payload);
+  },
+  getCashAccounts(): Promise<{ data: FinCashAccount[] }> {
+    return api.get('/finance/banking/cash-accounts');
+  },
+  createCashAccount(payload: any): Promise<FinCashAccount> {
+    return api.post('/finance/banking/cash-accounts', payload);
+  },
+  getBankTransactions(params?: {
+    bankAccountId?: string;
+    transactionType?: string;
+    isReconciled?: string;
+  }): Promise<{ data: FinBankTransaction[] }> {
+    return api.get(`/finance/banking/transactions${toQuery(params)}`);
+  },
+  recordBankTransaction(payload: any): Promise<FinBankTransaction> {
+    return api.post('/finance/banking/transactions', payload);
+  },
+  getCheques(params?: { bankAccountId?: string; direction?: string; status?: string }): Promise<{ data: FinCheque[] }> {
+    return api.get(`/finance/banking/cheques${toQuery(params)}`);
+  },
+  createCheque(payload: any): Promise<FinCheque> {
+    return api.post('/finance/banking/cheques', payload);
+  },
+  updateChequeStatus(id: string, payload: { status: string; clearedDate?: string; bounceReason?: string }): Promise<FinCheque> {
+    return api.patch(`/finance/banking/cheques/${id}/status`, payload);
+  },
+  getCashFlow(params?: { fromDate?: string; toDate?: string }): Promise<any> {
+    return api.get(`/finance/banking/cash-flow${toQuery(params)}`);
+  },
+  getReconciliations(bankAccountId?: string): Promise<{ data: FinBankReconciliation[] }> {
+    return api.get(`/finance/reconciliation${toQuery({ bankAccountId })}`);
+  },
+  getReconciliationDetail(id: string): Promise<FinBankReconciliation> {
+    return api.get(`/finance/reconciliation/${id}`);
+  },
+  createReconciliation(payload: any): Promise<FinBankReconciliation> {
+    return api.post('/finance/reconciliation', payload);
+  },
+  matchBrsLine(reconciliationId: string, payload: { statementLineId: string; bankTransactionId: string }): Promise<FinBankReconciliation> {
+    return api.post(`/finance/reconciliation/${reconciliationId}/match`, payload);
+  },
+  unmatchBrsLine(reconciliationId: string, statementLineId: string): Promise<FinBankReconciliation> {
+    return api.post(`/finance/reconciliation/${reconciliationId}/unmatch`, { statementLineId });
+  },
+  logBrsAdjustment(reconciliationId: string, payload: { statementLineId: string; transactionType: string; counterAccountId?: string }): Promise<FinBankReconciliation> {
+    return api.post(`/finance/reconciliation/${reconciliationId}/log-adjustment`, payload);
+  },
+  completeBrs(reconciliationId: string): Promise<any> {
+    return api.post(`/finance/reconciliation/${reconciliationId}/complete`, {});
   },
 };

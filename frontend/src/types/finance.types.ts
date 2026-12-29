@@ -501,6 +501,84 @@ export interface FinCustomerReceipt {
   }>;
 }
 
+export interface FinBankAccount {
+  id: string;
+  accountName: string;
+  bankName: string;
+  accountNumberMasked: string;
+  ifscCode: string;
+  bankBranch?: string | null;
+  accountType: string;
+  coaAccountId: string;
+  coaAccount?: { id: string; code: string; name: string };
+  branch?: { id: string; code: string; name: string } | null;
+  openingBalance: number | string;
+  currentBookBalance: number | string;
+  lastReconciledBalance: number | string;
+  lastReconciledDate?: string | null;
+  status: string;
+}
+
+export interface FinCashAccount {
+  id: string;
+  code: string;
+  name: string;
+  coaAccountId: string;
+  coaAccount?: { id: string; code: string; name: string };
+  branch?: { id: string; code: string; name: string } | null;
+  custodianEmployee?: { id: string; employeeNumber: string; firstName: string; lastName: string } | null;
+  openingBalance: number | string;
+  currentBalance: number | string;
+  status: string;
+}
+
+export interface FinBankTransaction {
+  id: string;
+  transactionNumber: string;
+  bankAccountId: string;
+  bankAccount?: { id: string; accountName: string; bankName: string; accountNumberMasked: string };
+  transactionDate: string;
+  transactionType: string;
+  direction: 'INFLOW' | 'OUTFLOW';
+  amount: number | string;
+  referenceNumber?: string | null;
+  description: string;
+  isReconciled: boolean;
+  journal?: { id: string; journalNumber: string; status: string } | null;
+}
+
+export interface FinCheque {
+  id: string;
+  chequeNumber: string;
+  direction: 'ISSUED' | 'RECEIVED';
+  bankAccountId: string;
+  bankAccount?: { id: string; accountName: string; bankName: string; accountNumberMasked: string };
+  partyName: string;
+  chequeDate: string;
+  amount: number | string;
+  status: string;
+  clearedDate?: string | null;
+  bounceReason?: string | null;
+}
+
+export interface FinBankReconciliation {
+  id: string;
+  reconciliationNumber: string;
+  bankAccountId: string;
+  bankAccount?: FinBankAccount;
+  statementFromDate: string;
+  statementToDate: string;
+  statementClosingBal: number | string;
+  bookClosingBal: number | string;
+  reconciledDifference: number | string;
+  matchedCount: number;
+  unmatchedStatementCnt: number;
+  unmatchedBookCnt: number;
+  status: 'IN_PROGRESS' | 'COMPLETED';
+  statementLines?: any[];
+  bookTransactions?: FinBankTransaction[];
+}
+
 export function formatInr(val?: number | string | null): string {
   const num = Number(val || 0);
   return new Intl.NumberFormat('en-IN', {

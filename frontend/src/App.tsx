@@ -218,6 +218,7 @@ import {
   FinanceSettingsPage,
   AccountsPayablePage,
   AccountsReceivablePage,
+  BankingCashPage,
   FinancePhaseNoticePage,
 } from './pages/finance';
 import { NotFoundPage } from './pages/NotFoundPage';
@@ -618,7 +619,16 @@ export function App() {
         <Route path="/finance/ar/credit-notes" element={<AccountsReceivablePage initialTab="credit-notes" />} />
         <Route path="/finance/ar/ageing" element={<AccountsReceivablePage initialTab="ageing" />} />
         <Route path="/finance/ar/*" element={<AccountsReceivablePage initialTab="outstanding" />} />
-        <Route path="/finance/banking/*" element={<FinancePhaseNoticePage title="Banking & Cash Management" phaseLabel="Phase 3: Banking" description="Masked Indian bank accounts (IFSC), cash accounts, bank reconciliation (BRS CSV/Excel match), cheques & cash flow." />} />
+        <Route path="/finance/banking/accounts" element={<BankingCashPage initialTab="accounts" />} />
+        <Route path="/finance/banking/cash" element={<BankingCashPage initialTab="cash" />} />
+        <Route path="/finance/banking/transactions" element={<BankingCashPage initialTab="transactions" />} />
+        <Route path="/finance/banking/reconciliation" element={<BankingCashPage initialTab="reconciliation" />} />
+        <Route path="/finance/banking/cheques" element={<BankingCashPage initialTab="cheques" />} />
+        <Route path="/finance/banking/deposits" element={<BankingCashPage initialTab="deposits" />} />
+        <Route path="/finance/banking/withdrawals" element={<BankingCashPage initialTab="withdrawals" />} />
+        <Route path="/finance/banking/charges" element={<BankingCashPage initialTab="charges" />} />
+        <Route path="/finance/banking/cash-flow" element={<BankingCashPage initialTab="cash-flow" />} />
+        <Route path="/finance/banking/*" element={<BankingCashPage initialTab="accounts" />} />
         <Route path="/finance/gst/*" element={<FinancePhaseNoticePage title="Indian GST Management" phaseLabel="Phase 4: Indian Tax Management" description="Input/Output GST, ITC eligibility, RCM, GSTR-1/3B preparation, GSTR-2B reconciliation, E-Invoice & E-Way Bill tracking." />} />
         <Route path="/finance/tds/*" element={<FinancePhaseNoticePage title="Indian TDS & TCS Management" phaseLabel="Phase 4: Indian Tax Management" description="Effective-dated TDS/TCS rules (Income-tax Act, 2025 from 1 April 2026), challans, returns (26Q/24Q) & certificates." />} />
         <Route path="/finance/tcs" element={<FinancePhaseNoticePage title="TCS Management" phaseLabel="Phase 4: Indian Tax Management" description="Tax Collected at Source tracking, challans & statutory reports." />} />

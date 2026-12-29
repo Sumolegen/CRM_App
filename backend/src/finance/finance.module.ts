@@ -8,6 +8,8 @@ import { FinGeneralLedgerModule } from './general-ledger/general-ledger.module';
 import { FinVouchersModule } from './vouchers/vouchers.module';
 import { FinAccountsPayableModule } from './accounts-payable/accounts-payable.module';
 import { FinAccountsReceivableModule } from './accounts-receivable/accounts-receivable.module';
+import { FinBankingModule } from './banking/banking.module';
+import { FinBrsModule } from './bank-reconciliation/brs.module';
 
 @Module({
   imports: [
@@ -20,6 +22,8 @@ import { FinAccountsReceivableModule } from './accounts-receivable/accounts-rece
     FinVouchersModule,
     FinAccountsPayableModule,
     FinAccountsReceivableModule,
+    FinBankingModule,
+    FinBrsModule,
   ],
   exports: [
     FinCommonModule,
@@ -31,6 +35,8 @@ import { FinAccountsReceivableModule } from './accounts-receivable/accounts-rece
     FinVouchersModule,
     FinAccountsPayableModule,
     FinAccountsReceivableModule,
+    FinBankingModule,
+    FinBrsModule,
   ],
 })
 export class FinanceModule {}
