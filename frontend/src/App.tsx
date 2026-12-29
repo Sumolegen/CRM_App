@@ -225,7 +225,7 @@ import {
   FixedAssetsPage,
   BudgetsPage,
   IntegrationsPage,
-  FinancePhaseNoticePage,
+  FinancialReportsPage,
 } from './pages/finance';
 import { NotFoundPage } from './pages/NotFoundPage';
 import { ApiConfigBanner } from './components/common/ApiConfigBanner';
@@ -688,7 +688,19 @@ export function App() {
         <Route path="/finance/integrations/inventory" element={<IntegrationsPage initialTab="inventory" />} />
         <Route path="/finance/integrations/valuation" element={<IntegrationsPage initialTab="valuation" />} />
         <Route path="/finance/integrations/crm" element={<IntegrationsPage initialTab="crm" />} />
-        <Route path="/finance/reports/*" element={<FinancePhaseNoticePage title="Financial Statements & Statutory Reports" phaseLabel="Phase 7: Reporting & Finalization" description="Schedule III Profit & Loss, Balance Sheet, Cash Flow Statement, AP/AR, GST, TDS, BRS & Asset Reports (CSV/Excel/PDF)." />} />
+        <Route path="/finance/reports" element={<FinancialReportsPage initialTab="pnl" />} />
+        <Route path="/finance/reports/pnl" element={<FinancialReportsPage initialTab="pnl" />} />
+        <Route path="/finance/reports/balance-sheet" element={<FinancialReportsPage initialTab="balance-sheet" />} />
+        <Route path="/finance/reports/cash-flow" element={<FinancialReportsPage initialTab="cash-flow" />} />
+        <Route path="/finance/reports/registers" element={<FinancialReportsPage initialTab="registers" />} />
+        <Route path="/finance/reports/ap" element={<FinancialReportsPage initialTab="ap" />} />
+        <Route path="/finance/reports/ar" element={<FinancialReportsPage initialTab="ar" />} />
+        <Route path="/finance/reports/gst" element={<FinancialReportsPage initialTab="gst" />} />
+        <Route path="/finance/reports/tds" element={<FinancialReportsPage initialTab="tds" />} />
+        <Route path="/finance/reports/expenses" element={<FinancialReportsPage initialTab="expenses" />} />
+        <Route path="/finance/reports/brs" element={<FinancialReportsPage initialTab="brs" />} />
+        <Route path="/finance/reports/assets" element={<FinancialReportsPage initialTab="assets" />} />
+        <Route path="/finance/reports/*" element={<FinancialReportsPage initialTab="pnl" />} />
 
         <Route path="/profile" element={<ProfilePage />} />
         <Route path="/change-password" element={<ChangePasswordPage />} />

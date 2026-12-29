@@ -757,4 +757,50 @@ export const financeService = {
   getCrmBranchReconciliation(): Promise<{ branches: any[]; departments: any[]; crmCustomers: any[] }> {
     return api.get('/finance/integrations/crm-reconciliation');
   },
+
+  // Phase 7: Enterprise Finance Dashboard & Financial Statements / Reports
+  getEnterpriseDashboard(params?: {
+    fiscalYearId?: string;
+    fromDate?: string;
+    toDate?: string;
+    branchId?: string;
+    departmentId?: string;
+    classification?: string;
+  }): Promise<any> {
+    return api.get(`/finance/reports/dashboard${toQuery(params)}`);
+  },
+  getProfitAndLoss(params?: {
+    fiscalYearId?: string;
+    fromDate?: string;
+    toDate?: string;
+    branchId?: string;
+    costCenterId?: string;
+  }): Promise<any> {
+    return api.get(`/finance/reports/profit-and-loss${toQuery(params)}`);
+  },
+  getBalanceSheet(params?: {
+    fiscalYearId?: string;
+    toDate?: string;
+    branchId?: string;
+    costCenterId?: string;
+  }): Promise<any> {
+    return api.get(`/finance/reports/balance-sheet${toQuery(params)}`);
+  },
+  getCashFlowStatement(params?: {
+    fiscalYearId?: string;
+    fromDate?: string;
+    toDate?: string;
+    branchId?: string;
+  }): Promise<any> {
+    return api.get(`/finance/reports/cash-flow${toQuery(params)}`);
+  },
+  getFinancialRegisters(params?: {
+    registerType?: 'JOURNAL' | 'PAYMENT' | 'RECEIPT' | string;
+    fiscalYearId?: string;
+    fromDate?: string;
+    toDate?: string;
+    branchId?: string;
+  }): Promise<any> {
+    return api.get(`/finance/reports/registers${toQuery(params)}`);
+  },
 };

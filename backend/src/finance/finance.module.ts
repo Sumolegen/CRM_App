@@ -17,6 +17,7 @@ import { FinFixedAssetsModule } from './fixed-assets/fixed-assets.module';
 import { FinBudgetsModule } from './budgets/budgets.module';
 import { FinApprovalsModule } from './approvals/approvals.module';
 import { FinIntegrationsModule } from './integrations/integrations.module';
+import { FinReportsModule } from './reports/reports.module';
 
 @Module({
   imports: [
@@ -38,6 +39,7 @@ import { FinIntegrationsModule } from './integrations/integrations.module';
     FinBudgetsModule,
     FinApprovalsModule,
     FinIntegrationsModule,
+    FinReportsModule,
   ],
   exports: [
     FinCommonModule,
@@ -58,6 +60,7 @@ import { FinIntegrationsModule } from './integrations/integrations.module';
     FinBudgetsModule,
     FinApprovalsModule,
     FinIntegrationsModule,
+    FinReportsModule,
   ],
 })
 export class FinanceModule {}

@@ -164,6 +164,7 @@ async function bootstrap() {
     .addTag('Finance - Budget Management & Variance Analytics', 'Annual, Department, Branch & Cost-Centre budgets with live Budget vs Actual GL variance')
     .addTag('Finance - Configurable Approval Workflows (Maker-Checker)', 'Threshold & Maker-Checker governance rules and central financial approval inbox')
     .addTag('Finance - Cross-Module Integrations (HRM Payroll, Inventory & CRM)', 'HRM Payroll GL & payout sync, Inventory Returns/Adjustments/COGS valuation & CRM unified reconciliation')
+    .addTag('Finance - Financial Statements, Analytics & Reports', 'Schedule III P&L, Balance Sheet, Cash Flow, Live Dashboard Analytics & Registers')
     .build();
 
   const document = SwaggerModule.createDocument(app, config);

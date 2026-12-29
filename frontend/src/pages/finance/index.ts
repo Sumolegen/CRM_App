@@ -16,4 +16,5 @@ export { ExpenseManagementPage } from './ExpenseManagementPage';
 export { FixedAssetsPage } from './FixedAssetsPage';
 export { BudgetsPage } from './BudgetsPage';
 export { IntegrationsPage } from './IntegrationsPage';
+export { FinancialReportsPage } from './FinancialReportsPage';
 export { FinancePhaseNoticePage } from './FinancePhaseNoticePage';
