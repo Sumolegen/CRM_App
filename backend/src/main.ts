@@ -147,6 +147,12 @@ async function bootstrap() {
     .addTag('Inventory - Serial Numbers & Warranty', 'Serialized unit lifecycle traceability & warranty tracking')
     .addTag('Inventory - Barcode, QR & Stock Valuation', 'GS1-India EAN-13 barcode generation, unified scanner & FIFO/Weighted valuation layers')
     .addTag('Inventory - Reports & Operational Alerts', '20 database-driven analytical/GST reports (CSV/Excel export) & real-time Inventory notifications')
+    .addTag('Finance - Settings & Audit Trail', 'Indian Finance configuration (IND_AS/IGAAP), GSTIN/PAN/TAN, RBAC, Shared Lookups & Immutable Audit Log')
+    .addTag('Finance - Financial Years & Accounting Periods', 'Indian Financial Year (1 April - 31 March), period lock/reopen & year-end closing')
+    .addTag('Finance - Chart of Accounts, Cost Centres & Opening Balances', 'Hierarchical Indian Schedule III COA, Cost Centres & Balanced Opening Balances')
+    .addTag('Finance - Double-Entry Journal Entries', 'Balanced double-entry journal workflows, Maker-Checker approval & counter-reversals')
+    .addTag('Finance - General Ledger & Trial Balance', 'Real-time account ledger with running balance, Trial Balance & accounting summary KPIs')
+    .addTag('Finance - Accounting Vouchers', 'Payment, Receipt, Contra, Debit Note, Credit Note & Journal Vouchers with GL posting')
     .build();
 
   const document = SwaggerModule.createDocument(app, config);

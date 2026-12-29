@@ -40,6 +40,7 @@ import { HelpSupportModule } from './platform/help-support/help-support.module';
 import { ErpModule } from './erp/erp.module';
 import { HrmModule } from './hrm/hrm.module';
 import { InventoryModule } from './inventory/inventory.module';
+import { FinanceModule } from './finance/finance.module';
 import { AppController } from './app.controller';
 
 @Module({
@@ -80,6 +81,7 @@ import { AppController } from './app.controller';
     ErpModule,
     HrmModule,
     InventoryModule,
+    FinanceModule,
   ],
   providers: [
     {

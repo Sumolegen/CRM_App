@@ -1612,8 +1612,23 @@ model HrmBranch {
   minWageChecks     HrmMinimumWageCheck[]
   challans          HrmStatutoryChallan[]
   complianceRecords HrmComplianceRecord[]
-  poshCommittee     HrmPoshCommitteeMember[]
-  invWarehouses     InvWarehouse[]
+  poshCommittee      HrmPoshCommitteeMember[]
+  invWarehouses      InvWarehouse[]
+  finCoaAccounts     FinChartOfAccount[]
+  finOpeningBalances FinOpeningBalance[]
+  finJournals        FinJournal[]
+  finJournalEntries  FinJournalEntry[]
+  finVouchers        FinVoucher[]
+  finVoucherEntries  FinVoucherEntry[]
+  finPayables        FinPayable[]
+  finSupplierPayments FinSupplierPayment[]
+  finReceivables     FinReceivable[]
+  finCustomerReceipts FinCustomerReceipt[]
+  finBankAccounts    FinBankAccount[]
+  finCashAccounts    FinCashAccount[]
+  finExpenses        FinExpense[]
+  finFixedAssets     FinFixedAsset[]
+  finBudgets         FinBudget[]
 
   @@index([workspaceId])
   @@index([state])
@@ -1638,7 +1653,13 @@ model HrmCostCenter {
   createdAt    DateTime       @default(now())
   updatedAt    DateTime       @updatedAt
 
-  employees HrmEmployee[]
+  employees          HrmEmployee[]
+  finCoaAccounts     FinChartOfAccount[]
+  finOpeningBalances FinOpeningBalance[]
+  finJournalEntries  FinJournalEntry[]
+  finVoucherEntries  FinVoucherEntry[]
+  finExpenses        FinExpense[]
+  finBudgets         FinBudget[]
 
   @@index([workspaceId])
   @@index([branchId])
@@ -1694,6 +1715,8 @@ model HrmDepartment {
   jobPostings  HrmJobPosting[]
   costCenters  HrmCostCenter[]
   jobRoles     HrmJobRole[]
+  finExpenses  FinExpense[]
+  finBudgets   FinBudget[]
 
   @@index([workspaceId])
   @@index([branchId])
@@ -1938,6 +1961,9 @@ model HrmEmployee {
   exitRecords          HrmExitRecord[]
   fnfSettlements       HrmFnfSettlement[]
   onboardingTasks      HrmOnboardingTask[]
+  finExpenseClaims     FinExpenseClaim[]
+  finCashAccounts      FinCashAccount[]
+  finFixedAssets       FinFixedAsset[]
 
   @@index([workspaceId])
   @@index([departmentId])
@@ -3780,6 +3806,9 @@ model InvSupplier {
   purchaseInvoices InvPurchaseInvoice[]
   purchaseReturns  InvPurchaseReturn[]
   batches          InvBatch[]
+  finPayables      FinPayable[]
+  finSupplierPayments FinSupplierPayment[]
+  finFixedAssets   FinFixedAsset[]
 
   @@index([gstin])
   @@index([status])
@@ -3817,6 +3846,8 @@ model InvCustomerProfile {
   deliveryChallans InvDeliveryChallan[]
   salesInvoices    InvSalesInvoice[]
   salesReturns     InvSalesReturn[]
+  finReceivables   FinReceivable[]
+  finCustomerReceipts FinCustomerReceipt[]
 
   @@index([organizationId])
   @@index([gstin])
@@ -4033,6 +4064,7 @@ model InvPurchaseInvoice {
   updatedAt             DateTime             @updatedAt
 
   purchaseReturns InvPurchaseReturn[]
+  finPayables     FinPayable[]
 
   @@unique([supplierId, supplierInvoiceNumber])
   @@index([purchaseOrderId])
@@ -4066,6 +4098,7 @@ model InvPurchaseReturn {
   updatedAt         DateTime             @updatedAt
 
   items InvPurchaseReturnItem[]
+  finPayables FinPayable[]
 
   @@index([supplierId])
   @@index([warehouseId])
@@ -4220,7 +4253,8 @@ model InvSalesInvoice {
   createdAt         DateTime            @default(now())
   updatedAt         DateTime            @updatedAt
 
-  salesReturns InvSalesReturn[]
+  salesReturns   InvSalesReturn[]
+  finReceivables FinReceivable[]
 
   @@index([customerId])
   @@index([salesOrderId])
@@ -4253,7 +4287,8 @@ model InvSalesReturn {
   createdAt         DateTime           @default(now())
   updatedAt         DateTime           @updatedAt
 
-  items InvSalesReturnItem[]
+  items          InvSalesReturnItem[]
+  finReceivables FinReceivable[]
 
   @@index([customerId])
   @@index([warehouseId])
@@ -4531,4 +4566,1303 @@ model InvValuationLayer {
   @@index([productId, warehouseId, receivedDate])
   @@index([remainingQty])
   @@index([workspaceId])
+}
+
+// =========================================================================
+// FINANCE & ACCOUNTING MANAGEMENT MODULE (INDIAN STANDARDS, GST, TDS/TCS)
+// =========================================================================
+
+// ---------- PHASE 1: SETTINGS, FISCAL YEARS, COA, GL, JOURNALS, VOUCHERS ----------
+
+model FinSettings {
+  id                              String   @id @default(uuid())
+  workspaceId                     String?  @unique
+  companyLegalName                String   @default("CRM Enterprise Pvt Ltd")
+  gstin                           String?
+  panNumber                       String?
+  tanNumber                       String?
+  state                           String   @default("Tamil Nadu")
+  stateCode                       String   @default("33")
+  accountingStandard              String   @default("IND_AS") // IND_AS, AS_IGAAP
+  currencyCode                    String   @default("INR")
+  fiscalYearStartMonth            Int      @default(4) // April (1 April - 31 March)
+  currentFiscalYearCode           String   @default("FY-2026-27")
+  allowBackdatedPosting           Boolean  @default(true)
+  requireJournalApproval          Boolean  @default(true)
+  requirePaymentApproval          Boolean  @default(true)
+  requireExpenseApproval          Boolean  @default(true)
+  requireBudgetApproval           Boolean  @default(true)
+  enforceMakerChecker             Boolean  @default(true)
+  journalPrefix                   String   @default("JV-")
+  paymentVoucherPrefix            String   @default("PV-")
+  receiptVoucherPrefix            String   @default("RV-")
+  contraVoucherPrefix             String   @default("CV-")
+  debitNotePrefix                 String   @default("DN-")
+  creditNotePrefix                String   @default("CN-")
+  payablePaymentPrefix            String   @default("SPAY-")
+  receivableReceiptPrefix         String   @default("CREC-")
+  expensePrefix                   String   @default("EXP-")
+  assetPrefix                     String   @default("AST-")
+  budgetPrefix                    String   @default("BUD-")
+  defaultCashAccountId            String?
+  defaultBankAccountId            String?
+  defaultArAccountId              String?
+  defaultApAccountId              String?
+  defaultSalesAccountId           String?
+  defaultPurchaseAccountId        String?
+  defaultCogsAccountId            String?
+  defaultInventoryAccountId       String?
+  defaultInputCgstAccountId       String?
+  defaultInputSgstAccountId       String?
+  defaultInputIgstAccountId       String?
+  defaultOutputCgstAccountId      String?
+  defaultOutputSgstAccountId      String?
+  defaultOutputIgstAccountId      String?
+  defaultTdsPayableAccountId      String?
+  defaultTdsReceivableAccountId   String?
+  defaultTcsPayableAccountId      String?
+  defaultSalaryExpenseAccountId   String?
+  defaultSalaryPayableAccountId   String?
+  defaultEmployerStatAccountId    String?
+  defaultStatPayableAccountId     String?
+  defaultRetainedEarningsAccountId String?
+  defaultDepExpenseAccountId      String?
+  defaultAccumDepAccountId        String?
+  defaultFixedAssetAccountId      String?
+  defaultBankChargesAccountId     String?
+  defaultInterestIncomeAccountId  String?
+  defaultRoundOffAccountId        String?
+  updatedBy                       String?
+  createdAt                       DateTime @default(now())
+  updatedAt                       DateTime @updatedAt
+}
+
+model FinFiscalYear {
+  id                        String    @id @default(uuid())
+  code                      String    @unique // e.g. FY-2026-27
+  name                      String
+  startDate                 DateTime
+  endDate                   DateTime
+  isCurrent                 Boolean   @default(false)
+  status                    String    @default("OPEN") // OPEN, LOCKED, CLOSED
+  closingJournalId          String?
+  retainedEarningsAmount    Decimal   @default(0) @db.Decimal(16, 2)
+  closedBy                  String?
+  closedAt                  DateTime?
+  createdBy                 String?
+  updatedBy                 String?
+  workspaceId               String?
+  createdAt                 DateTime  @default(now())
+  updatedAt                 DateTime  @updatedAt
+
+  periods         FinAccountingPeriod[]
+  openingBalances FinOpeningBalance[]
+  journals        FinJournal[]
+  vouchers        FinVoucher[]
+  budgets         FinBudget[]
+
+  @@index([status])
+  @@index([isCurrent])
+  @@index([workspaceId])
+}
+
+model FinAccountingPeriod {
+  id           String        @id @default(uuid())
+  fiscalYearId String
+  fiscalYear   FinFiscalYear @relation(fields: [fiscalYearId], references: [id], onDelete: Restrict)
+  periodNumber Int // 1 (April) to 12 (March)
+  periodCode   String // e.g. 2026-04
+  name         String // e.g. April 2026
+  startDate    DateTime
+  endDate      DateTime
+  status       String        @default("OPEN") // OPEN, LOCKED, CLOSED
+  lockedBy     String?
+  lockedAt     DateTime?
+  reopenedBy   String?
+  reopenedAt   DateTime?
+  reopenReason String?
+  workspaceId  String?
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+
+  journals FinJournal[]
+  vouchers FinVoucher[]
+
+  @@unique([fiscalYearId, periodNumber])
+  @@index([startDate, endDate])
+  @@index([status])
+  @@index([workspaceId])
+}
+
+model FinAccountGroup {
+  id             String            @id @default(uuid())
+  code           String            @unique
+  name           String
+  classification String // ASSET, LIABILITY, EQUITY, INCOME, EXPENSE
+  normalBalance  String // DEBIT, CREDIT
+  parentId       String?
+  parent         FinAccountGroup?  @relation("FinGroupHierarchy", fields: [parentId], references: [id], onDelete: SetNull)
+  children       FinAccountGroup[] @relation("FinGroupHierarchy")
+  scheduleRef    String? // Indian Companies Act Schedule III mapping note
+  isSystem       Boolean           @default(false)
+  isActive       Boolean           @default(true)
+  isDeleted      Boolean           @default(false)
+  workspaceId    String?
+  createdAt      DateTime          @default(now())
+  updatedAt      DateTime          @updatedAt
+
+  accounts FinChartOfAccount[]
+
+  @@index([classification])
+  @@index([parentId])
+  @@index([workspaceId])
+}
+
+model FinChartOfAccount {
+  id                 String              @id @default(uuid())
+  code               String              @unique
+  name               String
+  groupId            String
+  group              FinAccountGroup     @relation(fields: [groupId], references: [id], onDelete: Restrict)
+  parentId           String?
+  parent             FinChartOfAccount?  @relation("FinCoaHierarchy", fields: [parentId], references: [id], onDelete: SetNull)
+  children           FinChartOfAccount[] @relation("FinCoaHierarchy")
+  classification     String // ASSET, LIABILITY, EQUITY, INCOME, EXPENSE
+  accountSubType     String              @default("GENERAL") // CASH, BANK, AR, AP, INVENTORY, FIXED_ASSET, ACCUM_DEPRECIATION, GST_INPUT, GST_OUTPUT, TDS_PAYABLE, TDS_RECEIVABLE, TCS_PAYABLE, SALARY_PAYABLE, STATUTORY_PAYABLE, EQUITY, RETAINED_EARNINGS, REVENUE, COGS, EXPENSE, DEPRECIATION, GENERAL
+  normalBalance      String // DEBIT, CREDIT
+  openingBalance     Decimal             @default(0) @db.Decimal(16, 2)
+  openingBalanceType String              @default("DEBIT") // DEBIT, CREDIT
+  branchId           String?
+  branch             HrmBranch?          @relation(fields: [branchId], references: [id], onDelete: SetNull)
+  costCenterId       String?
+  costCenter         HrmCostCenter?      @relation(fields: [costCenterId], references: [id], onDelete: SetNull)
+  description        String?
+  isPostable         Boolean             @default(true)
+  isSystem           Boolean             @default(false)
+  isActive           Boolean             @default(true)
+  isDeleted          Boolean             @default(false)
+  deletedAt          DateTime?
+  createdBy          String?
+  updatedBy          String?
+  workspaceId        String?
+  createdAt          DateTime            @default(now())
+  updatedAt          DateTime            @updatedAt
+
+  openingBalances  FinOpeningBalance[]
+  journalEntries   FinJournalEntry[]
+  primaryVouchers  FinVoucher[]         @relation("FinVoucherPrimaryAccount")
+  voucherEntries   FinVoucherEntry[]
+  bankAccounts     FinBankAccount[]
+  cashAccounts     FinCashAccount[]
+  expenseCats      FinExpenseCategory[]
+  expenses         FinExpense[]
+  budgetEntries    FinBudgetEntry[]
+  assetCats        FinAssetCategory[]   @relation("FinAssetCatAssetAcc")
+  depExpenseCats   FinAssetCategory[]   @relation("FinAssetCatDepExpAcc")
+  accumDepCats     FinAssetCategory[]   @relation("FinAssetCatAccumDepAcc")
+
+  @@index([groupId])
+  @@index([parentId])
+  @@index([classification])
+  @@index([accountSubType])
+  @@index([branchId])
+  @@index([isActive, isDeleted])
+  @@index([workspaceId])
+}
+
+model FinOpeningBalance {
+  id           String            @id @default(uuid())
+  fiscalYearId String
+  fiscalYear   FinFiscalYear     @relation(fields: [fiscalYearId], references: [id], onDelete: Restrict)
+  accountId    String
+  account      FinChartOfAccount @relation(fields: [accountId], references: [id], onDelete: Restrict)
+  branchId     String?
+  branch       HrmBranch?        @relation(fields: [branchId], references: [id], onDelete: SetNull)
+  costCenterId String?
+  costCenter   HrmCostCenter?    @relation(fields: [costCenterId], references: [id], onDelete: SetNull)
+  debitAmount  Decimal           @default(0) @db.Decimal(16, 2)
+  creditAmount Decimal           @default(0) @db.Decimal(16, 2)
+  asOfDate     DateTime          @default(now())
+  journalId    String?
+  notes        String?
+  createdBy    String?
+  updatedBy    String?
+  workspaceId  String?
+  createdAt    DateTime          @default(now())
+  updatedAt    DateTime          @updatedAt
+
+  @@index([fiscalYearId, accountId])
+  @@index([branchId])
+  @@index([workspaceId])
+}
+
+model FinJournal {
+  id                  String              @id @default(uuid())
+  journalNumber       String              @unique
+  journalDate         DateTime            @default(now())
+  fiscalYearId        String
+  fiscalYear          FinFiscalYear       @relation(fields: [fiscalYearId], references: [id], onDelete: Restrict)
+  periodId            String
+  period              FinAccountingPeriod @relation(fields: [periodId], references: [id], onDelete: Restrict)
+  voucherType         String              @default("JOURNAL") // JOURNAL, PAYMENT, RECEIPT, CONTRA, DEBIT_NOTE, CREDIT_NOTE, OPENING, CLOSING, PAYROLL, PURCHASE, SALES, EXPENSE, DEPRECIATION
+  narration           String
+  referenceNumber     String?
+  sourceModule        String              @default("MANUAL") // MANUAL, VOUCHER, AP, AR, BANK, EXPENSE, ASSET, HRM_PAYROLL, INV_PURCHASE, INV_SALES, INV_RETURN, INV_ADJUSTMENT, YEAR_CLOSE
+  sourceDocumentId    String?
+  branchId            String?
+  branch              HrmBranch?          @relation(fields: [branchId], references: [id], onDelete: SetNull)
+  totalDebit          Decimal             @default(0) @db.Decimal(16, 2)
+  totalCredit         Decimal             @default(0) @db.Decimal(16, 2)
+  status              String              @default("DRAFT") // DRAFT, PENDING_APPROVAL, APPROVED, REJECTED, POSTED, REVERSED, CANCELLED
+  reversalOfId        String?
+  reversedByJournalId String?
+  supportingDocUrl    String?
+  submittedBy         String?
+  approvedBy          String?
+  approvedAt          DateTime?
+  rejectedBy          String?
+  rejectionReason     String?
+  postedBy            String?
+  postedAt            DateTime?
+  createdBy           String?
+  updatedBy           String?
+  workspaceId         String?
+  createdAt           DateTime            @default(now())
+  updatedAt           DateTime            @updatedAt
+
+  entries               FinJournalEntry[]
+  vouchers              FinVoucher[]
+  payables              FinPayable[]
+  supplierPayments      FinSupplierPayment[]
+  receivables           FinReceivable[]
+  customerReceipts      FinCustomerReceipt[]
+  bankTransactions      FinBankTransaction[]
+  gstTransactions       FinGstTransaction[]
+  tdsTransactions       FinTdsTransaction[]
+  tcsTransactions       FinTcsTransaction[]
+  expenses              FinExpense[]
+  depreciationEntries   FinDepreciationEntry[]
+  assetDisposals        FinAssetDisposal[]
+
+  @@unique([sourceModule, sourceDocumentId])
+  @@index([journalDate])
+  @@index([fiscalYearId, periodId])
+  @@index([voucherType])
+  @@index([status])
+  @@index([branchId])
+  @@index([workspaceId])
+}
+
+model FinJournalEntry {
+  id           String            @id @default(uuid())
+  journalId    String
+  journal      FinJournal        @relation(fields: [journalId], references: [id], onDelete: Restrict)
+  lineOrder    Int               @default(1)
+  accountId    String
+  account      FinChartOfAccount @relation(fields: [accountId], references: [id], onDelete: Restrict)
+  branchId     String?
+  branch       HrmBranch?        @relation(fields: [branchId], references: [id], onDelete: SetNull)
+  costCenterId String?
+  costCenter   HrmCostCenter?    @relation(fields: [costCenterId], references: [id], onDelete: SetNull)
+  description  String?
+  debitAmount  Decimal           @default(0) @db.Decimal(16, 2)
+  creditAmount Decimal           @default(0) @db.Decimal(16, 2)
+  partyType    String? // SUPPLIER, CUSTOMER, EMPLOYEE, OTHER
+  partyId      String?
+  partyName    String?
+  taxComponent String? // CGST, SGST, IGST, CESS, TDS, TCS, NONE
+  entryDate    DateTime          @default(now())
+  createdAt    DateTime          @default(now())
+
+  @@index([journalId])
+  @@index([accountId, entryDate])
+  @@index([branchId])
+  @@index([costCenterId])
+  @@index([partyType, partyId])
+}
+
+model FinVoucher {
+  id               String              @id @default(uuid())
+  voucherNumber    String              @unique
+  voucherType      String // PAYMENT, RECEIPT, CONTRA, JOURNAL, DEBIT_NOTE, CREDIT_NOTE
+  voucherDate      DateTime            @default(now())
+  fiscalYearId     String
+  fiscalYear       FinFiscalYear       @relation(fields: [fiscalYearId], references: [id], onDelete: Restrict)
+  periodId         String
+  period           FinAccountingPeriod @relation(fields: [periodId], references: [id], onDelete: Restrict)
+  partyType        String? // SUPPLIER, CUSTOMER, EMPLOYEE, INTERNAL, OTHER
+  partyId          String?
+  partyName        String?
+  primaryAccountId String?
+  primaryAccount   FinChartOfAccount?  @relation("FinVoucherPrimaryAccount", fields: [primaryAccountId], references: [id], onDelete: SetNull)
+  paymentMode      String              @default("BANK_TRANSFER") // BANK_TRANSFER, NEFT, RTGS, IMPS, UPI, CHEQUE, CASH, DEMAND_DRAFT, JOURNAL
+  referenceNumber  String?
+  chequeNumber     String?
+  chequeDate       DateTime?
+  narration        String
+  totalAmount      Decimal             @default(0) @db.Decimal(16, 2)
+  tdsAmount        Decimal             @default(0) @db.Decimal(16, 2)
+  netAmount        Decimal             @default(0) @db.Decimal(16, 2)
+  branchId         String?
+  branch           HrmBranch?          @relation(fields: [branchId], references: [id], onDelete: SetNull)
+  journalId        String?
+  journal          FinJournal?         @relation(fields: [journalId], references: [id], onDelete: SetNull)
+  status           String              @default("DRAFT") // DRAFT, PENDING_APPROVAL, APPROVED, REJECTED, POSTED, REVERSED, CANCELLED
+  approvedBy       String?
+  approvedAt       DateTime?
+  postedBy         String?
+  postedAt         DateTime?
+  createdBy        String?
+  updatedBy        String?
+  workspaceId      String?
+  createdAt        DateTime            @default(now())
+  updatedAt        DateTime            @updatedAt
+
+  entries FinVoucherEntry[]
+
+  @@index([voucherType, status])
+  @@index([voucherDate])
+  @@index([fiscalYearId, periodId])
+  @@index([branchId])
+  @@index([workspaceId])
+}
+
+model FinVoucherEntry {
+  id           String            @id @default(uuid())
+  voucherId    String
+  voucher      FinVoucher        @relation(fields: [voucherId], references: [id], onDelete: Cascade)
+  lineOrder    Int               @default(1)
+  accountId    String
+  account      FinChartOfAccount @relation(fields: [accountId], references: [id], onDelete: Restrict)
+  branchId     String?
+  branch       HrmBranch?        @relation(fields: [branchId], references: [id], onDelete: SetNull)
+  costCenterId String?
+  costCenter   HrmCostCenter?    @relation(fields: [costCenterId], references: [id], onDelete: SetNull)
+  description  String?
+  debitAmount  Decimal           @default(0) @db.Decimal(16, 2)
+  creditAmount Decimal           @default(0) @db.Decimal(16, 2)
+  taxRate      Decimal           @default(0) @db.Decimal(5, 2)
+  taxAmount    Decimal           @default(0) @db.Decimal(14, 2)
+
+  @@index([voucherId])
+  @@index([accountId])
+}
+
+// ---------- PHASE 2: ACCOUNTS PAYABLE & ACCOUNTS RECEIVABLE ----------
+
+model FinPayable {
+  id                String              @id @default(uuid())
+  payableNumber     String              @unique
+  supplierId        String
+  supplier          InvSupplier         @relation(fields: [supplierId], references: [id], onDelete: Restrict)
+  purchaseInvoiceId String?
+  purchaseInvoice   InvPurchaseInvoice? @relation(fields: [purchaseInvoiceId], references: [id], onDelete: SetNull)
+  purchaseReturnId  String?
+  purchaseReturn    InvPurchaseReturn?  @relation(fields: [purchaseReturnId], references: [id], onDelete: SetNull)
+  branchId          String?
+  branch            HrmBranch?          @relation(fields: [branchId], references: [id], onDelete: SetNull)
+  journalId         String?
+  journal           FinJournal?         @relation(fields: [journalId], references: [id], onDelete: SetNull)
+  documentType      String              @default("PURCHASE_INVOICE") // PURCHASE_INVOICE, SUPPLIER_CREDIT_NOTE, DEBIT_NOTE, OPENING
+  documentNumber    String
+  documentDate      DateTime            @default(now())
+  dueDate           DateTime?
+  taxableAmount     Decimal             @default(0) @db.Decimal(16, 2)
+  cgstAmount        Decimal             @default(0) @db.Decimal(16, 2)
+  sgstAmount        Decimal             @default(0) @db.Decimal(16, 2)
+  igstAmount        Decimal             @default(0) @db.Decimal(16, 2)
+  grossAmount       Decimal             @default(0) @db.Decimal(16, 2)
+  tdsSection        String?
+  tdsDeducted       Decimal             @default(0) @db.Decimal(16, 2)
+  netPayableAmount  Decimal             @default(0) @db.Decimal(16, 2)
+  paidAmount        Decimal             @default(0) @db.Decimal(16, 2)
+  balanceAmount     Decimal             @default(0) @db.Decimal(16, 2)
+  status            String              @default("OPEN") // OPEN, PARTIAL, SETTLED, CANCELLED
+  notes             String?
+  createdBy         String?
+  updatedBy         String?
+  workspaceId       String?
+  createdAt         DateTime            @default(now())
+  updatedAt         DateTime            @updatedAt
+
+  allocations FinPaymentAllocation[]
+
+  @@index([supplierId, status])
+  @@index([purchaseInvoiceId])
+  @@index([dueDate])
+  @@index([workspaceId])
+}
+
+model FinSupplierPayment {
+  id                String          @id @default(uuid())
+  paymentNumber     String          @unique
+  supplierId        String
+  supplier          InvSupplier     @relation(fields: [supplierId], references: [id], onDelete: Restrict)
+  paymentDate       DateTime        @default(now())
+  paymentMode       String          @default("NEFT") // CASH, NEFT, RTGS, IMPS, UPI, CHEQUE, BANK_TRANSFER
+  bankAccountId     String?
+  bankAccount       FinBankAccount? @relation(fields: [bankAccountId], references: [id], onDelete: SetNull)
+  cashAccountId     String?
+  cashAccount       FinCashAccount? @relation(fields: [cashAccountId], references: [id], onDelete: SetNull)
+  isAdvance         Boolean         @default(false)
+  grossAmount       Decimal         @default(0) @db.Decimal(16, 2)
+  tdsSection        String?
+  tdsDeducted       Decimal         @default(0) @db.Decimal(16, 2)
+  netPaidAmount     Decimal         @default(0) @db.Decimal(16, 2)
+  allocatedAmount   Decimal         @default(0) @db.Decimal(16, 2)
+  unallocatedAmount Decimal         @default(0) @db.Decimal(16, 2)
+  referenceNumber   String?
+  chequeNumber      String?
+  chequeDate        DateTime?
+  narration         String?
+  branchId          String?
+  branch            HrmBranch?      @relation(fields: [branchId], references: [id], onDelete: SetNull)
+  journalId         String?
+  journal           FinJournal?     @relation(fields: [journalId], references: [id], onDelete: SetNull)
+  status            String          @default("DRAFT") // DRAFT, PENDING_APPROVAL, APPROVED, POSTED, REVERSED, CANCELLED
+  approvedBy        String?
+  approvedAt        DateTime?
+  postedBy          String?
+  postedAt          DateTime?
+  createdBy         String?
+  updatedBy         String?
+  workspaceId       String?
+  createdAt         DateTime        @default(now())
+  updatedAt         DateTime        @updatedAt
+
+  allocations FinPaymentAllocation[]
+
+  @@index([supplierId, status])
+  @@index([paymentDate])
+  @@index([workspaceId])
+}
+
+model FinPaymentAllocation {
+  id              String             @id @default(uuid())
+  paymentId       String
+  payment         FinSupplierPayment @relation(fields: [paymentId], references: [id], onDelete: Cascade)
+  payableId       String
+  payable         FinPayable         @relation(fields: [payableId], references: [id], onDelete: Restrict)
+  allocatedAmount Decimal            @db.Decimal(16, 2)
+  allocatedAt     DateTime           @default(now())
+  createdBy       String?
+
+  @@index([paymentId])
+  @@index([payableId])
+}
+
+model FinReceivable {
+  id               String             @id @default(uuid())
+  receivableNumber String             @unique
+  customerId       String
+  customer         InvCustomerProfile @relation(fields: [customerId], references: [id], onDelete: Restrict)
+  salesInvoiceId   String?
+  salesInvoice     InvSalesInvoice?   @relation(fields: [salesInvoiceId], references: [id], onDelete: SetNull)
+  salesReturnId    String?
+  salesReturn      InvSalesReturn?    @relation(fields: [salesReturnId], references: [id], onDelete: SetNull)
+  branchId         String?
+  branch           HrmBranch?         @relation(fields: [branchId], references: [id], onDelete: SetNull)
+  journalId        String?
+  journal          FinJournal?        @relation(fields: [journalId], references: [id], onDelete: SetNull)
+  documentType     String             @default("SALES_INVOICE") // SALES_INVOICE, CREDIT_NOTE, DEBIT_NOTE, OPENING
+  documentNumber   String
+  documentDate     DateTime           @default(now())
+  dueDate          DateTime?
+  taxableAmount    Decimal            @default(0) @db.Decimal(16, 2)
+  cgstAmount       Decimal            @default(0) @db.Decimal(16, 2)
+  sgstAmount       Decimal            @default(0) @db.Decimal(16, 2)
+  igstAmount       Decimal            @default(0) @db.Decimal(16, 2)
+  grossAmount      Decimal            @default(0) @db.Decimal(16, 2)
+  tdsReceivable    Decimal            @default(0) @db.Decimal(16, 2)
+  receivedAmount   Decimal            @default(0) @db.Decimal(16, 2)
+  balanceAmount    Decimal            @default(0) @db.Decimal(16, 2)
+  status           String             @default("OPEN") // OPEN, PARTIAL, SETTLED, CANCELLED
+  notes            String?
+  createdBy        String?
+  updatedBy        String?
+  workspaceId      String?
+  createdAt        DateTime           @default(now())
+  updatedAt        DateTime           @updatedAt
+
+  allocations FinReceiptAllocation[]
+
+  @@index([customerId, status])
+  @@index([salesInvoiceId])
+  @@index([dueDate])
+  @@index([workspaceId])
+}
+
+model FinCustomerReceipt {
+  id                String             @id @default(uuid())
+  receiptNumber     String             @unique
+  customerId        String
+  customer          InvCustomerProfile @relation(fields: [customerId], references: [id], onDelete: Restrict)
+  receiptDate       DateTime           @default(now())
+  paymentMode       String             @default("NEFT") // CASH, NEFT, RTGS, IMPS, UPI, CHEQUE, BANK_TRANSFER
+  bankAccountId     String?
+  bankAccount       FinBankAccount?    @relation(fields: [bankAccountId], references: [id], onDelete: SetNull)
+  cashAccountId     String?
+  cashAccount       FinCashAccount?    @relation(fields: [cashAccountId], references: [id], onDelete: SetNull)
+  isAdvance         Boolean            @default(false)
+  grossAmount       Decimal            @default(0) @db.Decimal(16, 2)
+  tdsDeductedByCust Decimal            @default(0) @db.Decimal(16, 2)
+  netReceivedAmount Decimal            @default(0) @db.Decimal(16, 2)
+  allocatedAmount   Decimal            @default(0) @db.Decimal(16, 2)
+  unallocatedAmount Decimal            @default(0) @db.Decimal(16, 2)
+  referenceNumber   String?
+  chequeNumber      String?
+  chequeDate        DateTime?
+  narration         String?
+  branchId          String?
+  branch            HrmBranch?         @relation(fields: [branchId], references: [id], onDelete: SetNull)
+  journalId         String?
+  journal           FinJournal?        @relation(fields: [journalId], references: [id], onDelete: SetNull)
+  status            String             @default("DRAFT") // DRAFT, APPROVED, POSTED, REVERSED, CANCELLED
+  approvedBy        String?
+  approvedAt        DateTime?
+  postedBy          String?
+  postedAt          DateTime?
+  createdBy         String?
+  updatedBy         String?
+  workspaceId       String?
+  createdAt         DateTime           @default(now())
+  updatedAt         DateTime           @updatedAt
+
+  allocations FinReceiptAllocation[]
+
+  @@index([customerId, status])
+  @@index([receiptDate])
+  @@index([workspaceId])
+}
+
+model FinReceiptAllocation {
+  id              String             @id @default(uuid())
+  receiptId       String
+  receipt         FinCustomerReceipt @relation(fields: [receiptId], references: [id], onDelete: Cascade)
+  receivableId    String
+  receivable      FinReceivable      @relation(fields: [receivableId], references: [id], onDelete: Restrict)
+  allocatedAmount Decimal            @db.Decimal(16, 2)
+  allocatedAt     DateTime           @default(now())
+  createdBy       String?
+
+  @@index([receiptId])
+  @@index([receivableId])
+}
+
+// ---------- PHASE 3: BANKING & CASH MANAGEMENT ----------
+
+model FinBankAccount {
+  id                     String            @id @default(uuid())
+  accountName            String
+  bankName               String
+  accountNumberEncrypted String
+  accountNumberMasked    String
+  ifscCode               String
+  bankBranch             String?
+  accountType            String            @default("CURRENT") // CURRENT, SAVINGS, OVERDRAFT, CASH_CREDIT
+  coaAccountId           String
+  coaAccount             FinChartOfAccount @relation(fields: [coaAccountId], references: [id], onDelete: Restrict)
+  branchId               String?
+  branch                 HrmBranch?        @relation(fields: [branchId], references: [id], onDelete: SetNull)
+  openingBalance         Decimal           @default(0) @db.Decimal(16, 2)
+  currentBookBalance     Decimal           @default(0) @db.Decimal(16, 2)
+  lastReconciledBalance  Decimal           @default(0) @db.Decimal(16, 2)
+  lastReconciledDate     DateTime?
+  status                 String            @default("ACTIVE") // ACTIVE, INACTIVE
+  isDeleted              Boolean           @default(false)
+  createdBy              String?
+  updatedBy              String?
+  workspaceId            String?
+  createdAt              DateTime          @default(now())
+  updatedAt              DateTime          @updatedAt
+
+  transactions     FinBankTransaction[]
+  reconciliations  FinBankReconciliation[]
+  cheques          FinCheque[]
+  supplierPayments FinSupplierPayment[]
+  customerReceipts FinCustomerReceipt[]
+
+  @@index([coaAccountId])
+  @@index([branchId])
+  @@index([status])
+  @@index([workspaceId])
+}
+
+model FinCashAccount {
+  id                  String            @id @default(uuid())
+  code                String            @unique
+  name                String
+  coaAccountId        String
+  coaAccount          FinChartOfAccount @relation(fields: [coaAccountId], references: [id], onDelete: Restrict)
+  branchId            String?
+  branch              HrmBranch?        @relation(fields: [branchId], references: [id], onDelete: SetNull)
+  custodianEmployeeId String?
+  custodianEmployee   HrmEmployee?      @relation(fields: [custodianEmployeeId], references: [id], onDelete: SetNull)
+  openingBalance      Decimal           @default(0) @db.Decimal(16, 2)
+  currentBalance      Decimal           @default(0) @db.Decimal(16, 2)
+  status              String            @default("ACTIVE")
+  isDeleted           Boolean           @default(false)
+  createdBy           String?
+  workspaceId         String?
+  createdAt           DateTime          @default(now())
+  updatedAt           DateTime          @updatedAt
+
+  supplierPayments FinSupplierPayment[]
+  customerReceipts FinCustomerReceipt[]
+
+  @@index([coaAccountId])
+  @@index([branchId])
+  @@index([workspaceId])
+}
+
+model FinBankTransaction {
+  id                String                @id @default(uuid())
+  transactionNumber String                @unique
+  bankAccountId     String
+  bankAccount       FinBankAccount        @relation(fields: [bankAccountId], references: [id], onDelete: Restrict)
+  transactionDate   DateTime              @default(now())
+  transactionType   String // DEPOSIT, WITHDRAWAL, BANK_TRANSFER, CUSTOMER_RECEIPT, SUPPLIER_PAYMENT, BANK_CHARGES, INTEREST_RECEIVED, INTEREST_PAID
+  direction         String // INFLOW, OUTFLOW
+  amount            Decimal               @db.Decimal(16, 2)
+  counterAccountId  String?
+  referenceNumber   String?
+  description       String
+  journalId         String?
+  journal           FinJournal?           @relation(fields: [journalId], references: [id], onDelete: SetNull)
+  isReconciled      Boolean               @default(false)
+  reconciliationId  String?
+  reconciledAt      DateTime?
+  createdBy         String?
+  workspaceId       String?
+  createdAt         DateTime              @default(now())
+
+  @@index([bankAccountId, transactionDate])
+  @@index([isReconciled])
+  @@index([workspaceId])
+}
+
+model FinBankReconciliation {
+  id                     String                   @id @default(uuid())
+  reconciliationNumber   String                   @unique
+  bankAccountId          String
+  bankAccount            FinBankAccount           @relation(fields: [bankAccountId], references: [id], onDelete: Restrict)
+  statementFromDate      DateTime
+  statementToDate        DateTime
+  statementClosingBal    Decimal                  @default(0) @db.Decimal(16, 2)
+  bookClosingBal         Decimal                  @default(0) @db.Decimal(16, 2)
+  reconciledDifference   Decimal                  @default(0) @db.Decimal(16, 2)
+  matchedCount           Int                      @default(0)
+  unmatchedStatementCnt  Int                      @default(0)
+  unmatchedBookCnt       Int                      @default(0)
+  status                 String                   @default("IN_PROGRESS") // IN_PROGRESS, COMPLETED
+  completedAt            DateTime?
+  completedBy            String?
+  createdBy              String?
+  workspaceId            String?
+  createdAt              DateTime                 @default(now())
+  updatedAt              DateTime                 @updatedAt
+
+  statementLines FinBankStatementLine[]
+
+  @@index([bankAccountId, status])
+  @@index([workspaceId])
+}
+
+model FinBankStatementLine {
+  id                   String                @id @default(uuid())
+  reconciliationId     String
+  reconciliation       FinBankReconciliation @relation(fields: [reconciliationId], references: [id], onDelete: Cascade)
+  txnDate              DateTime
+  description          String
+  referenceNumber      String?
+  debitAmount          Decimal               @default(0) @db.Decimal(16, 2)
+  creditAmount         Decimal               @default(0) @db.Decimal(16, 2)
+  balance              Decimal?              @db.Decimal(16, 2)
+  matchStatus          String                @default("UNMATCHED") // UNMATCHED, MATCHED, BANK_CHARGE_LOGGED
+  matchedBankTxnId     String?
+  suggestedBankTxnId   String?
+  notes                String?
+
+  @@index([reconciliationId, matchStatus])
+}
+
+model FinCheque {
+  id             String         @id @default(uuid())
+  chequeNumber   String
+  direction      String // ISSUED, RECEIVED
+  bankAccountId  String
+  bankAccount    FinBankAccount @relation(fields: [bankAccountId], references: [id], onDelete: Restrict)
+  partyType      String? // SUPPLIER, CUSTOMER, OTHER
+  partyId        String?
+  partyName      String
+  chequeDate     DateTime
+  amount         Decimal        @db.Decimal(16, 2)
+  status         String         @default("ISSUED") // ISSUED, DEPOSITED, CLEARED, BOUNCED, CANCELLED
+  clearedDate    DateTime?
+  bounceReason   String?
+  referenceType  String?
+  referenceId    String?
+  createdBy      String?
+  workspaceId    String?
+  createdAt      DateTime       @default(now())
+  updatedAt      DateTime       @updatedAt
+
+  @@unique([bankAccountId, chequeNumber, direction])
+  @@index([status, chequeDate])
+  @@index([workspaceId])
+}
+
+// ---------- PHASE 4: INDIAN GST, TDS & TCS MANAGEMENT ----------
+
+model FinTaxRate {
+  id                      String    @id @default(uuid())
+  code                    String    @unique
+  name                    String
+  taxType                 String    @default("GST") // GST, CESS
+  hsnSacCode              String?
+  ratePercent             Decimal   @db.Decimal(6, 2)
+  cgstRate                Decimal   @default(0) @db.Decimal(6, 2)
+  sgstRate                Decimal   @default(0) @db.Decimal(6, 2)
+  igstRate                Decimal   @default(0) @db.Decimal(6, 2)
+  cessRate                Decimal   @default(0) @db.Decimal(6, 2)
+  isReverseChargeEligible Boolean   @default(false)
+  itcEligible             Boolean   @default(true)
+  supplyCategory          String    @default("TAXABLE") // TAXABLE, EXEMPT, NIL_RATED, NON_GST
+  effectiveFrom           DateTime  @default(now())
+  effectiveTo             DateTime?
+  isActive                Boolean   @default(true)
+  workspaceId             String?
+  createdAt               DateTime  @default(now())
+  updatedAt               DateTime  @updatedAt
+
+  @@index([taxType, isActive])
+  @@index([hsnSacCode])
+}
+
+model FinGstTransaction {
+  id                String      @id @default(uuid())
+  direction         String // INPUT, OUTPUT
+  supplyType        String      @default("B2B") // B2B, B2C, EXPORT, EXEMPT, NIL_RATED, NON_GST, RCM, CREDIT_NOTE, DEBIT_NOTE
+  documentNumber    String
+  documentDate      DateTime
+  partyName         String
+  partyGstin        String?
+  placeOfSupplyCode String
+  companyStateCode  String      @default("33")
+  isInterState      Boolean     @default(false)
+  hsnSacCode        String?
+  gstRate           Decimal     @default(18) @db.Decimal(6, 2)
+  taxableValue      Decimal     @default(0) @db.Decimal(16, 2)
+  cgstAmount        Decimal     @default(0) @db.Decimal(16, 2)
+  sgstAmount        Decimal     @default(0) @db.Decimal(16, 2)
+  igstAmount        Decimal     @default(0) @db.Decimal(16, 2)
+  cessAmount        Decimal     @default(0) @db.Decimal(16, 2)
+  totalTaxAmount    Decimal     @default(0) @db.Decimal(16, 2)
+  isReverseCharge   Boolean     @default(false)
+  itcEligibility    String      @default("ELIGIBLE") // ELIGIBLE, INELIGIBLE, REVERSED, NOT_APPLICABLE
+  itcReversedAmount Decimal     @default(0) @db.Decimal(16, 2)
+  gstr2bStatus      String      @default("UNMATCHED") // UNMATCHED, MATCHED, MISMATCH, PENDING_PORTAL
+  returnPeriod      String // e.g. 122026
+  sourceModule      String
+  sourceDocumentId  String?
+  journalId         String?
+  journal           FinJournal? @relation(fields: [journalId], references: [id], onDelete: SetNull)
+  workspaceId       String?
+  createdAt         DateTime    @default(now())
+
+  @@index([direction, returnPeriod])
+  @@index([supplyType])
+  @@index([gstr2bStatus])
+  @@index([sourceModule, sourceDocumentId])
+  @@index([workspaceId])
+}
+
+model FinGstReconciliation {
+  id                  String   @id @default(uuid())
+  returnPeriod        String // e.g. 122026
+  returnType          String // GSTR1, GSTR3B, GSTR2B
+  bookTaxableTotal    Decimal  @default(0) @db.Decimal(16, 2)
+  bookTaxTotal        Decimal  @default(0) @db.Decimal(16, 2)
+  portalTaxableTotal  Decimal  @default(0) @db.Decimal(16, 2)
+  portalTaxTotal      Decimal  @default(0) @db.Decimal(16, 2)
+  matchedCount        Int      @default(0)
+  mismatchCount       Int      @default(0)
+  missingInPortalCnt  Int      @default(0)
+  missingInBooksCnt   Int      @default(0)
+  preparationStatus   String   @default("PREPARED") // PREPARED, RECONCILED, VERIFIED_FILED
+  portalAckNumber     String? // Recorded only upon verified portal confirmation
+  notes               String?
+  reconciledBy        String?
+  workspaceId         String?
+  createdAt           DateTime @default(now())
+  updatedAt           DateTime @updatedAt
+
+  @@index([returnPeriod, returnType])
+}
+
+model FinEInvoiceRecord {
+  id                  String    @id @default(uuid())
+  salesInvoiceId      String?
+  invoiceNumber       String    @unique
+  irn                 String? // Null unless issued via verified authorized IRP integration
+  ackNumber           String?
+  ackDate             DateTime?
+  signedInvoiceRef    String?
+  qrCodeRef           String?
+  status              String    @default("PENDING_IRP") // PENDING_IRP, IRN_RECORDED, CANCELLED
+  cancellationReason  String?
+  cancelledAt         DateTime?
+  createdBy           String?
+  workspaceId         String?
+  createdAt           DateTime  @default(now())
+  updatedAt           DateTime  @updatedAt
+}
+
+model FinEWayBillRecord {
+  id               String    @id @default(uuid())
+  ewayBillNumber   String    @unique
+  documentNumber   String
+  validFrom        DateTime  @default(now())
+  validUntil       DateTime?
+  transporterName  String?
+  transporterId    String?
+  vehicleNumber    String?
+  dispatchFrom     String?
+  deliverTo        String?
+  status           String    @default("RECORDED") // RECORDED, CANCELLED, EXPIRED
+  createdBy        String?
+  workspaceId      String?
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+}
+
+model FinTdsRule {
+  id                    String    @id @default(uuid())
+  ruleCode              String    @unique
+  actReference          String    @default("Income-tax Act, 2025")
+  provisionRef          String // Configurable statutory provision/section reference
+  paymentCategory       String // CONTRACTOR, PROFESSIONAL_FEES, RENT, COMMISSION, INTEREST, PURCHASE_GOODS, SALARY, OTHER
+  deducteeType          String    @default("RESIDENT_ALL") // INDIVIDUAL_HUF, COMPANY_FIRM, RESIDENT_ALL, NON_RESIDENT
+  ratePercent           Decimal   @db.Decimal(6, 2)
+  higherRateNoPan       Decimal   @default(20) @db.Decimal(6, 2)
+  singleTxnThreshold    Decimal   @default(0) @db.Decimal(16, 2)
+  annualThreshold       Decimal   @default(0) @db.Decimal(16, 2)
+  taxType               String    @default("TDS") // TDS, TCS
+  effectiveFrom         DateTime
+  effectiveTo           DateTime?
+  lowerCertAllowed      Boolean   @default(true)
+  isActive              Boolean   @default(true)
+  workspaceId           String?
+  createdAt             DateTime  @default(now())
+  updatedAt             DateTime  @updatedAt
+
+  transactions    FinTdsTransaction[]
+  tcsTransactions FinTcsTransaction[]
+
+  @@index([taxType, paymentCategory, effectiveFrom])
+  @@index([isActive])
+}
+
+model FinTdsTransaction {
+  id               String         @id @default(uuid())
+  direction        String // PAYABLE, RECEIVABLE
+  ruleId           String?
+  rule             FinTdsRule?    @relation(fields: [ruleId], references: [id], onDelete: SetNull)
+  provisionRef     String
+  deductorTan      String?
+  deducteeName     String
+  deducteePan      String?
+  lowerCertNumber  String?
+  paymentAmount    Decimal        @db.Decimal(16, 2)
+  tdsRate          Decimal        @db.Decimal(6, 2)
+  tdsAmount        Decimal        @db.Decimal(16, 2)
+  deductionDate    DateTime
+  depositDueDate   DateTime
+  quarter          String // Q1, Q2, Q3, Q4
+  fiscalYearCode   String
+  challanId        String?
+  challan          FinTdsChallan? @relation(fields: [challanId], references: [id], onDelete: SetNull)
+  certificateRef   String?
+  sourceModule     String?
+  sourceDocumentId String?
+  journalId        String?
+  journal          FinJournal?    @relation(fields: [journalId], references: [id], onDelete: SetNull)
+  status           String         @default("DEDUCTED") // DEDUCTED, DEPOSITED, REPORTED, CERTIFICATE_ISSUED
+  workspaceId      String?
+  createdAt        DateTime       @default(now())
+
+  @@index([direction, quarter, fiscalYearCode])
+  @@index([status])
+  @@index([workspaceId])
+}
+
+model FinTdsChallan {
+  id                String    @id @default(uuid())
+  challanNumber     String    @unique
+  bsrCode           String?
+  depositDate       DateTime
+  quarter           String
+  fiscalYearCode    String
+  provisionRef      String
+  tdsAmount         Decimal   @db.Decimal(16, 2)
+  interestAmount    Decimal   @default(0) @db.Decimal(14, 2)
+  lateFeeAmount     Decimal   @default(0) @db.Decimal(14, 2)
+  totalPaid         Decimal   @db.Decimal(16, 2)
+  bankReference     String?
+  status            String    @default("RECORDED") // RECORDED, VERIFIED
+  createdBy         String?
+  workspaceId       String?
+  createdAt         DateTime  @default(now())
+
+  transactions FinTdsTransaction[]
+
+  @@index([quarter, fiscalYearCode])
+}
+
+model FinTdsReturn {
+  id                 String    @id @default(uuid())
+  formType           String    @default("26Q") // 24Q, 26Q, 27Q, 27EQ
+  quarter            String
+  fiscalYearCode     String
+  totalDeducted      Decimal   @default(0) @db.Decimal(16, 2)
+  totalDeposited     Decimal   @default(0) @db.Decimal(16, 2)
+  transactionCount   Int       @default(0)
+  preparationStatus  String    @default("DRAFT_PREPARED") // DRAFT_PREPARED, READY_FOR_FILING, FILED_VERIFIED
+  provisionalToken   String?
+  filedAt            DateTime?
+  createdBy          String?
+  workspaceId        String?
+  createdAt          DateTime  @default(now())
+  updatedAt          DateTime  @updatedAt
+}
+
+model FinTcsTransaction {
+  id               String      @id @default(uuid())
+  ruleId           String?
+  rule             FinTdsRule? @relation(fields: [ruleId], references: [id], onDelete: SetNull)
+  provisionRef     String
+  buyerName        String
+  buyerPan         String?
+  taxableValue     Decimal     @db.Decimal(16, 2)
+  tcsRate          Decimal     @db.Decimal(6, 2)
+  tcsAmount        Decimal     @db.Decimal(16, 2)
+  collectionDate   DateTime
+  depositDueDate   DateTime
+  quarter          String
+  fiscalYearCode   String
+  challanRef       String?
+  sourceDocumentId String?
+  journalId        String?
+  journal          FinJournal? @relation(fields: [journalId], references: [id], onDelete: SetNull)
+  status           String      @default("COLLECTED") // COLLECTED, DEPOSITED, REPORTED
+  workspaceId      String?
+  createdAt        DateTime    @default(now())
+
+  @@index([quarter, fiscalYearCode])
+}
+
+// ---------- PHASE 5: EXPENSES, FIXED ASSETS, BUDGETS & APPROVAL WORKFLOWS ----------
+
+model FinExpenseCategory {
+  id            String             @id @default(uuid())
+  code          String             @unique
+  name          String
+  coaAccountId  String?
+  coaAccount    FinChartOfAccount? @relation(fields: [coaAccountId], references: [id], onDelete: SetNull)
+  defaultGstRate Decimal           @default(0) @db.Decimal(5, 2)
+  description   String?
+  isActive      Boolean            @default(true)
+  workspaceId   String?
+  createdAt     DateTime           @default(now())
+  updatedAt     DateTime           @updatedAt
+
+  expenses FinExpense[]
+}
+
+model FinExpense {
+  id                 String             @id @default(uuid())
+  expenseNumber      String             @unique
+  expenseDate        DateTime           @default(now())
+  categoryId         String
+  category           FinExpenseCategory @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  coaAccountId       String?
+  coaAccount         FinChartOfAccount? @relation(fields: [coaAccountId], references: [id], onDelete: SetNull)
+  employeeId         String?
+  departmentId       String?
+  department         HrmDepartment?     @relation(fields: [departmentId], references: [id], onDelete: SetNull)
+  branchId           String?
+  branch             HrmBranch?         @relation(fields: [branchId], references: [id], onDelete: SetNull)
+  costCenterId       String?
+  costCenter         HrmCostCenter?     @relation(fields: [costCenterId], references: [id], onDelete: SetNull)
+  amount             Decimal            @db.Decimal(16, 2)
+  gstAmount          Decimal            @default(0) @db.Decimal(14, 2)
+  tdsAmount          Decimal            @default(0) @db.Decimal(14, 2)
+  netPayableAmount   Decimal            @db.Decimal(16, 2)
+  paymentMethod      String             @default("BANK_TRANSFER")
+  description        String
+  billAttachmentUrl  String?
+  isRecurring        Boolean            @default(false)
+  recurringFrequency String? // MONTHLY, QUARTERLY, YEARLY
+  nextDueDate        DateTime?
+  journalId          String?
+  journal            FinJournal?        @relation(fields: [journalId], references: [id], onDelete: SetNull)
+  status             String             @default("DRAFT") // DRAFT, PENDING_APPROVAL, APPROVED, REJECTED, POSTED
+  approvedBy         String?
+  approvedAt         DateTime?
+  createdBy          String?
+  workspaceId        String?
+  createdAt          DateTime           @default(now())
+  updatedAt          DateTime           @updatedAt
+
+  @@index([categoryId, expenseDate])
+  @@index([branchId, departmentId])
+  @@index([status])
+  @@index([workspaceId])
+}
+
+model FinExpenseClaim {
+  id                  String       @id @default(uuid())
+  claimNumber         String       @unique
+  employeeId          String
+  employee            HrmEmployee  @relation(fields: [employeeId], references: [id], onDelete: Restrict)
+  hrmExpenseId        String?
+  claimType           String       @default("BUSINESS") // TRAVEL, BUSINESS, REIMBURSEMENT
+  claimDate           DateTime     @default(now())
+  claimedAmount       Decimal      @db.Decimal(16, 2)
+  advanceAdjustedAmt  Decimal      @default(0) @db.Decimal(16, 2)
+  netRepayableAmount  Decimal      @db.Decimal(16, 2)
+  description         String
+  receiptUrl          String?
+  approvalStatus      String       @default("PENDING_APPROVAL") // DRAFT, PENDING_APPROVAL, APPROVED, REJECTED, REIMBURSED
+  reimbursementStatus String       @default("UNPAID") // UNPAID, SCHEDULED, PAID
+  approvedBy          String?
+  approvedAt          DateTime?
+  reimbursedAt        DateTime?
+  journalId           String?
+  createdBy           String?
+  workspaceId         String?
+  createdAt           DateTime     @default(now())
+  updatedAt           DateTime     @updatedAt
+
+  @@index([employeeId, approvalStatus])
+  @@index([workspaceId])
+}
+
+model FinAssetCategory {
+  id                  String             @id @default(uuid())
+  code                String             @unique
+  name                String // BUILDINGS, FURNITURE, COMPUTERS, VEHICLES, MACHINERY, OFFICE_EQUIPMENT, ELECTRICAL, OTHER
+  bookMethod          String             @default("SLM") // SLM, WDV
+  defaultUsefulLifeYr Int                @default(5)
+  defaultBookRatePct  Decimal            @default(18) @db.Decimal(6, 2)
+  taxBlockName        String?
+  defaultTaxRatePct   Decimal            @default(15) @db.Decimal(6, 2)
+  assetAccountId      String?
+  assetAccount        FinChartOfAccount? @relation("FinAssetCatAssetAcc", fields: [assetAccountId], references: [id], onDelete: SetNull)
+  depExpenseAccountId String?
+  depExpenseAccount   FinChartOfAccount? @relation("FinAssetCatDepExpAcc", fields: [depExpenseAccountId], references: [id], onDelete: SetNull)
+  accumDepAccountId   String?
+  accumDepAccount     FinChartOfAccount? @relation("FinAssetCatAccumDepAcc", fields: [accumDepAccountId], references: [id], onDelete: SetNull)
+  isActive            Boolean            @default(true)
+  workspaceId         String?
+  createdAt           DateTime           @default(now())
+  updatedAt           DateTime           @updatedAt
+
+  assets FinFixedAsset[]
+}
+
+model FinFixedAsset {
+  id                       String           @id @default(uuid())
+  assetCode                String           @unique
+  assetName                String
+  categoryId               String
+  category                 FinAssetCategory @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  purchaseDate             DateTime
+  putToUseDate             DateTime?
+  purchaseCost             Decimal          @db.Decimal(16, 2)
+  salvageValue             Decimal          @default(0) @db.Decimal(16, 2)
+  supplierId               String?
+  supplier                 InvSupplier?     @relation(fields: [supplierId], references: [id], onDelete: SetNull)
+  invoiceRef               String?
+  usefulLifeYears          Int              @default(5)
+  depreciationMethod       String           @default("SLM") // SLM, WDV
+  depreciationRatePct      Decimal          @db.Decimal(6, 2)
+  taxDepreciationRatePct   Decimal          @default(15) @db.Decimal(6, 2)
+  accumulatedDepreciation  Decimal          @default(0) @db.Decimal(16, 2)
+  taxAccumulatedDep        Decimal          @default(0) @db.Decimal(16, 2)
+  currentBookValue         Decimal          @db.Decimal(16, 2)
+  currentTaxWdv            Decimal          @db.Decimal(16, 2)
+  branchId                 String?
+  branch                   HrmBranch?       @relation(fields: [branchId], references: [id], onDelete: SetNull)
+  locationText             String?
+  assignedEmployeeId       String?
+  assignedEmployee         HrmEmployee?     @relation(fields: [assignedEmployeeId], references: [id], onDelete: SetNull)
+  acquisitionJournalId     String?
+  status                   String           @default("ACTIVE") // ACTIVE, FULLY_DEPRECIATED, DISPOSED, WRITTEN_OFF
+  createdBy                String?
+  workspaceId              String?
+  createdAt                DateTime         @default(now())
+  updatedAt                DateTime         @updatedAt
+
+  depreciations FinDepreciationEntry[]
+  disposals     FinAssetDisposal[]
+
+  @@index([categoryId, status])
+  @@index([branchId])
+  @@index([workspaceId])
+}
+
+model FinDepreciationEntry {
+  id                     String        @id @default(uuid())
+  assetId                String
+  asset                  FinFixedAsset @relation(fields: [assetId], references: [id], onDelete: Restrict)
+  depreciationDate       DateTime
+  fiscalYearCode         String
+  periodCode             String
+  bookDepreciationAmt    Decimal       @db.Decimal(16, 2)
+  taxDepreciationAmt     Decimal       @default(0) @db.Decimal(16, 2)
+  closingBookValue       Decimal       @db.Decimal(16, 2)
+  closingTaxWdv          Decimal       @default(0) @db.Decimal(16, 2)
+  journalId              String?
+  journal                FinJournal?   @relation(fields: [journalId], references: [id], onDelete: SetNull)
+  createdBy              String?
+  createdAt              DateTime      @default(now())
+
+  @@unique([assetId, periodCode])
+  @@index([fiscalYearCode, periodCode])
+}
+
+model FinAssetDisposal {
+  id               String        @id @default(uuid())
+  assetId          String
+  asset            FinFixedAsset @relation(fields: [assetId], references: [id], onDelete: Restrict)
+  disposalType     String        @default("SALE") // SALE, WRITE_OFF, SCRAP
+  disposalDate     DateTime
+  proceedsAmount   Decimal       @default(0) @db.Decimal(16, 2)
+  bookValueAtDisp  Decimal       @db.Decimal(16, 2)
+  gainOrLossAmount Decimal       @db.Decimal(16, 2)
+  reason           String?
+  status           String        @default("PENDING_APPROVAL") // PENDING_APPROVAL, APPROVED_POSTED, REJECTED
+  approvedBy       String?
+  journalId        String?
+  journal          FinJournal?   @relation(fields: [journalId], references: [id], onDelete: SetNull)
+  createdBy        String?
+  createdAt        DateTime      @default(now())
+}
+
+model FinBudget {
+  id             String         @id @default(uuid())
+  budgetCode     String         @unique
+  name           String
+  budgetScope    String         @default("ANNUAL") // ANNUAL, MONTHLY, DEPARTMENT, BRANCH, COST_CENTRE
+  budgetType     String         @default("EXPENSE") // INCOME, EXPENSE, COMBINED
+  fiscalYearId   String
+  fiscalYear     FinFiscalYear  @relation(fields: [fiscalYearId], references: [id], onDelete: Restrict)
+  branchId       String?
+  branch         HrmBranch?     @relation(fields: [branchId], references: [id], onDelete: SetNull)
+  departmentId   String?
+  department     HrmDepartment? @relation(fields: [departmentId], references: [id], onDelete: SetNull)
+  costCenterId   String?
+  costCenter     HrmCostCenter? @relation(fields: [costCenterId], references: [id], onDelete: SetNull)
+  totalAmount    Decimal        @default(0) @db.Decimal(16, 2)
+  revisionNumber Int            @default(1)
+  status         String         @default("DRAFT") // DRAFT, PENDING_APPROVAL, APPROVED, ACTIVE, REJECTED, ARCHIVED
+  approvedBy     String?
+  approvedAt     DateTime?
+  notes          String?
+  createdBy      String?
+  workspaceId    String?
+  createdAt      DateTime       @default(now())
+  updatedAt      DateTime       @updatedAt
+
+  entries FinBudgetEntry[]
+
+  @@index([fiscalYearId, budgetScope, status])
+  @@index([branchId, departmentId])
+  @@index([workspaceId])
+}
+
+model FinBudgetEntry {
+  id            String            @id @default(uuid())
+  budgetId      String
+  budget        FinBudget         @relation(fields: [budgetId], references: [id], onDelete: Cascade)
+  accountId     String
+  account       FinChartOfAccount @relation(fields: [accountId], references: [id], onDelete: Restrict)
+  periodNumber  Int? // Optional 1..12 for monthly allocations
+  allocatedAmt  Decimal           @db.Decimal(16, 2)
+  revisedAmt    Decimal?          @db.Decimal(16, 2)
+  notes         String?
+
+  @@index([budgetId, accountId])
+}
+
+model FinApprovalWorkflowRule {
+  id                String   @id @default(uuid())
+  entityType        String   @unique // JOURNAL, SUPPLIER_PAYMENT, CUSTOMER_CREDIT, EXPENSE_CLAIM, EXPENSE, ASSET_DISPOSAL, BUDGET, PERIOD_REOPEN
+  requireApproval   Boolean  @default(true)
+  thresholdAmount   Decimal  @default(0) @db.Decimal(16, 2)
+  enforceMakerCheck Boolean  @default(true)
+  approverRoleName  String   @default("FINANCE_MANAGER")
+  isActive          Boolean  @default(true)
+  workspaceId       String?
+  updatedAt         DateTime @updatedAt
+}
+
+model FinApprovalRequest {
+  id             String    @id @default(uuid())
+  entityType     String
+  entityId       String
+  documentNumber String
+  amount         Decimal   @default(0) @db.Decimal(16, 2)
+  requestedBy    String
+  requestedAt    DateTime  @default(now())
+  status         String    @default("PENDING") // PENDING, APPROVED, REJECTED, CANCELLED
+  reviewedBy     String?
+  reviewedAt     DateTime?
+  remarks        String?
+  workspaceId    String?
+
+  @@index([entityType, entityId])
+  @@index([status])
+  @@index([workspaceId])
+}
+
+// ---------- AUDIT TRAIL & DOCUMENT ATTACHMENTS ----------
+
+model FinAuditLog {
+  id                String   @id @default(uuid())
+  userId            String?
+  userEmail         String?
+  userName          String?
+  action            String
+  transactionType   String
+  transactionNumber String?
+  entityId          String?
+  previousValues    Json?    @default("{}")
+  updatedValues     Json?    @default("{}")
+  ipAddress         String?
+  approvalInfo      Json?    @default("{}")
+  reversalReference String?
+  workspaceId       String?
+  createdAt         DateTime @default(now())
+
+  @@index([transactionType, entityId])
+  @@index([userId])
+  @@index([createdAt])
+  @@index([workspaceId])
+}
+
+model FinDocumentAttachment {
+  id           String   @id @default(uuid())
+  entityType   String // JOURNAL, VOUCHER, PAYABLE, RECEIVABLE, EXPENSE, ASSET, TDS_CHALLAN
+  entityId     String
+  originalName String
+  mimeType     String
+  size         Int
+  filePath     String
+  uploadedBy   String?
+  workspaceId  String?
+  createdAt    DateTime @default(now())
+
+  @@index([entityType, entityId])
 }

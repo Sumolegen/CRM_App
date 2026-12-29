@@ -1,0 +1,281 @@
+import { api } from './api';
+import type {
+  FinAccountGroup,
+  FinAccountingOverview,
+  FinAuditLog,
+  FinChartOfAccount,
+  FinFiscalYear,
+  FinGeneralLedgerResult,
+  FinJournal,
+  FinOpeningBalance,
+  FinSettings,
+  FinTrialBalanceResult,
+  FinVoucher,
+  SharedLookups,
+} from '../types/finance.types';
+
+const toQuery = (params?: Record<string, any>) => {
+  if (!params) return '';
+  const clean: Record<string, string> = {};
+  Object.entries(params).forEach(([k, v]) => {
+    if (v !== undefined && v !== null && v !== '') clean[k] = String(v);
+  });
+  const str = new URLSearchParams(clean).toString();
+  return str ? `?${str}` : '';
+};
+
+export const financeService = {
+  // Settings, RBAC, Shared CRM Lookups & Immutable Audit Logs
+  getSettings(): Promise<FinSettings> {
+    return api.get('/finance/settings');
+  },
+  updateSettings(payload: Partial<FinSettings>): Promise<FinSettings> {
+    return api.patch('/finance/settings', payload);
+  },
+  getRbacMatrix(): Promise<{ permissions: any[]; roles: Record<string, string[]> }> {
+    return api.get('/finance/settings/rbac');
+  },
+  getSharedLookups(): Promise<SharedLookups> {
+    return api.get('/finance/settings/lookups');
+  },
+  getAuditLogs(params?: {
+    transactionType?: string;
+    action?: string;
+    search?: string;
+    page?: number;
+    limit?: number;
+  }): Promise<{ data: FinAuditLog[]; meta: any }> {
+    return api.get(`/finance/settings/audit-logs${toQuery(params)}`);
+  },
+
+  // Fiscal Years & Accounting Periods (1 April - 31 March)
+  getFiscalYears(): Promise<{ data: FinFiscalYear[] }> {
+    return api.get('/finance/fiscal-years');
+  },
+  createFiscalYear(payload: {
+    startYear: number;
+    code?: string;
+    name?: string;
+    isCurrent?: boolean;
+  }): Promise<FinFiscalYear> {
+    return api.post('/finance/fiscal-years', payload);
+  },
+  setCurrentFiscalYear(id: string): Promise<FinFiscalYear> {
+    return api.post(`/finance/fiscal-years/${id}/set-current`, {});
+  },
+  lockPeriod(periodId: string): Promise<any> {
+    return api.post(`/finance/fiscal-years/periods/${periodId}/lock`, {});
+  },
+  reopenPeriod(periodId: string, reason: string): Promise<any> {
+    return api.post(`/finance/fiscal-years/periods/${periodId}/reopen`, { reason });
+  },
+  closeFiscalYear(
+    id: string,
+    payload: { retainedEarningsAccountId?: string; carryForwardBalances?: boolean },
+  ): Promise<any> {
+    return api.post(`/finance/fiscal-years/${id}/close`, payload);
+  },
+
+  // Chart of Accounts, Account Groups, Cost Centres & Opening Balances
+  getAccountGroups(): Promise<{ data: FinAccountGroup[] }> {
+    return api.get('/finance/coa/groups');
+  },
+  createAccountGroup(payload: {
+    code: string;
+    name: string;
+    classification: string;
+    normalBalance: string;
+    parentId?: string | null;
+    scheduleRef?: string;
+  }): Promise<FinAccountGroup> {
+    return api.post('/finance/coa/groups', payload);
+  },
+  getChartOfAccounts(params?: {
+    classification?: string;
+    branchId?: string;
+    costCenterId?: string;
+    isActive?: string;
+    search?: string;
+  }): Promise<{ data: FinChartOfAccount[] }> {
+    return api.get(`/finance/coa${toQuery(params)}`);
+  },
+  createAccount(payload: Partial<FinChartOfAccount>): Promise<FinChartOfAccount> {
+    return api.post('/finance/coa', payload);
+  },
+  updateAccount(id: string, payload: Partial<FinChartOfAccount>): Promise<FinChartOfAccount> {
+    return api.patch(`/finance/coa/${id}`, payload);
+  },
+  deleteAccount(id: string): Promise<any> {
+    return api.delete(`/finance/coa/${id}`);
+  },
+  getCostCenters(): Promise<{ data: SharedLookups['costCenters'] }> {
+    return api.get('/finance/coa/cost-centres');
+  },
+  createCostCenter(payload: {
+    code: string;
+    name: string;
+    branchId?: string | null;
+    departmentId?: string | null;
+    budgetAmount?: number;
+    status?: 'ACTIVE' | 'INACTIVE';
+  }): Promise<any> {
+    return api.post('/finance/coa/cost-centres', payload);
+  },
+  updateCostCenter(id: string, payload: any): Promise<any> {
+    return api.patch(`/finance/coa/cost-centres/${id}`, payload);
+  },
+  getOpeningBalances(fiscalYearId?: string): Promise<{
+    fiscalYearId: string | null;
+    data: FinOpeningBalance[];
+    totals: { totalDebit: number; totalCredit: number; difference: number; isBalanced: boolean };
+  }> {
+    return api.get(`/finance/coa/opening-balances${toQuery({ fiscalYearId })}`);
+  },
+  saveOpeningBalances(payload: {
+    fiscalYearId: string;
+    postOpeningJournal?: boolean;
+    lines: Array<{
+      accountId: string;
+      branchId?: string | null;
+      costCenterId?: string | null;
+      debitAmount: number;
+      creditAmount: number;
+      notes?: string;
+    }>;
+  }): Promise<any> {
+    return api.post('/finance/coa/opening-balances', payload);
+  },
+
+  // Double-Entry Journal Entries
+  getJournals(params?: {
+    status?: string;
+    voucherType?: string;
+    sourceModule?: string;
+    fiscalYearId?: string;
+    periodId?: string;
+    branchId?: string;
+    fromDate?: string;
+    toDate?: string;
+    search?: string;
+    page?: number;
+    limit?: number;
+  }): Promise<{ data: FinJournal[]; meta: any }> {
+    return api.get(`/finance/journals${toQuery(params)}`);
+  },
+  getJournal(id: string): Promise<FinJournal> {
+    return api.get(`/finance/journals/${id}`);
+  },
+  createJournal(payload: {
+    journalDate: string;
+    voucherType?: string;
+    narration: string;
+    referenceNumber?: string;
+    branchId?: string | null;
+    submitForApproval?: boolean;
+    postImmediately?: boolean;
+    lines: Array<{
+      accountId: string;
+      branchId?: string | null;
+      costCenterId?: string | null;
+      description?: string;
+      debitAmount: number;
+      creditAmount: number;
+    }>;
+  }): Promise<FinJournal> {
+    return api.post('/finance/journals', payload);
+  },
+  updateDraftJournal(id: string, payload: any): Promise<FinJournal> {
+    return api.patch(`/finance/journals/${id}`, payload);
+  },
+  submitJournal(id: string): Promise<FinJournal> {
+    return api.post(`/finance/journals/${id}/submit`, {});
+  },
+  approveJournal(id: string): Promise<FinJournal> {
+    return api.post(`/finance/journals/${id}/approve`, {});
+  },
+  rejectJournal(id: string, reason: string): Promise<FinJournal> {
+    return api.post(`/finance/journals/${id}/reject`, { reason });
+  },
+  postJournal(id: string): Promise<FinJournal> {
+    return api.post(`/finance/journals/${id}/post`, {});
+  },
+  reverseJournal(id: string, reason: string, reversalDate?: string): Promise<any> {
+    return api.post(`/finance/journals/${id}/reverse`, { reason, reversalDate });
+  },
+  deleteDraftJournal(id: string): Promise<any> {
+    return api.delete(`/finance/journals/${id}`);
+  },
+
+  // General Ledger, Trial Balance & Overview
+  getAccountingOverview(params?: {
+    fiscalYearId?: string;
+    branchId?: string;
+  }): Promise<FinAccountingOverview> {
+    return api.get(`/finance/general-ledger/overview${toQuery(params)}`);
+  },
+  getAccountLedger(
+    accountId: string,
+    params?: {
+      fiscalYearId?: string;
+      branchId?: string;
+      costCenterId?: string;
+      fromDate?: string;
+      toDate?: string;
+    },
+  ): Promise<FinGeneralLedgerResult> {
+    return api.get(`/finance/general-ledger/account/${accountId}${toQuery(params)}`);
+  },
+  getTrialBalance(params?: {
+    fiscalYearId?: string;
+    branchId?: string;
+    asOfDate?: string;
+    hideZero?: string;
+  }): Promise<FinTrialBalanceResult> {
+    return api.get(`/finance/general-ledger/trial-balance${toQuery(params)}`);
+  },
+
+  // Accounting Vouchers
+  getVouchers(params?: {
+    voucherType?: string;
+    status?: string;
+    branchId?: string;
+    search?: string;
+    page?: number;
+    limit?: number;
+  }): Promise<{ data: FinVoucher[]; meta: any }> {
+    return api.get(`/finance/vouchers${toQuery(params)}`);
+  },
+  getVoucher(id: string): Promise<FinVoucher> {
+    return api.get(`/finance/vouchers/${id}`);
+  },
+  createVoucher(payload: {
+    voucherType: string;
+    voucherDate: string;
+    primaryAccountId?: string | null;
+    partyType?: string;
+    partyName?: string;
+    paymentMode?: string;
+    referenceNumber?: string;
+    chequeNumber?: string;
+    chequeDate?: string;
+    narration: string;
+    tdsAmount?: number;
+    branchId?: string | null;
+    postImmediately?: boolean;
+    entries: Array<{
+      accountId: string;
+      costCenterId?: string | null;
+      description?: string;
+      amount: number;
+      side?: 'DEBIT' | 'CREDIT';
+    }>;
+  }): Promise<FinVoucher> {
+    return api.post('/finance/vouchers', payload);
+  },
+  approveAndPostVoucher(id: string): Promise<FinVoucher> {
+    return api.post(`/finance/vouchers/${id}/approve-post`, {});
+  },
+  reverseVoucher(id: string, reason: string): Promise<any> {
+    return api.post(`/finance/vouchers/${id}/reverse`, { reason });
+  },
+};

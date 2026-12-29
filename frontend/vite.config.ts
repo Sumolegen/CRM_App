@@ -47,6 +47,7 @@ export default defineConfig({
       '/help-support': apiProxyConfig,
       '/organizations': apiProxyConfig,
       '/inventory': apiProxyConfig,
+      '/finance': apiProxyConfig,
       '/hrm': apiProxyConfig,
       '/erp': apiProxyConfig,
     },

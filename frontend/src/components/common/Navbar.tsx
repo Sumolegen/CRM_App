@@ -180,6 +180,190 @@ const INVENTORY_FLAT_BOTTOM_ITEMS = [
   { label: 'Inventory Settings', path: '/inventory/settings' },
 ];
 
+interface FinNavSubGroup {
+  key:
+    | 'accounting'
+    | 'ap'
+    | 'ar'
+    | 'gst'
+    | 'tds'
+    | 'banking'
+    | 'expenses'
+    | 'assets'
+    | 'budgets'
+    | 'reports'
+    | 'settings';
+  label: string;
+  items: { label: string; path: string; phase?: string }[];
+}
+
+const FINANCE_TOP_ITEMS = [{ label: 'Finance Dashboard', path: '/finance' }];
+
+const FINANCE_SUB_GROUPS: FinNavSubGroup[] = [
+  {
+    key: 'accounting',
+    label: 'Accounting',
+    items: [
+      { label: 'Chart of Accounts', path: '/finance/coa' },
+      { label: 'General Ledger', path: '/finance/general-ledger' },
+      { label: 'Journal Entries', path: '/finance/journals' },
+      { label: 'Payment Vouchers', path: '/finance/vouchers/payment' },
+      { label: 'Receipt Vouchers', path: '/finance/vouchers/receipt' },
+      { label: 'Contra Vouchers', path: '/finance/vouchers/contra' },
+      { label: 'Debit Notes', path: '/finance/vouchers/debit-notes' },
+      { label: 'Credit Notes', path: '/finance/vouchers/credit-notes' },
+      { label: 'Opening Balances', path: '/finance/opening-balances' },
+      { label: 'Trial Balance', path: '/finance/trial-balance' },
+    ],
+  },
+  {
+    key: 'ap',
+    label: 'Accounts Payable',
+    items: [
+      { label: 'Supplier Outstanding', path: '/finance/ap/outstanding', phase: 'P2' },
+      { label: 'Purchase Invoices', path: '/finance/ap/invoices', phase: 'P2' },
+      { label: 'Supplier Payments', path: '/finance/ap/payments', phase: 'P2' },
+      { label: 'Advance Payments', path: '/finance/ap/advances', phase: 'P2' },
+      { label: 'Payment Allocation', path: '/finance/ap/allocations', phase: 'P2' },
+      { label: 'Supplier Credit Notes', path: '/finance/ap/credit-notes', phase: 'P2' },
+      { label: 'Payable Ageing', path: '/finance/ap/ageing', phase: 'P2' },
+    ],
+  },
+  {
+    key: 'ar',
+    label: 'Accounts Receivable',
+    items: [
+      { label: 'Customer Outstanding', path: '/finance/ar/outstanding', phase: 'P2' },
+      { label: 'Sales Invoices', path: '/finance/ar/invoices', phase: 'P2' },
+      { label: 'Customer Receipts', path: '/finance/ar/receipts', phase: 'P2' },
+      { label: 'Advance Receipts', path: '/finance/ar/advances', phase: 'P2' },
+      { label: 'Receipt Allocation', path: '/finance/ar/allocations', phase: 'P2' },
+      { label: 'Customer Credit Notes', path: '/finance/ar/credit-notes', phase: 'P2' },
+      { label: 'Receivable Ageing', path: '/finance/ar/ageing', phase: 'P2' },
+    ],
+  },
+  {
+    key: 'gst',
+    label: 'GST Management',
+    items: [
+      { label: 'GST Dashboard', path: '/finance/gst/dashboard', phase: 'P4' },
+      { label: 'GST Configuration', path: '/finance/gst/config', phase: 'P4' },
+      { label: 'Input GST', path: '/finance/gst/input', phase: 'P4' },
+      { label: 'Output GST', path: '/finance/gst/output', phase: 'P4' },
+      { label: 'Input Tax Credit', path: '/finance/gst/itc', phase: 'P4' },
+      { label: 'GST Reconciliation', path: '/finance/gst/reconciliation', phase: 'P4' },
+      { label: 'GSTR-1 Preparation', path: '/finance/gst/gstr1', phase: 'P4' },
+      { label: 'GSTR-3B Preparation', path: '/finance/gst/gstr3b', phase: 'P4' },
+      { label: 'GSTR-2B Reconciliation', path: '/finance/gst/gstr2b', phase: 'P4' },
+      { label: 'E-Invoice Management', path: '/finance/gst/e-invoice', phase: 'P4' },
+      { label: 'E-Way Bill References', path: '/finance/gst/e-way-bill', phase: 'P4' },
+      { label: 'GST Reports', path: '/finance/gst/reports', phase: 'P4' },
+    ],
+  },
+  {
+    key: 'tds',
+    label: 'TDS and TCS Management',
+    items: [
+      { label: 'TDS Configuration', path: '/finance/tds/config', phase: 'P4' },
+      { label: 'TDS Payable', path: '/finance/tds/payable', phase: 'P4' },
+      { label: 'TDS Receivable', path: '/finance/tds/receivable', phase: 'P4' },
+      { label: 'TDS Transactions', path: '/finance/tds/transactions', phase: 'P4' },
+      { label: 'TDS Challans', path: '/finance/tds/challans', phase: 'P4' },
+      { label: 'TDS Return Preparation', path: '/finance/tds/returns', phase: 'P4' },
+      { label: 'TDS Certificates', path: '/finance/tds/certificates', phase: 'P4' },
+      { label: 'TCS Management', path: '/finance/tcs', phase: 'P4' },
+      { label: 'TDS/TCS Reports', path: '/finance/tds/reports', phase: 'P4' },
+    ],
+  },
+  {
+    key: 'banking',
+    label: 'Banking and Cash Management',
+    items: [
+      { label: 'Bank Accounts', path: '/finance/banking/accounts', phase: 'P3' },
+      { label: 'Cash Accounts', path: '/finance/banking/cash', phase: 'P3' },
+      { label: 'Bank Transactions', path: '/finance/banking/transactions', phase: 'P3' },
+      { label: 'Bank Reconciliation', path: '/finance/banking/reconciliation', phase: 'P3' },
+      { label: 'Cheque Management', path: '/finance/banking/cheques', phase: 'P3' },
+      { label: 'Deposits', path: '/finance/banking/deposits', phase: 'P3' },
+      { label: 'Withdrawals', path: '/finance/banking/withdrawals', phase: 'P3' },
+      { label: 'Bank Charges', path: '/finance/banking/charges', phase: 'P3' },
+      { label: 'Cash Flow', path: '/finance/banking/cash-flow', phase: 'P3' },
+    ],
+  },
+  {
+    key: 'expenses',
+    label: 'Expense Management',
+    items: [
+      { label: 'Expense Categories', path: '/finance/expenses/categories', phase: 'P5' },
+      { label: 'Expense Entries', path: '/finance/expenses/entries', phase: 'P5' },
+      { label: 'Employee Expense Claims', path: '/finance/expenses/claims', phase: 'P5' },
+      { label: 'Expense Approvals', path: '/finance/expenses/approvals', phase: 'P5' },
+      { label: 'Expense Reimbursements', path: '/finance/expenses/reimbursements', phase: 'P5' },
+      { label: 'Travel Expenses', path: '/finance/expenses/travel', phase: 'P5' },
+      { label: 'Recurring Expenses', path: '/finance/expenses/recurring', phase: 'P5' },
+      { label: 'Expense Reports', path: '/finance/expenses/reports', phase: 'P5' },
+    ],
+  },
+  {
+    key: 'assets',
+    label: 'Fixed Asset Management',
+    items: [
+      { label: 'Asset Register', path: '/finance/assets/register', phase: 'P5' },
+      { label: 'Asset Categories', path: '/finance/assets/categories', phase: 'P5' },
+      { label: 'Asset Acquisition', path: '/finance/assets/acquisition', phase: 'P5' },
+      { label: 'Asset Allocation', path: '/finance/assets/allocation', phase: 'P5' },
+      { label: 'Depreciation', path: '/finance/assets/depreciation', phase: 'P5' },
+      { label: 'Asset Transfer', path: '/finance/assets/transfer', phase: 'P5' },
+      { label: 'Asset Disposal', path: '/finance/assets/disposal', phase: 'P5' },
+      { label: 'Depreciation Reports', path: '/finance/assets/reports', phase: 'P5' },
+    ],
+  },
+  {
+    key: 'budgets',
+    label: 'Budget Management',
+    items: [
+      { label: 'Annual Budget', path: '/finance/budgets/annual', phase: 'P5' },
+      { label: 'Department Budget', path: '/finance/budgets/department', phase: 'P5' },
+      { label: 'Branch Budget', path: '/finance/budgets/branch', phase: 'P5' },
+      { label: 'Cost Centres', path: '/finance/cost-centres' },
+      { label: 'Budget Allocation', path: '/finance/budgets/allocation', phase: 'P5' },
+      { label: 'Budget Approval', path: '/finance/budgets/approval', phase: 'P5' },
+      { label: 'Budget vs Actual', path: '/finance/budgets/variance', phase: 'P5' },
+    ],
+  },
+  {
+    key: 'reports',
+    label: 'Financial Reports',
+    items: [
+      { label: 'Profit and Loss', path: '/finance/reports/pnl', phase: 'P7' },
+      { label: 'Balance Sheet', path: '/finance/reports/balance-sheet', phase: 'P7' },
+      { label: 'Cash Flow Statement', path: '/finance/reports/cash-flow', phase: 'P7' },
+      { label: 'Trial Balance', path: '/finance/trial-balance' },
+      { label: 'General Ledger Report', path: '/finance/general-ledger' },
+      { label: 'Accounts Payable Report', path: '/finance/reports/ap', phase: 'P7' },
+      { label: 'Accounts Receivable Report', path: '/finance/reports/ar', phase: 'P7' },
+      { label: 'GST Reports', path: '/finance/reports/gst', phase: 'P7' },
+      { label: 'TDS Reports', path: '/finance/reports/tds', phase: 'P7' },
+      { label: 'Expense Reports', path: '/finance/reports/expenses', phase: 'P7' },
+      { label: 'Bank Reconciliation Report', path: '/finance/reports/brs', phase: 'P7' },
+      { label: 'Fixed Asset Reports', path: '/finance/reports/assets', phase: 'P7' },
+    ],
+  },
+  {
+    key: 'settings',
+    label: 'Finance Settings',
+    items: [
+      { label: 'Company Financial Settings', path: '/finance/settings' },
+      { label: 'Financial Year', path: '/finance/settings?tab=fiscal' },
+      { label: 'Accounting Periods', path: '/finance/settings?tab=fiscal' },
+      { label: 'Voucher Numbering', path: '/finance/settings?tab=accounts' },
+      { label: 'Tax Configuration', path: '/finance/gst/config', phase: 'P4' },
+      { label: 'Approval Workflows', path: '/finance/settings' },
+      { label: 'Financial Preferences', path: '/finance/settings' },
+    ],
+  },
+];
+
 /* 2. Remaining Modules inside Right-Side Settings Flyout Panel (Neat & Categorized) */
 const SETTINGS_FLYOUT_GROUPS: NeatSettingsGroup[] = [
   {
@@ -591,6 +775,69 @@ const SEARCHABLE_ITEMS: SearchableModuleItem[] = [
     description: 'Get support assistance, view guides, and submit tickets',
     icon: <LifeBuoyIcon size={16} />,
   },
+  {
+    id: 'finance-dashboard',
+    title: 'Finance & Accounting Dashboard',
+    category: 'Finance Management',
+    path: '/finance',
+    keywords: ['finance', 'accounting', 'revenue', 'net profit', 'ledger', 'double entry'],
+    description: 'Indian Ind AS / IGAAP accounting command center and live KPIs',
+    icon: <BarChart2Icon size={16} />,
+  },
+  {
+    id: 'finance-coa',
+    title: 'Chart of Accounts',
+    category: 'Finance Management',
+    path: '/finance/coa',
+    keywords: ['coa', 'chart of accounts', 'schedule iii', 'account groups', 'ledgers'],
+    description: 'Hierarchical Assets, Liabilities, Equity, Income & Expense accounts',
+    icon: <FileTextIcon size={16} />,
+  },
+  {
+    id: 'finance-journals',
+    title: 'Journal Entries',
+    category: 'Finance Management',
+    path: '/finance/journals',
+    keywords: ['journal entries', 'debit', 'credit', 'maker checker', 'reversal', 'voucher'],
+    description: 'Balanced double-entry journals, approvals & counter-reversals',
+    icon: <FileTextIcon size={16} />,
+  },
+  {
+    id: 'finance-gl',
+    title: 'General Ledger',
+    category: 'Finance Management',
+    path: '/finance/general-ledger',
+    keywords: ['general ledger', 'running balance', 'account statement', 'opening balance'],
+    description: 'Account-wise chronological posted entries & running balance',
+    icon: <FileTextIcon size={16} />,
+  },
+  {
+    id: 'finance-trial-balance',
+    title: 'Trial Balance',
+    category: 'Finance Management',
+    path: '/finance/trial-balance',
+    keywords: ['trial balance', 'closing balance', 'opening balance', 'debit credit check'],
+    description: 'Real-time Trial Balance verification across all accounts',
+    icon: <BarChart2Icon size={16} />,
+  },
+  {
+    id: 'finance-vouchers',
+    title: 'Accounting Vouchers',
+    category: 'Finance Management',
+    path: '/finance/vouchers/payment',
+    keywords: ['payment voucher', 'receipt voucher', 'contra voucher', 'debit note', 'credit note'],
+    description: 'Payment, Receipt, Contra, Debit Note & Credit Note vouchers',
+    icon: <FileTextIcon size={16} />,
+  },
+  {
+    id: 'finance-settings',
+    title: 'Finance Settings & Fiscal Years',
+    category: 'Finance Management',
+    path: '/finance/settings',
+    keywords: ['financial year', 'accounting period lock', 'year end close', 'gstin', 'pan', 'tan'],
+    description: 'Indian FY (Apr-Mar), period locks, retained earnings & tax IDs',
+    icon: <SettingsIcon size={16} />,
+  },
 ];
 
 export const Navbar: React.FC = () => {
@@ -621,6 +868,28 @@ export const Navbar: React.FC = () => {
     purchase: location.pathname.includes('/inventory/purchase') || location.pathname.includes('/inventory/goods-receipts'),
     sales: location.pathname.includes('/inventory/sales') || location.pathname.includes('/inventory/delivery-challans'),
     stock: location.pathname.includes('/inventory/stock'),
+  }));
+  const [isFinanceExpanded, setIsFinanceExpanded] = useState<boolean>(() =>
+    location.pathname.startsWith('/finance')
+  );
+  const [finExpandedGroups, setFinExpandedGroups] = useState<Record<string, boolean>>(() => ({
+    accounting:
+      location.pathname.startsWith('/finance/coa') ||
+      location.pathname.startsWith('/finance/general-ledger') ||
+      location.pathname.startsWith('/finance/journals') ||
+      location.pathname.startsWith('/finance/vouchers') ||
+      location.pathname.startsWith('/finance/opening-balances') ||
+      location.pathname.startsWith('/finance/trial-balance'),
+    ap: location.pathname.startsWith('/finance/ap'),
+    ar: location.pathname.startsWith('/finance/ar'),
+    gst: location.pathname.startsWith('/finance/gst'),
+    tds: location.pathname.startsWith('/finance/tds') || location.pathname.startsWith('/finance/tcs'),
+    banking: location.pathname.startsWith('/finance/banking'),
+    expenses: location.pathname.startsWith('/finance/expenses'),
+    assets: location.pathname.startsWith('/finance/assets'),
+    budgets: location.pathname.startsWith('/finance/budgets') || location.pathname.startsWith('/finance/cost-centres'),
+    reports: location.pathname.startsWith('/finance/reports'),
+    settings: location.pathname.startsWith('/finance/settings'),
   }));
 
   // Poll / fetch actual unread notifications count from backend
@@ -689,6 +958,9 @@ export const Navbar: React.FC = () => {
     setIsSearchDropdownOpen(false);
     if (location.pathname.startsWith('/inventory')) {
       setIsInventoryExpanded(true);
+    }
+    if (location.pathname.startsWith('/finance')) {
+      setIsFinanceExpanded(true);
     }
   }, [location.pathname]);
 
@@ -1485,6 +1757,88 @@ export const Navbar: React.FC = () => {
                   >
                     <span>{item.label}</span>
                   </Link>
+                );
+              })}
+            </div>
+          )}
+
+          {/* Expandable Finance Management Module */}
+          <button
+            type="button"
+            id="sidebar-module-finance"
+            className={`sidebar-module-link sidebar-accordion-trigger ${isModuleActive('/finance') ? 'is-active-module' : ''}`}
+            onClick={() => setIsFinanceExpanded((prev) => !prev)}
+            aria-expanded={isFinanceExpanded}
+            title="Finance Management"
+          >
+            <div className="module-link-main">
+              <span className="module-link-icon">
+                <BarChart2Icon size={18} />
+              </span>
+              <span className="module-link-title">Finance Management</span>
+            </div>
+            {isFinanceExpanded ? <ChevronDownIcon size={14} /> : <ChevronRightIcon size={14} />}
+          </button>
+
+          {isFinanceExpanded && (
+            <div className="sidebar-submenu" role="region" aria-label="Finance Navigation">
+              {FINANCE_TOP_ITEMS.map((item) => {
+                const isExact =
+                  location.pathname === '/finance' ||
+                  location.pathname === '/finance/dashboard';
+                return (
+                  <Link
+                    key={item.path}
+                    to={item.path}
+                    className={`sidebar-submenu-link ${isExact ? 'is-active' : ''}`}
+                    onClick={() => {
+                      setIsSettingsFlyoutOpen(false);
+                      setIsMobileSidebarOpen(false);
+                    }}
+                  >
+                    <span>{item.label}</span>
+                  </Link>
+                );
+              })}
+
+              {FINANCE_SUB_GROUPS.map((grp) => {
+                const isOpen = !!finExpandedGroups[grp.key];
+                return (
+                  <div key={grp.key}>
+                    <button
+                      type="button"
+                      className="sidebar-sub-group-trigger"
+                      onClick={() =>
+                        setFinExpandedGroups((prev) => ({ ...prev, [grp.key]: !prev[grp.key] }))
+                      }
+                      aria-expanded={isOpen}
+                    >
+                      <span>{grp.label}</span>
+                      {isOpen ? <ChevronDownIcon size={12} /> : <ChevronRightIcon size={12} />}
+                    </button>
+                    {isOpen && (
+                      <div className="sidebar-sub-group-list">
+                        {grp.items.map((sub, sIdx) => {
+                          const baseSubPath = sub.path.split('?')[0];
+                          const isActive = location.pathname === baseSubPath;
+                          return (
+                            <Link
+                              key={`${sub.path}-${sIdx}`}
+                              to={sub.path}
+                              className={`sidebar-submenu-link ${isActive ? 'is-active' : ''}`}
+                              onClick={() => {
+                                setIsSettingsFlyoutOpen(false);
+                                setIsMobileSidebarOpen(false);
+                              }}
+                            >
+                              <span>{sub.label}</span>
+                              {sub.phase && <span className="sidebar-phase-pill">{sub.phase}</span>}
+                            </Link>
+                          );
+                        })}
+                      </div>
+                    )}
+                  </div>
                 );
               })}
             </div>

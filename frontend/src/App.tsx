@@ -206,6 +206,18 @@ import {
   BatchesSerialsValuationPage,
   InventoryReportsPage,
 } from './pages/inventory';
+import {
+  FinanceDashboardPage,
+  ChartOfAccountsPage,
+  CostCentresPage,
+  OpeningBalancesPage,
+  JournalEntriesPage,
+  VouchersPage,
+  GeneralLedgerPage,
+  TrialBalancePage,
+  FinanceSettingsPage,
+  FinancePhaseNoticePage,
+} from './pages/finance';
 import { NotFoundPage } from './pages/NotFoundPage';
 import { ApiConfigBanner } from './components/common/ApiConfigBanner';
 import { GlobalSelectEnhancer } from './components/common/GlobalSelectEnhancer';
@@ -570,6 +582,33 @@ export function App() {
         <Route path="/inventory/stock-reservations" element={<StockReservationsPage />} />
         <Route path="/inventory/batches-serials" element={<BatchesSerialsValuationPage />} />
         <Route path="/inventory/reports" element={<InventoryReportsPage />} />
+
+        {/* Finance & Accounting Module Routes (Phase 1 Accounting Foundation + Phase 2-7 Structured Routes) */}
+        <Route path="/finance" element={<FinanceDashboardPage />} />
+        <Route path="/finance/dashboard" element={<FinanceDashboardPage />} />
+        <Route path="/finance/coa" element={<ChartOfAccountsPage />} />
+        <Route path="/finance/cost-centres" element={<CostCentresPage />} />
+        <Route path="/finance/opening-balances" element={<OpeningBalancesPage />} />
+        <Route path="/finance/journals" element={<JournalEntriesPage />} />
+        <Route path="/finance/vouchers/payment" element={<VouchersPage voucherType="PAYMENT" />} />
+        <Route path="/finance/vouchers/receipt" element={<VouchersPage voucherType="RECEIPT" />} />
+        <Route path="/finance/vouchers/contra" element={<VouchersPage voucherType="CONTRA" />} />
+        <Route path="/finance/vouchers/debit-notes" element={<VouchersPage voucherType="DEBIT_NOTE" />} />
+        <Route path="/finance/vouchers/credit-notes" element={<VouchersPage voucherType="CREDIT_NOTE" />} />
+        <Route path="/finance/general-ledger" element={<GeneralLedgerPage />} />
+        <Route path="/finance/trial-balance" element={<TrialBalancePage />} />
+        <Route path="/finance/settings" element={<FinanceSettingsPage />} />
+
+        <Route path="/finance/ap/*" element={<FinancePhaseNoticePage title="Accounts Payable Management" phaseLabel="Phase 2: Accounts Management" description="Supplier outstanding, purchase invoice accounting, supplier payments, advances, payment allocation & payable ageing integrated with Inventory Suppliers." />} />
+        <Route path="/finance/ar/*" element={<FinancePhaseNoticePage title="Accounts Receivable Management" phaseLabel="Phase 2: Accounts Management" description="Customer outstanding, sales invoice accounting, receipts, advances, allocation & receivable ageing integrated with CRM Customers & Inventory Sales Invoices." />} />
+        <Route path="/finance/banking/*" element={<FinancePhaseNoticePage title="Banking & Cash Management" phaseLabel="Phase 3: Banking" description="Masked Indian bank accounts (IFSC), cash accounts, bank reconciliation (BRS CSV/Excel match), cheques & cash flow." />} />
+        <Route path="/finance/gst/*" element={<FinancePhaseNoticePage title="Indian GST Management" phaseLabel="Phase 4: Indian Tax Management" description="Input/Output GST, ITC eligibility, RCM, GSTR-1/3B preparation, GSTR-2B reconciliation, E-Invoice & E-Way Bill tracking." />} />
+        <Route path="/finance/tds/*" element={<FinancePhaseNoticePage title="Indian TDS & TCS Management" phaseLabel="Phase 4: Indian Tax Management" description="Effective-dated TDS/TCS rules (Income-tax Act, 2025 from 1 April 2026), challans, returns (26Q/24Q) & certificates." />} />
+        <Route path="/finance/tcs" element={<FinancePhaseNoticePage title="TCS Management" phaseLabel="Phase 4: Indian Tax Management" description="Tax Collected at Source tracking, challans & statutory reports." />} />
+        <Route path="/finance/expenses/*" element={<FinancePhaseNoticePage title="Expense Management" phaseLabel="Phase 5: Business Finance" description="Expense categories, recurring bills, and HRM-integrated Employee Expense Claims & approvals." />} />
+        <Route path="/finance/assets/*" element={<FinancePhaseNoticePage title="Fixed Asset Management" phaseLabel="Phase 5: Business Finance" description="Fixed asset register, SLM/WDV book depreciation, separate Income-tax block WDV, transfers & disposals." />} />
+        <Route path="/finance/budgets/*" element={<FinancePhaseNoticePage title="Budget Management" phaseLabel="Phase 5: Business Finance" description="Annual, department, branch & cost-centre budgets with Budget vs Actual variance analytics." />} />
+        <Route path="/finance/reports/*" element={<FinancePhaseNoticePage title="Financial Statements & Statutory Reports" phaseLabel="Phase 7: Reporting & Finalization" description="Schedule III Profit & Loss, Balance Sheet, Cash Flow Statement, AP/AR, GST, TDS, BRS & Asset Reports (CSV/Excel/PDF)." />} />
 
         <Route path="/profile" element={<ProfilePage />} />
         <Route path="/change-password" element={<ChangePasswordPage />} />
