@@ -10,6 +10,8 @@ import { FinAccountsPayableModule } from './accounts-payable/accounts-payable.mo
 import { FinAccountsReceivableModule } from './accounts-receivable/accounts-receivable.module';
 import { FinBankingModule } from './banking/banking.module';
 import { FinBrsModule } from './bank-reconciliation/brs.module';
+import { FinGstModule } from './gst/gst.module';
+import { FinTdsModule } from './tds/tds.module';
 
 @Module({
   imports: [
@@ -24,6 +26,8 @@ import { FinBrsModule } from './bank-reconciliation/brs.module';
     FinAccountsReceivableModule,
     FinBankingModule,
     FinBrsModule,
+    FinGstModule,
+    FinTdsModule,
   ],
   exports: [
     FinCommonModule,
@@ -37,6 +41,8 @@ import { FinBrsModule } from './bank-reconciliation/brs.module';
     FinAccountsReceivableModule,
     FinBankingModule,
     FinBrsModule,
+    FinGstModule,
+    FinTdsModule,
   ],
 })
 export class FinanceModule {}

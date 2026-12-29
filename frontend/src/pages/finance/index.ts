@@ -10,4 +10,6 @@ export { FinanceSettingsPage } from './FinanceSettingsPage';
 export { AccountsPayablePage } from './AccountsPayablePage';
 export { AccountsReceivablePage } from './AccountsReceivablePage';
 export { BankingCashPage } from './BankingCashPage';
+export { GstManagementPage } from './GstManagementPage';
+export { TdsTcsPage } from './TdsTcsPage';
 export { FinancePhaseNoticePage } from './FinancePhaseNoticePage';

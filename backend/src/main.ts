@@ -157,6 +157,8 @@ async function bootstrap() {
     .addTag('Finance - Accounts Receivable (AR)', 'Customer outstanding, Sales Invoice GL posting, Customer Receipts, Advances, Credit Notes & Ageing')
     .addTag('Finance - Banking, Cash & Cheque Management', 'Masked Indian Bank Accounts (IFSC), Cash Accounts, Transfers, Cheques & Cash Flow')
     .addTag('Finance - Bank Reconciliation (BRS)', 'CSV statement import, smart matching suggestions & BRS completion without mutating posted GL')
+    .addTag('Finance - Indian GST Management', 'Configurable GST rates, Input/Output GST, ITC reversal, GSTR-1, GSTR-3B, GSTR-2B reconciliation, E-Invoice & E-Way Bill')
+    .addTag('Finance - Indian TDS & TCS Management', 'Effective-dated Income-tax Act, 2025 & historical TDS/TCS rules, ITNS 281 challans, returns (24Q/26Q/27Q/27EQ) & certificates')
     .build();
 
   const document = SwaggerModule.createDocument(app, config);

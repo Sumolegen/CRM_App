@@ -219,6 +219,8 @@ import {
   AccountsPayablePage,
   AccountsReceivablePage,
   BankingCashPage,
+  GstManagementPage,
+  TdsTcsPage,
   FinancePhaseNoticePage,
 } from './pages/finance';
 import { NotFoundPage } from './pages/NotFoundPage';
@@ -629,9 +631,29 @@ export function App() {
         <Route path="/finance/banking/charges" element={<BankingCashPage initialTab="charges" />} />
         <Route path="/finance/banking/cash-flow" element={<BankingCashPage initialTab="cash-flow" />} />
         <Route path="/finance/banking/*" element={<BankingCashPage initialTab="accounts" />} />
-        <Route path="/finance/gst/*" element={<FinancePhaseNoticePage title="Indian GST Management" phaseLabel="Phase 4: Indian Tax Management" description="Input/Output GST, ITC eligibility, RCM, GSTR-1/3B preparation, GSTR-2B reconciliation, E-Invoice & E-Way Bill tracking." />} />
-        <Route path="/finance/tds/*" element={<FinancePhaseNoticePage title="Indian TDS & TCS Management" phaseLabel="Phase 4: Indian Tax Management" description="Effective-dated TDS/TCS rules (Income-tax Act, 2025 from 1 April 2026), challans, returns (26Q/24Q) & certificates." />} />
-        <Route path="/finance/tcs" element={<FinancePhaseNoticePage title="TCS Management" phaseLabel="Phase 4: Indian Tax Management" description="Tax Collected at Source tracking, challans & statutory reports." />} />
+        <Route path="/finance/gst" element={<GstManagementPage initialTab="dashboard" />} />
+        <Route path="/finance/gst/dashboard" element={<GstManagementPage initialTab="dashboard" />} />
+        <Route path="/finance/gst/config" element={<GstManagementPage initialTab="config" />} />
+        <Route path="/finance/gst/input" element={<GstManagementPage initialTab="input" />} />
+        <Route path="/finance/gst/output" element={<GstManagementPage initialTab="output" />} />
+        <Route path="/finance/gst/itc" element={<GstManagementPage initialTab="itc" />} />
+        <Route path="/finance/gst/reconciliation" element={<GstManagementPage initialTab="reconciliation" />} />
+        <Route path="/finance/gst/gstr1" element={<GstManagementPage initialTab="gstr1" />} />
+        <Route path="/finance/gst/gstr3b" element={<GstManagementPage initialTab="gstr3b" />} />
+        <Route path="/finance/gst/gstr2b" element={<GstManagementPage initialTab="gstr2b" />} />
+        <Route path="/finance/gst/e-invoice" element={<GstManagementPage initialTab="e-invoice" />} />
+        <Route path="/finance/gst/e-way-bill" element={<GstManagementPage initialTab="e-way-bill" />} />
+        <Route path="/finance/gst/reports" element={<GstManagementPage initialTab="reports" />} />
+        <Route path="/finance/tds" element={<TdsTcsPage initialTab="config" />} />
+        <Route path="/finance/tds/config" element={<TdsTcsPage initialTab="config" />} />
+        <Route path="/finance/tds/payable" element={<TdsTcsPage initialTab="payable" />} />
+        <Route path="/finance/tds/receivable" element={<TdsTcsPage initialTab="receivable" />} />
+        <Route path="/finance/tds/transactions" element={<TdsTcsPage initialTab="transactions" />} />
+        <Route path="/finance/tds/challans" element={<TdsTcsPage initialTab="challans" />} />
+        <Route path="/finance/tds/returns" element={<TdsTcsPage initialTab="returns" />} />
+        <Route path="/finance/tds/certificates" element={<TdsTcsPage initialTab="certificates" />} />
+        <Route path="/finance/tcs" element={<TdsTcsPage initialTab="tcs" />} />
+        <Route path="/finance/tds/reports" element={<TdsTcsPage initialTab="reports" />} />
         <Route path="/finance/expenses/*" element={<FinancePhaseNoticePage title="Expense Management" phaseLabel="Phase 5: Business Finance" description="Expense categories, recurring bills, and HRM-integrated Employee Expense Claims & approvals." />} />
         <Route path="/finance/assets/*" element={<FinancePhaseNoticePage title="Fixed Asset Management" phaseLabel="Phase 5: Business Finance" description="Fixed asset register, SLM/WDV book depreciation, separate Income-tax block WDV, transfers & disposals." />} />
         <Route path="/finance/budgets/*" element={<FinancePhaseNoticePage title="Budget Management" phaseLabel="Phase 5: Business Finance" description="Annual, department, branch & cost-centre budgets with Budget vs Actual variance analytics." />} />

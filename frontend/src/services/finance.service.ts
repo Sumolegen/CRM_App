@@ -10,14 +10,25 @@ import type {
   FinChartOfAccount,
   FinCheque,
   FinCustomerReceipt,
+  FinEInvoiceRecord,
+  FinEWayBillRecord,
   FinFiscalYear,
   FinGeneralLedgerResult,
+  FinGstDashboard,
+  FinGstReconciliation,
+  FinGstTransaction,
   FinJournal,
   FinOpeningBalance,
   FinPayable,
   FinReceivable,
   FinSettings,
   FinSupplierPayment,
+  FinTaxRate,
+  FinTcsTransaction,
+  FinTdsChallan,
+  FinTdsReturn,
+  FinTdsRule,
+  FinTdsTransaction,
   FinTrialBalanceResult,
   FinVoucher,
   SharedLookups,
@@ -447,5 +458,139 @@ export const financeService = {
   },
   completeBrs(reconciliationId: string): Promise<any> {
     return api.post(`/finance/reconciliation/${reconciliationId}/complete`, {});
+  },
+
+  // Phase 4: Indian GST Management
+  getGstDashboard(returnPeriod?: string): Promise<FinGstDashboard> {
+    return api.get(`/finance/gst/dashboard${toQuery({ returnPeriod })}`);
+  },
+  getGstRates(): Promise<{ data: FinTaxRate[] }> {
+    return api.get('/finance/gst/rates');
+  },
+  upsertGstRate(payload: any): Promise<FinTaxRate> {
+    return api.post('/finance/gst/rates', payload);
+  },
+  syncGstFromInventory(): Promise<{ syncedInput: number; syncedOutput: number; totalSynced: number }> {
+    return api.post('/finance/gst/sync-from-invoices', {});
+  },
+  getGstTransactions(params?: {
+    direction?: string;
+    supplyType?: string;
+    returnPeriod?: string;
+    gstr2bStatus?: string;
+    itcEligibility?: string;
+  }): Promise<{ data: FinGstTransaction[] }> {
+    return api.get(`/finance/gst/transactions${toQuery(params)}`);
+  },
+  createGstTransaction(payload: any): Promise<FinGstTransaction> {
+    return api.post('/finance/gst/transactions', payload);
+  },
+  updateItcStatus(
+    id: string,
+    payload: { itcEligibility: string; itcReversedAmount?: number; postReversalJournal?: boolean },
+  ): Promise<FinGstTransaction> {
+    return api.patch(`/finance/gst/transactions/${id}/itc`, payload);
+  },
+  prepareGstr1(returnPeriod?: string): Promise<any> {
+    return api.get(`/finance/gst/gstr1${toQuery({ returnPeriod })}`);
+  },
+  prepareGstr3b(returnPeriod?: string): Promise<any> {
+    return api.get(`/finance/gst/gstr3b${toQuery({ returnPeriod })}`);
+  },
+  getGstReconciliations(): Promise<{ data: FinGstReconciliation[] }> {
+    return api.get('/finance/gst/reconciliations');
+  },
+  reconcileGstr2b(payload: {
+    returnPeriod: string;
+    portalRows: Array<{ partyGstin: string; documentNumber: string; taxableValue: number; totalTaxAmount: number }>;
+    portalAckNumber?: string;
+  }): Promise<{ reconciliation: FinGstReconciliation; lineComparison: any[] }> {
+    return api.post('/finance/gst/gstr2b/reconcile', payload);
+  },
+  getEInvoices(): Promise<{ data: FinEInvoiceRecord[] }> {
+    return api.get('/finance/gst/e-invoices');
+  },
+  upsertEInvoice(payload: any): Promise<FinEInvoiceRecord> {
+    return api.post('/finance/gst/e-invoices', payload);
+  },
+  cancelEInvoice(id: string, reason: string): Promise<FinEInvoiceRecord> {
+    return api.patch(`/finance/gst/e-invoices/${id}/cancel`, { reason });
+  },
+  getEWayBills(): Promise<{ data: FinEWayBillRecord[]; inventoryChallanEwayRefs: any[] }> {
+    return api.get('/finance/gst/e-way-bills');
+  },
+  createEWayBill(payload: any): Promise<FinEWayBillRecord> {
+    return api.post('/finance/gst/e-way-bills', payload);
+  },
+
+  // Phase 4: Indian TDS & TCS Management
+  getTdsRules(params?: { taxType?: string; paymentCategory?: string; isActive?: string }): Promise<{ data: FinTdsRule[] }> {
+    return api.get(`/finance/tds/rules${toQuery(params)}`);
+  },
+  upsertTdsRule(payload: any): Promise<FinTdsRule> {
+    return api.post('/finance/tds/rules', payload);
+  },
+  calculateTdsTcs(payload: {
+    taxType?: string;
+    paymentCategory: string;
+    deducteeType?: string;
+    transactionDate: string;
+    amount: number;
+    cumulativeAnnualAmount?: number;
+    deducteePan?: string;
+    lowerCertNumber?: string;
+    lowerCertRate?: number;
+    ruleId?: string;
+  }): Promise<any> {
+    return api.post('/finance/tds/calculate', payload);
+  },
+  getTdsTransactions(params?: {
+    direction?: string;
+    quarter?: string;
+    fiscalYearCode?: string;
+    status?: string;
+  }): Promise<{ data: FinTdsTransaction[] }> {
+    return api.get(`/finance/tds/transactions${toQuery(params)}`);
+  },
+  recordTdsTransaction(payload: any): Promise<FinTdsTransaction> {
+    return api.post('/finance/tds/transactions', payload);
+  },
+  issueTdsCertificate(id: string, certificateRef: string): Promise<FinTdsTransaction> {
+    return api.patch(`/finance/tds/transactions/${id}/certificate`, { certificateRef });
+  },
+  getTdsChallans(): Promise<{ data: FinTdsChallan[] }> {
+    return api.get('/finance/tds/challans');
+  },
+  recordTdsChallan(payload: any): Promise<FinTdsChallan> {
+    return api.post('/finance/tds/challans', payload);
+  },
+  verifyTdsChallan(id: string): Promise<FinTdsChallan> {
+    return api.patch(`/finance/tds/challans/${id}/verify`, {});
+  },
+  getTdsReturns(): Promise<{ data: FinTdsReturn[] }> {
+    return api.get('/finance/tds/returns');
+  },
+  prepareTdsReturn(payload: {
+    formType: string;
+    quarter: string;
+    fiscalYearCode: string;
+    preparationStatus?: string;
+  }): Promise<{ returnRecord: FinTdsReturn; notice: string }> {
+    return api.post('/finance/tds/returns/prepare', payload);
+  },
+  verifyTdsReturnFiling(id: string, payload: { provisionalToken: string; filedAt?: string }): Promise<FinTdsReturn> {
+    return api.patch(`/finance/tds/returns/${id}/verify-filing`, payload);
+  },
+  getTcsTransactions(params?: { quarter?: string; fiscalYearCode?: string; status?: string }): Promise<{ data: FinTcsTransaction[] }> {
+    return api.get(`/finance/tds/tcs${toQuery(params)}`);
+  },
+  recordTcsTransaction(payload: any): Promise<FinTcsTransaction> {
+    return api.post('/finance/tds/tcs', payload);
+  },
+  markTcsDeposited(id: string, challanRef: string): Promise<FinTcsTransaction> {
+    return api.patch(`/finance/tds/tcs/${id}/deposit`, { challanRef });
+  },
+  getTdsTcsReport(params?: { quarter?: string; fiscalYearCode?: string }): Promise<any> {
+    return api.get(`/finance/tds/reports${toQuery(params)}`);
   },
 };

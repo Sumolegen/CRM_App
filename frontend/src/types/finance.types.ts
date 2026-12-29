@@ -579,6 +579,217 @@ export interface FinBankReconciliation {
   bookTransactions?: FinBankTransaction[];
 }
 
+// Phase 4: Indian GST Management
+export interface FinTaxRate {
+  id: string;
+  code: string;
+  name: string;
+  taxType: 'GST' | 'CESS' | string;
+  hsnSacCode?: string | null;
+  ratePercent: number | string;
+  cgstRate: number | string;
+  sgstRate: number | string;
+  igstRate: number | string;
+  cessRate: number | string;
+  isReverseChargeEligible: boolean;
+  itcEligible: boolean;
+  supplyCategory: 'TAXABLE' | 'EXEMPT' | 'NIL_RATED' | 'NON_GST' | string;
+  isActive: boolean;
+}
+
+export interface FinGstTransaction {
+  id: string;
+  direction: 'INPUT' | 'OUTPUT' | string;
+  supplyType: string;
+  documentNumber: string;
+  documentDate: string;
+  partyName: string;
+  partyGstin?: string | null;
+  placeOfSupplyCode: string;
+  companyStateCode: string;
+  isInterState: boolean;
+  hsnSacCode?: string | null;
+  gstRate: number | string;
+  taxableValue: number | string;
+  cgstAmount: number | string;
+  sgstAmount: number | string;
+  igstAmount: number | string;
+  cessAmount: number | string;
+  totalTaxAmount: number | string;
+  isReverseCharge: boolean;
+  itcEligibility: 'ELIGIBLE' | 'INELIGIBLE' | 'REVERSED' | 'NOT_APPLICABLE' | string;
+  itcReversedAmount: number | string;
+  gstr2bStatus: 'UNMATCHED' | 'MATCHED' | 'MISMATCH' | 'PENDING_PORTAL' | string;
+  returnPeriod: string;
+  sourceModule: string;
+  sourceDocumentId?: string | null;
+  journalId?: string | null;
+}
+
+export interface FinGstDashboard {
+  returnPeriod: string;
+  kpis: {
+    totalInputGst: number;
+    eligibleItc: number;
+    reversedItc: number;
+    ineligibleItc: number;
+    totalOutputGst: number;
+    rcmLiability: number;
+    netGstPayable: number;
+    itcCarryForward: number;
+  };
+  headwise: {
+    output: { cgst: number; sgst: number; igst: number };
+    inputEligible: { cgst: number; sgst: number; igst: number };
+  };
+  transactionCount: number;
+}
+
+export interface FinGstReconciliation {
+  id: string;
+  returnPeriod: string;
+  returnType: string;
+  bookTaxableTotal: number | string;
+  bookTaxTotal: number | string;
+  portalTaxableTotal: number | string;
+  portalTaxTotal: number | string;
+  matchedCount: number;
+  mismatchCount: number;
+  missingInPortalCnt: number;
+  missingInBooksCnt: number;
+  preparationStatus: string;
+  portalAckNumber?: string | null;
+  createdAt: string;
+}
+
+export interface FinEInvoiceRecord {
+  id: string;
+  salesInvoiceId?: string | null;
+  invoiceNumber: string;
+  irn?: string | null;
+  ackNumber?: string | null;
+  ackDate?: string | null;
+  signedInvoiceRef?: string | null;
+  qrCodeRef?: string | null;
+  status: 'PENDING_IRP' | 'IRN_RECORDED' | 'CANCELLED' | string;
+  cancellationReason?: string | null;
+  cancelledAt?: string | null;
+  createdAt: string;
+}
+
+export interface FinEWayBillRecord {
+  id: string;
+  ewayBillNumber: string;
+  documentNumber: string;
+  validFrom: string;
+  validUntil?: string | null;
+  transporterName?: string | null;
+  transporterId?: string | null;
+  vehicleNumber?: string | null;
+  dispatchFrom?: string | null;
+  deliverTo?: string | null;
+  status: string;
+}
+
+// Phase 4: Indian TDS & TCS Management
+export interface FinTdsRule {
+  id: string;
+  ruleCode: string;
+  actReference: string;
+  provisionRef: string;
+  paymentCategory: string;
+  deducteeType: string;
+  ratePercent: number | string;
+  higherRateNoPan: number | string;
+  singleTxnThreshold: number | string;
+  annualThreshold: number | string;
+  taxType: 'TDS' | 'TCS' | string;
+  effectiveFrom: string;
+  effectiveTo?: string | null;
+  lowerCertAllowed: boolean;
+  isActive: boolean;
+}
+
+export interface FinTdsTransaction {
+  id: string;
+  direction: 'PAYABLE' | 'RECEIVABLE' | string;
+  ruleId?: string | null;
+  rule?: {
+    id: string;
+    ruleCode: string;
+    actReference: string;
+    provisionRef: string;
+    paymentCategory: string;
+  } | null;
+  provisionRef: string;
+  deductorTan?: string | null;
+  deducteeName: string;
+  deducteePan?: string | null;
+  lowerCertNumber?: string | null;
+  paymentAmount: number | string;
+  tdsRate: number | string;
+  tdsAmount: number | string;
+  deductionDate: string;
+  depositDueDate: string;
+  quarter: string;
+  fiscalYearCode: string;
+  challanId?: string | null;
+  challan?: { id: string; challanNumber: string; bsrCode?: string | null; depositDate: string } | null;
+  certificateRef?: string | null;
+  journalId?: string | null;
+  status: 'DEDUCTED' | 'DEPOSITED' | 'REPORTED' | 'CERTIFICATE_ISSUED' | string;
+}
+
+export interface FinTdsChallan {
+  id: string;
+  challanNumber: string;
+  bsrCode?: string | null;
+  depositDate: string;
+  quarter: string;
+  fiscalYearCode: string;
+  provisionRef: string;
+  tdsAmount: number | string;
+  interestAmount: number | string;
+  lateFeeAmount: number | string;
+  totalPaid: number | string;
+  bankReference?: string | null;
+  status: string;
+  transactions?: Array<{ id: string; deducteeName: string; tdsAmount: number | string; status: string }>;
+}
+
+export interface FinTdsReturn {
+  id: string;
+  formType: '24Q' | '26Q' | '27Q' | '27EQ' | string;
+  quarter: string;
+  fiscalYearCode: string;
+  totalDeducted: number | string;
+  totalDeposited: number | string;
+  transactionCount: number;
+  preparationStatus: string;
+  provisionalToken?: string | null;
+  filedAt?: string | null;
+  createdAt: string;
+}
+
+export interface FinTcsTransaction {
+  id: string;
+  ruleId?: string | null;
+  rule?: { id: string; ruleCode: string; actReference: string; provisionRef: string } | null;
+  provisionRef: string;
+  buyerName: string;
+  buyerPan?: string | null;
+  taxableValue: number | string;
+  tcsRate: number | string;
+  tcsAmount: number | string;
+  collectionDate: string;
+  depositDueDate: string;
+  quarter: string;
+  fiscalYearCode: string;
+  challanRef?: string | null;
+  sourceDocumentId?: string | null;
+  status: 'COLLECTED' | 'DEPOSITED' | 'REPORTED' | string;
+}
+
 export function formatInr(val?: number | string | null): string {
   const num = Number(val || 0);
   return new Intl.NumberFormat('en-IN', {
