@@ -216,6 +216,8 @@ import {
   GeneralLedgerPage,
   TrialBalancePage,
   FinanceSettingsPage,
+  AccountsPayablePage,
+  AccountsReceivablePage,
   FinancePhaseNoticePage,
 } from './pages/finance';
 import { NotFoundPage } from './pages/NotFoundPage';
@@ -599,8 +601,23 @@ export function App() {
         <Route path="/finance/trial-balance" element={<TrialBalancePage />} />
         <Route path="/finance/settings" element={<FinanceSettingsPage />} />
 
-        <Route path="/finance/ap/*" element={<FinancePhaseNoticePage title="Accounts Payable Management" phaseLabel="Phase 2: Accounts Management" description="Supplier outstanding, purchase invoice accounting, supplier payments, advances, payment allocation & payable ageing integrated with Inventory Suppliers." />} />
-        <Route path="/finance/ar/*" element={<FinancePhaseNoticePage title="Accounts Receivable Management" phaseLabel="Phase 2: Accounts Management" description="Customer outstanding, sales invoice accounting, receipts, advances, allocation & receivable ageing integrated with CRM Customers & Inventory Sales Invoices." />} />
+        <Route path="/finance/ap/outstanding" element={<AccountsPayablePage initialTab="outstanding" />} />
+        <Route path="/finance/ap/invoices" element={<AccountsPayablePage initialTab="invoices" />} />
+        <Route path="/finance/ap/payments" element={<AccountsPayablePage initialTab="payments" />} />
+        <Route path="/finance/ap/advances" element={<AccountsPayablePage initialTab="advances" />} />
+        <Route path="/finance/ap/allocations" element={<AccountsPayablePage initialTab="allocations" />} />
+        <Route path="/finance/ap/credit-notes" element={<AccountsPayablePage initialTab="credit-notes" />} />
+        <Route path="/finance/ap/ageing" element={<AccountsPayablePage initialTab="ageing" />} />
+        <Route path="/finance/ap/*" element={<AccountsPayablePage initialTab="outstanding" />} />
+
+        <Route path="/finance/ar/outstanding" element={<AccountsReceivablePage initialTab="outstanding" />} />
+        <Route path="/finance/ar/invoices" element={<AccountsReceivablePage initialTab="invoices" />} />
+        <Route path="/finance/ar/receipts" element={<AccountsReceivablePage initialTab="receipts" />} />
+        <Route path="/finance/ar/advances" element={<AccountsReceivablePage initialTab="advances" />} />
+        <Route path="/finance/ar/allocations" element={<AccountsReceivablePage initialTab="allocations" />} />
+        <Route path="/finance/ar/credit-notes" element={<AccountsReceivablePage initialTab="credit-notes" />} />
+        <Route path="/finance/ar/ageing" element={<AccountsReceivablePage initialTab="ageing" />} />
+        <Route path="/finance/ar/*" element={<AccountsReceivablePage initialTab="outstanding" />} />
         <Route path="/finance/banking/*" element={<FinancePhaseNoticePage title="Banking & Cash Management" phaseLabel="Phase 3: Banking" description="Masked Indian bank accounts (IFSC), cash accounts, bank reconciliation (BRS CSV/Excel match), cheques & cash flow." />} />
         <Route path="/finance/gst/*" element={<FinancePhaseNoticePage title="Indian GST Management" phaseLabel="Phase 4: Indian Tax Management" description="Input/Output GST, ITC eligibility, RCM, GSTR-1/3B preparation, GSTR-2B reconciliation, E-Invoice & E-Way Bill tracking." />} />
         <Route path="/finance/tds/*" element={<FinancePhaseNoticePage title="Indian TDS & TCS Management" phaseLabel="Phase 4: Indian Tax Management" description="Effective-dated TDS/TCS rules (Income-tax Act, 2025 from 1 April 2026), challans, returns (26Q/24Q) & certificates." />} />

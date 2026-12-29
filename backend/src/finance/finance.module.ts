@@ -6,6 +6,8 @@ import { FinCoaModule } from './chart-of-accounts/coa.module';
 import { FinJournalsModule } from './journal-entries/journals.module';
 import { FinGeneralLedgerModule } from './general-ledger/general-ledger.module';
 import { FinVouchersModule } from './vouchers/vouchers.module';
+import { FinAccountsPayableModule } from './accounts-payable/accounts-payable.module';
+import { FinAccountsReceivableModule } from './accounts-receivable/accounts-receivable.module';
 
 @Module({
   imports: [
@@ -16,6 +18,8 @@ import { FinVouchersModule } from './vouchers/vouchers.module';
     FinJournalsModule,
     FinGeneralLedgerModule,
     FinVouchersModule,
+    FinAccountsPayableModule,
+    FinAccountsReceivableModule,
   ],
   exports: [
     FinCommonModule,
@@ -25,6 +29,8 @@ import { FinVouchersModule } from './vouchers/vouchers.module';
     FinJournalsModule,
     FinGeneralLedgerModule,
     FinVouchersModule,
+    FinAccountsPayableModule,
+    FinAccountsReceivableModule,
   ],
 })
 export class FinanceModule {}

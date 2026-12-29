@@ -396,6 +396,111 @@ export interface SharedLookups {
   }>;
 }
 
+export interface FinPayable {
+  id: string;
+  payableNumber: string;
+  supplierId: string;
+  supplier?: { id: string; supplierCode: string; supplierName: string; gstin?: string | null };
+  purchaseInvoiceId?: string | null;
+  branchId?: string | null;
+  branch?: { id: string; code: string; name: string } | null;
+  journalId?: string | null;
+  journal?: { id: string; journalNumber: string; status: string } | null;
+  documentType: string;
+  documentNumber: string;
+  documentDate: string;
+  dueDate?: string | null;
+  taxableAmount: number | string;
+  cgstAmount: number | string;
+  sgstAmount: number | string;
+  igstAmount: number | string;
+  grossAmount: number | string;
+  tdsSection?: string | null;
+  tdsDeducted: number | string;
+  netPayableAmount: number | string;
+  paidAmount: number | string;
+  balanceAmount: number | string;
+  status: string;
+  notes?: string | null;
+}
+
+export interface FinSupplierPayment {
+  id: string;
+  paymentNumber: string;
+  supplierId: string;
+  supplier?: { id: string; supplierCode: string; supplierName: string };
+  paymentDate: string;
+  paymentMode: string;
+  isAdvance: boolean;
+  grossAmount: number | string;
+  tdsSection?: string | null;
+  tdsDeducted: number | string;
+  netPaidAmount: number | string;
+  allocatedAmount: number | string;
+  unallocatedAmount: number | string;
+  referenceNumber?: string | null;
+  chequeNumber?: string | null;
+  narration?: string | null;
+  journal?: { id: string; journalNumber: string; status: string } | null;
+  status: string;
+  allocations?: Array<{
+    id: string;
+    payableId: string;
+    allocatedAmount: number | string;
+    payable?: { id: string; payableNumber: string; documentNumber: string };
+  }>;
+}
+
+export interface FinReceivable {
+  id: string;
+  receivableNumber: string;
+  customerId: string;
+  customerDisplayName?: string;
+  salesInvoiceId?: string | null;
+  branch?: { id: string; code: string; name: string } | null;
+  journal?: { id: string; journalNumber: string; status: string } | null;
+  documentType: string;
+  documentNumber: string;
+  documentDate: string;
+  dueDate?: string | null;
+  taxableAmount: number | string;
+  cgstAmount: number | string;
+  sgstAmount: number | string;
+  igstAmount: number | string;
+  grossAmount: number | string;
+  tdsReceivable: number | string;
+  receivedAmount: number | string;
+  balanceAmount: number | string;
+  status: string;
+  notes?: string | null;
+}
+
+export interface FinCustomerReceipt {
+  id: string;
+  receiptNumber: string;
+  customerId: string;
+  customerDisplayName?: string;
+  receiptDate: string;
+  paymentMode: string;
+  isAdvance: boolean;
+  grossAmount: number | string;
+  tdsDeductedByCust: number | string;
+  netReceivedAmount: number | string;
+  allocatedAmount: number | string;
+  unallocatedAmount: number | string;
+  referenceNumber?: string | null;
+  chequeNumber?: string | null;
+  narration?: string | null;
+  journal?: { id: string; journalNumber: string; status: string } | null;
+  status: string;
+  allocations?: Array<{
+    id: string;
+    receivableId: string;
+    allocatedAmount: number | string;
+    receivable?: { id: string; receivableNumber: string; documentNumber: string };
+  }>;
+}
+
 export function formatInr(val?: number | string | null): string {
   const num = Number(val || 0);
   return new Intl.NumberFormat('en-IN', {

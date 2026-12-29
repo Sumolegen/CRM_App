@@ -153,6 +153,8 @@ async function bootstrap() {
     .addTag('Finance - Double-Entry Journal Entries', 'Balanced double-entry journal workflows, Maker-Checker approval & counter-reversals')
     .addTag('Finance - General Ledger & Trial Balance', 'Real-time account ledger with running balance, Trial Balance & accounting summary KPIs')
     .addTag('Finance - Accounting Vouchers', 'Payment, Receipt, Contra, Debit Note, Credit Note & Journal Vouchers with GL posting')
+    .addTag('Finance - Accounts Payable (AP)', 'Supplier outstanding, Purchase Invoice GL posting, Supplier Payments, Advances, Allocations & Ageing')
+    .addTag('Finance - Accounts Receivable (AR)', 'Customer outstanding, Sales Invoice GL posting, Customer Receipts, Advances, Credit Notes & Ageing')
     .build();
 
   const document = SwaggerModule.createDocument(app, config);

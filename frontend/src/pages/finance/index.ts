@@ -7,4 +7,6 @@ export { VouchersPage } from './VouchersPage';
 export { GeneralLedgerPage } from './GeneralLedgerPage';
 export { TrialBalancePage } from './TrialBalancePage';
 export { FinanceSettingsPage } from './FinanceSettingsPage';
+export { AccountsPayablePage } from './AccountsPayablePage';
+export { AccountsReceivablePage } from './AccountsReceivablePage';
 export { FinancePhaseNoticePage } from './FinancePhaseNoticePage';

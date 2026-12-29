@@ -4,11 +4,15 @@ import type {
   FinAccountingOverview,
   FinAuditLog,
   FinChartOfAccount,
+  FinCustomerReceipt,
   FinFiscalYear,
   FinGeneralLedgerResult,
   FinJournal,
   FinOpeningBalance,
+  FinPayable,
+  FinReceivable,
   FinSettings,
+  FinSupplierPayment,
   FinTrialBalanceResult,
   FinVoucher,
   SharedLookups,
@@ -277,5 +281,106 @@ export const financeService = {
   },
   reverseVoucher(id: string, reason: string): Promise<any> {
     return api.post(`/finance/vouchers/${id}/reverse`, { reason });
+  },
+
+  // Phase 2: Accounts Payable (AP)
+  getApInventoryInvoices(params?: { supplierId?: string; search?: string }): Promise<{ data: any[] }> {
+    return api.get(`/finance/ap/inventory-invoices${toQuery(params)}`);
+  },
+  postPurchaseInvoiceToFinance(invoiceId: string, payload?: any): Promise<FinPayable> {
+    return api.post(`/finance/ap/post-purchase-invoice/${invoiceId}`, payload || {});
+  },
+  getApOutstanding(): Promise<{ data: any[]; summary: any }> {
+    return api.get('/finance/ap/outstanding');
+  },
+  getPayables(params?: {
+    supplierId?: string;
+    documentType?: string;
+    status?: string;
+    search?: string;
+  }): Promise<{ data: FinPayable[] }> {
+    return api.get(`/finance/ap/payables${toQuery(params)}`);
+  },
+  createSupplierCreditNote(payload: any): Promise<FinPayable> {
+    return api.post('/finance/ap/credit-notes', payload);
+  },
+  getSupplierPayments(params?: {
+    supplierId?: string;
+    status?: string;
+    isAdvance?: string;
+  }): Promise<{ data: FinSupplierPayment[] }> {
+    return api.get(`/finance/ap/payments${toQuery(params)}`);
+  },
+  createSupplierPayment(payload: any): Promise<FinSupplierPayment> {
+    return api.post('/finance/ap/payments', payload);
+  },
+  approveAndPostSupplierPayment(id: string): Promise<FinSupplierPayment> {
+    return api.post(`/finance/ap/payments/${id}/approve-post`, {});
+  },
+  allocateSupplierAdvance(
+    id: string,
+    allocations: Array<{ payableId: string; allocatedAmount: number }>,
+  ): Promise<FinSupplierPayment> {
+    return api.post(`/finance/ap/payments/${id}/allocate`, { allocations });
+  },
+  reverseSupplierPayment(id: string, reason: string): Promise<any> {
+    return api.post(`/finance/ap/payments/${id}/reverse`, { reason });
+  },
+  getPayableAgeing(params?: { supplierId?: string; asOfDate?: string }): Promise<{ asOfDate: string; rows: any[] }> {
+    return api.get(`/finance/ap/ageing${toQuery(params)}`);
+  },
+
+  // Phase 2: Accounts Receivable (AR)
+  getArInventoryInvoices(params?: { customerId?: string; search?: string }): Promise<{ data: any[] }> {
+    return api.get(`/finance/ar/inventory-invoices${toQuery(params)}`);
+  },
+  postSalesInvoiceToFinance(invoiceId: string, payload?: any): Promise<FinReceivable> {
+    return api.post(`/finance/ar/post-sales-invoice/${invoiceId}`, payload || {});
+  },
+  getArOutstanding(): Promise<{ data: any[]; summary: any }> {
+    return api.get('/finance/ar/outstanding');
+  },
+  getCustomerHistory(customerId: string): Promise<{ customer: any; receivables: any[]; receipts: any[] }> {
+    return api.get(`/finance/ar/customer/${customerId}/history`);
+  },
+  getReceivables(params?: {
+    customerId?: string;
+    documentType?: string;
+    status?: string;
+    search?: string;
+  }): Promise<{ data: FinReceivable[] }> {
+    return api.get(`/finance/ar/receivables${toQuery(params)}`);
+  },
+  createCustomerCreditNote(payload: any): Promise<FinReceivable> {
+    return api.post('/finance/ar/credit-notes', payload);
+  },
+  getCustomerReceipts(params?: {
+    customerId?: string;
+    status?: string;
+    isAdvance?: string;
+  }): Promise<{ data: FinCustomerReceipt[] }> {
+    return api.get(`/finance/ar/receipts${toQuery(params)}`);
+  },
+  createCustomerReceipt(payload: any): Promise<FinCustomerReceipt> {
+    return api.post('/finance/ar/receipts', payload);
+  },
+  approveAndPostCustomerReceipt(id: string): Promise<FinCustomerReceipt> {
+    return api.post(`/finance/ar/receipts/${id}/approve-post`, {});
+  },
+  allocateCustomerAdvance(
+    id: string,
+    allocations: Array<{ receivableId: string; allocatedAmount: number }>,
+  ): Promise<FinCustomerReceipt> {
+    return api.post(`/finance/ar/receipts/${id}/allocate`, { allocations });
+  },
+  reverseCustomerReceipt(id: string, reason: string): Promise<any> {
+    return api.post(`/finance/ar/receipts/${id}/reverse`, { reason });
+  },
+  getReceivableAgeing(params?: { customerId?: string; asOfDate?: string }): Promise<{
+    asOfDate: string;
+    rows: any[];
+    overdueInvoices: any[];
+  }> {
+    return api.get(`/finance/ar/ageing${toQuery(params)}`);
   },
 };

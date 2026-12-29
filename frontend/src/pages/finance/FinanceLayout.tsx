@@ -15,6 +15,8 @@ export const FINANCE_NAV_TABS = [
   { id: 'vouchers-credit-note', label: 'Credit Notes', path: '/finance/vouchers/credit-notes' },
   { id: 'opening-balances', label: 'Opening Balances', path: '/finance/opening-balances' },
   { id: 'trial-balance', label: 'Trial Balance', path: '/finance/trial-balance' },
+  { id: 'ap', label: 'Accounts Payable', path: '/finance/ap/outstanding' },
+  { id: 'ar', label: 'Accounts Receivable', path: '/finance/ar/outstanding' },
   { id: 'cost-centres', label: 'Cost Centres', path: '/finance/cost-centres' },
   { id: 'settings', label: 'Finance Settings', path: '/finance/settings' },
 ];
@@ -134,7 +136,11 @@ export const FinanceLayout: React.FC<FinanceLayoutProps> = ({
                     tab.path === '/finance'
                       ? location.pathname === '/finance' ||
                         location.pathname === '/finance/dashboard'
-                      : location.pathname === tab.path;
+                      : tab.id === 'ap'
+                        ? location.pathname.startsWith('/finance/ap')
+                        : tab.id === 'ar'
+                          ? location.pathname.startsWith('/finance/ar')
+                          : location.pathname === tab.path;
                   return (
                     <NavLink
                       key={tab.id}
