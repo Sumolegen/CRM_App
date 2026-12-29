@@ -221,6 +221,9 @@ import {
   BankingCashPage,
   GstManagementPage,
   TdsTcsPage,
+  ExpenseManagementPage,
+  FixedAssetsPage,
+  BudgetsPage,
   FinancePhaseNoticePage,
 } from './pages/finance';
 import { NotFoundPage } from './pages/NotFoundPage';
@@ -654,9 +657,31 @@ export function App() {
         <Route path="/finance/tds/certificates" element={<TdsTcsPage initialTab="certificates" />} />
         <Route path="/finance/tcs" element={<TdsTcsPage initialTab="tcs" />} />
         <Route path="/finance/tds/reports" element={<TdsTcsPage initialTab="reports" />} />
-        <Route path="/finance/expenses/*" element={<FinancePhaseNoticePage title="Expense Management" phaseLabel="Phase 5: Business Finance" description="Expense categories, recurring bills, and HRM-integrated Employee Expense Claims & approvals." />} />
-        <Route path="/finance/assets/*" element={<FinancePhaseNoticePage title="Fixed Asset Management" phaseLabel="Phase 5: Business Finance" description="Fixed asset register, SLM/WDV book depreciation, separate Income-tax block WDV, transfers & disposals." />} />
-        <Route path="/finance/budgets/*" element={<FinancePhaseNoticePage title="Budget Management" phaseLabel="Phase 5: Business Finance" description="Annual, department, branch & cost-centre budgets with Budget vs Actual variance analytics." />} />
+        <Route path="/finance/expenses" element={<ExpenseManagementPage initialTab="entries" />} />
+        <Route path="/finance/expenses/categories" element={<ExpenseManagementPage initialTab="categories" />} />
+        <Route path="/finance/expenses/entries" element={<ExpenseManagementPage initialTab="entries" />} />
+        <Route path="/finance/expenses/claims" element={<ExpenseManagementPage initialTab="claims" />} />
+        <Route path="/finance/expenses/approvals" element={<ExpenseManagementPage initialTab="approvals" />} />
+        <Route path="/finance/expenses/reimbursements" element={<ExpenseManagementPage initialTab="reimbursements" />} />
+        <Route path="/finance/expenses/travel" element={<ExpenseManagementPage initialTab="travel" />} />
+        <Route path="/finance/expenses/recurring" element={<ExpenseManagementPage initialTab="recurring" />} />
+        <Route path="/finance/expenses/reports" element={<ExpenseManagementPage initialTab="reports" />} />
+        <Route path="/finance/assets" element={<FixedAssetsPage initialTab="register" />} />
+        <Route path="/finance/assets/register" element={<FixedAssetsPage initialTab="register" />} />
+        <Route path="/finance/assets/categories" element={<FixedAssetsPage initialTab="categories" />} />
+        <Route path="/finance/assets/acquisition" element={<FixedAssetsPage initialTab="acquisition" />} />
+        <Route path="/finance/assets/allocation" element={<FixedAssetsPage initialTab="allocation" />} />
+        <Route path="/finance/assets/depreciation" element={<FixedAssetsPage initialTab="depreciation" />} />
+        <Route path="/finance/assets/transfer" element={<FixedAssetsPage initialTab="transfer" />} />
+        <Route path="/finance/assets/disposal" element={<FixedAssetsPage initialTab="disposal" />} />
+        <Route path="/finance/assets/reports" element={<FixedAssetsPage initialTab="reports" />} />
+        <Route path="/finance/budgets" element={<BudgetsPage initialTab="annual" />} />
+        <Route path="/finance/budgets/annual" element={<BudgetsPage initialTab="annual" />} />
+        <Route path="/finance/budgets/department" element={<BudgetsPage initialTab="department" />} />
+        <Route path="/finance/budgets/branch" element={<BudgetsPage initialTab="branch" />} />
+        <Route path="/finance/budgets/allocation" element={<BudgetsPage initialTab="allocation" />} />
+        <Route path="/finance/budgets/approval" element={<BudgetsPage initialTab="approval" />} />
+        <Route path="/finance/budgets/variance" element={<BudgetsPage initialTab="variance" />} />
         <Route path="/finance/reports/*" element={<FinancePhaseNoticePage title="Financial Statements & Statutory Reports" phaseLabel="Phase 7: Reporting & Finalization" description="Schedule III Profit & Loss, Balance Sheet, Cash Flow Statement, AP/AR, GST, TDS, BRS & Asset Reports (CSV/Excel/PDF)." />} />
 
         <Route path="/profile" element={<ProfilePage />} />

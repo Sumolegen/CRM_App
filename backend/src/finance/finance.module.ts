@@ -12,6 +12,10 @@ import { FinBankingModule } from './banking/banking.module';
 import { FinBrsModule } from './bank-reconciliation/brs.module';
 import { FinGstModule } from './gst/gst.module';
 import { FinTdsModule } from './tds/tds.module';
+import { FinExpensesModule } from './expenses/expenses.module';
+import { FinFixedAssetsModule } from './fixed-assets/fixed-assets.module';
+import { FinBudgetsModule } from './budgets/budgets.module';
+import { FinApprovalsModule } from './approvals/approvals.module';
 
 @Module({
   imports: [
@@ -28,6 +32,10 @@ import { FinTdsModule } from './tds/tds.module';
     FinBrsModule,
     FinGstModule,
     FinTdsModule,
+    FinExpensesModule,
+    FinFixedAssetsModule,
+    FinBudgetsModule,
+    FinApprovalsModule,
   ],
   exports: [
     FinCommonModule,
@@ -43,6 +51,10 @@ import { FinTdsModule } from './tds/tds.module';
     FinBrsModule,
     FinGstModule,
     FinTdsModule,
+    FinExpensesModule,
+    FinFixedAssetsModule,
+    FinBudgetsModule,
+    FinApprovalsModule,
   ],
 })
 export class FinanceModule {}

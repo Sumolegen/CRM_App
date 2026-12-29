@@ -29,6 +29,16 @@ import type {
   FinTdsReturn,
   FinTdsRule,
   FinTdsTransaction,
+  FinApprovalRequest,
+  FinApprovalWorkflowRule,
+  FinAssetCategory,
+  FinAssetDisposal,
+  FinBudget,
+  FinDepreciationEntry,
+  FinExpense,
+  FinExpenseCategory,
+  FinExpenseClaim,
+  FinFixedAsset,
   FinTrialBalanceResult,
   FinVoucher,
   SharedLookups,
@@ -592,5 +602,119 @@ export const financeService = {
   },
   getTdsTcsReport(params?: { quarter?: string; fiscalYearCode?: string }): Promise<any> {
     return api.get(`/finance/tds/reports${toQuery(params)}`);
+  },
+
+  // Phase 5: Expense Management & Employee Claims
+  getExpenseCategories(): Promise<{ data: FinExpenseCategory[] }> {
+    return api.get('/finance/expenses/categories');
+  },
+  upsertExpenseCategory(payload: any): Promise<FinExpenseCategory> {
+    return api.post('/finance/expenses/categories', payload);
+  },
+  getExpenses(params?: { status?: string; categoryId?: string; branchId?: string; isRecurring?: string }): Promise<{ data: FinExpense[] }> {
+    return api.get(`/finance/expenses${toQuery(params)}`);
+  },
+  createExpense(payload: any): Promise<FinExpense> {
+    return api.post('/finance/expenses', payload);
+  },
+  approveAndPostExpense(id: string, payload?: { bankAccountId?: string; remarks?: string }): Promise<FinExpense> {
+    return api.post(`/finance/expenses/${id}/approve-post`, payload || {});
+  },
+  rejectExpense(id: string, reason: string): Promise<FinExpense> {
+    return api.post(`/finance/expenses/${id}/reject`, { reason });
+  },
+  generateRecurringExpense(id: string): Promise<FinExpense> {
+    return api.post(`/finance/expenses/${id}/generate-recurring`, {});
+  },
+  getExpenseClaims(params?: { approvalStatus?: string; claimType?: string }): Promise<{ data: FinExpenseClaim[] }> {
+    return api.get(`/finance/expenses/claims${toQuery(params)}`);
+  },
+  syncHrmExpenses(): Promise<{ syncedCount: number }> {
+    return api.post('/finance/expenses/claims/sync-hrm', {});
+  },
+  createExpenseClaim(payload: any): Promise<FinExpenseClaim> {
+    return api.post('/finance/expenses/claims', payload);
+  },
+  approveExpenseClaim(id: string): Promise<FinExpenseClaim> {
+    return api.post(`/finance/expenses/claims/${id}/approve`, {});
+  },
+  rejectExpenseClaim(id: string, reason: string): Promise<FinExpenseClaim> {
+    return api.post(`/finance/expenses/claims/${id}/reject`, { reason });
+  },
+  reimburseExpenseClaim(id: string, payload?: { bankAccountId?: string; paymentDate?: string }): Promise<FinExpenseClaim> {
+    return api.post(`/finance/expenses/claims/${id}/reimburse`, payload || {});
+  },
+  getExpenseReport(): Promise<any> {
+    return api.get('/finance/expenses/reports');
+  },
+
+  // Phase 5: Fixed Assets & Dual Depreciation
+  getAssetCategories(): Promise<{ data: FinAssetCategory[] }> {
+    return api.get('/finance/fixed-assets/categories');
+  },
+  upsertAssetCategory(payload: any): Promise<FinAssetCategory> {
+    return api.post('/finance/fixed-assets/categories', payload);
+  },
+  getFixedAssets(params?: { status?: string; categoryId?: string; branchId?: string }): Promise<{ data: FinFixedAsset[] }> {
+    return api.get(`/finance/fixed-assets${toQuery(params)}`);
+  },
+  acquireFixedAsset(payload: any): Promise<FinFixedAsset> {
+    return api.post('/finance/fixed-assets', payload);
+  },
+  transferFixedAsset(id: string, payload: any): Promise<FinFixedAsset> {
+    return api.post(`/finance/fixed-assets/${id}/transfer`, payload);
+  },
+  getAssetDepreciations(params?: { assetId?: string; periodCode?: string }): Promise<{ data: FinDepreciationEntry[] }> {
+    return api.get(`/finance/fixed-assets/depreciation${toQuery(params)}`);
+  },
+  runDepreciation(payload: {
+    depreciationDate: string;
+    periodCode: string;
+    assetIds?: string[];
+    postJournal?: boolean;
+    applyHalfYearTaxRule?: boolean;
+  }): Promise<any> {
+    return api.post('/finance/fixed-assets/depreciation/run', payload);
+  },
+  getAssetDisposals(): Promise<{ data: FinAssetDisposal[] }> {
+    return api.get('/finance/fixed-assets/disposals');
+  },
+  submitAssetDisposal(assetId: string, payload: any): Promise<FinAssetDisposal> {
+    return api.post(`/finance/fixed-assets/${assetId}/dispose`, payload);
+  },
+  approveAndPostAssetDisposal(disposalId: string, payload?: { bankAccountId?: string }): Promise<FinAssetDisposal> {
+    return api.post(`/finance/fixed-assets/disposals/${disposalId}/approve-post`, payload || {});
+  },
+  getAssetReports(): Promise<any> {
+    return api.get('/finance/fixed-assets/reports');
+  },
+
+  // Phase 5: Budgets & Approval Workflows
+  getBudgets(params?: { budgetScope?: string; fiscalYearId?: string; status?: string }): Promise<{ data: FinBudget[] }> {
+    return api.get(`/finance/budgets${toQuery(params)}`);
+  },
+  createBudget(payload: any): Promise<FinBudget> {
+    return api.post('/finance/budgets', payload);
+  },
+  reviseBudget(id: string, payload: any): Promise<FinBudget> {
+    return api.put(`/finance/budgets/${id}/revise`, payload);
+  },
+  approveBudget(id: string): Promise<FinBudget> {
+    return api.post(`/finance/budgets/${id}/approve`, {});
+  },
+  rejectBudget(id: string, reason: string): Promise<FinBudget> {
+    return api.post(`/finance/budgets/${id}/reject`, { reason });
+  },
+  getBudgetVariance(budgetId: string): Promise<any> {
+    return api.get(`/finance/budgets/${budgetId}/variance`);
+  },
+  getApprovalRules(): Promise<{ data: FinApprovalWorkflowRule[] }> {
+    return api.get('/finance/approvals/rules');
+  },
+  upsertApprovalRule(payload: any): Promise<FinApprovalWorkflowRule> {
+    return api.post('/finance/approvals/rules', payload);
+  },
+  getApprovalRequests(params?: { entityType?: string; status?: string }): Promise<{ data: FinApprovalRequest[] }> {
+    return api.get(`/finance/approvals/requests${toQuery(params)}`);
   },
 };

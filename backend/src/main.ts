@@ -159,6 +159,10 @@ async function bootstrap() {
     .addTag('Finance - Bank Reconciliation (BRS)', 'CSV statement import, smart matching suggestions & BRS completion without mutating posted GL')
     .addTag('Finance - Indian GST Management', 'Configurable GST rates, Input/Output GST, ITC reversal, GSTR-1, GSTR-3B, GSTR-2B reconciliation, E-Invoice & E-Way Bill')
     .addTag('Finance - Indian TDS & TCS Management', 'Effective-dated Income-tax Act, 2025 & historical TDS/TCS rules, ITNS 281 challans, returns (24Q/26Q/27Q/27EQ) & certificates')
+    .addTag('Finance - Expense Management & Employee Claims', 'Expense categories, recurring bills, HRM-synced Employee Expense Claims & reimbursements')
+    .addTag('Finance - Fixed Assets & Dual Depreciation (Book vs Income-Tax Act)', 'Fixed asset register, SLM/WDV book depreciation, separate Tax WDV blocks, transfers & disposals')
+    .addTag('Finance - Budget Management & Variance Analytics', 'Annual, Department, Branch & Cost-Centre budgets with live Budget vs Actual GL variance')
+    .addTag('Finance - Configurable Approval Workflows (Maker-Checker)', 'Threshold & Maker-Checker governance rules and central financial approval inbox')
     .build();
 
   const document = SwaggerModule.createDocument(app, config);

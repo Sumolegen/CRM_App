@@ -89,7 +89,7 @@ export class FinSettingsService {
 
   async getSharedLookups(user?: any) {
     const workspaceId = user?.activeWorkspaceId ?? undefined;
-    const [branches, departments, costCenters] = await Promise.all([
+    const [branches, departments, costCenters, employees, suppliers] = await Promise.all([
       this.prisma.hrmBranch.findMany({
         where: { isDeleted: false, status: 'ACTIVE', ...(workspaceId ? { workspaceId } : {}) },
         select: { id: true, code: true, name: true, state: true, city: true, gstin: true, panNumber: true, isHeadquarters: true },
@@ -105,9 +105,21 @@ export class FinSettingsService {
         select: { id: true, code: true, name: true, branchId: true, departmentId: true, budgetAmount: true },
         orderBy: { name: 'asc' },
       }),
+      this.prisma.hrmEmployee.findMany({
+        where: { isDeleted: false, status: 'ACTIVE', ...(workspaceId ? { workspaceId } : {}) },
+        select: { id: true, employeeNumber: true, firstName: true, lastName: true, departmentId: true, branchId: true },
+        orderBy: { firstName: 'asc' },
+        take: 250,
+      }),
+      this.prisma.invSupplier.findMany({
+        where: { isDeleted: false, status: 'ACTIVE', ...(workspaceId ? { workspaceId } : {}) },
+        select: { id: true, supplierCode: true, supplierName: true, gstin: true },
+        orderBy: { supplierName: 'asc' },
+        take: 250,
+      }),
     ]);
 
-    return { branches, departments, costCenters };
+    return { branches, departments, costCenters, employees, suppliers };
   }
 
   async getAuditLogs(query?: any, user?: any) {

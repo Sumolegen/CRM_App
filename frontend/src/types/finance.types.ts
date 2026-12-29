@@ -394,6 +394,20 @@ export interface SharedLookups {
     department?: { id: string; code?: string | null; name: string } | null;
     status?: string;
   }>;
+  employees?: Array<{
+    id: string;
+    employeeNumber: string;
+    firstName: string;
+    lastName: string;
+    departmentId?: string | null;
+    branchId?: string | null;
+  }>;
+  suppliers?: Array<{
+    id: string;
+    supplierCode: string;
+    supplierName: string;
+    gstin?: string | null;
+  }>;
 }
 
 export interface FinPayable {
@@ -788,6 +802,201 @@ export interface FinTcsTransaction {
   challanRef?: string | null;
   sourceDocumentId?: string | null;
   status: 'COLLECTED' | 'DEPOSITED' | 'REPORTED' | string;
+}
+
+// Phase 5: Expenses, Fixed Assets, Budgets & Approval Workflows
+export interface FinExpenseCategory {
+  id: string;
+  code: string;
+  name: string;
+  coaAccountId?: string | null;
+  coaAccount?: { id: string; code: string; name: string } | null;
+  defaultGstRate: number | string;
+  description?: string | null;
+  isActive: boolean;
+}
+
+export interface FinExpense {
+  id: string;
+  expenseNumber: string;
+  expenseDate: string;
+  categoryId: string;
+  category?: { id: string; code: string; name: string };
+  coaAccountId?: string | null;
+  coaAccount?: { id: string; code: string; name: string } | null;
+  employeeId?: string | null;
+  departmentId?: string | null;
+  department?: { id: string; name: string } | null;
+  branchId?: string | null;
+  branch?: { id: string; code: string; name: string } | null;
+  costCenterId?: string | null;
+  costCenter?: { id: string; code: string; name: string } | null;
+  amount: number | string;
+  gstAmount: number | string;
+  tdsAmount: number | string;
+  netPayableAmount: number | string;
+  paymentMethod: string;
+  description: string;
+  billAttachmentUrl?: string | null;
+  isRecurring: boolean;
+  recurringFrequency?: string | null;
+  nextDueDate?: string | null;
+  journalId?: string | null;
+  journal?: { id: string; journalNumber: string; status: string } | null;
+  status: 'DRAFT' | 'PENDING_APPROVAL' | 'APPROVED' | 'REJECTED' | 'POSTED' | string;
+}
+
+export interface FinExpenseClaim {
+  id: string;
+  claimNumber: string;
+  employeeId: string;
+  employee?: {
+    id: string;
+    employeeNumber: string;
+    firstName: string;
+    lastName: string;
+    departmentId?: string | null;
+    branchId?: string | null;
+  };
+  hrmExpenseId?: string | null;
+  claimType: 'TRAVEL' | 'BUSINESS' | 'REIMBURSEMENT' | string;
+  claimDate: string;
+  claimedAmount: number | string;
+  advanceAdjustedAmt: number | string;
+  netRepayableAmount: number | string;
+  description: string;
+  receiptUrl?: string | null;
+  approvalStatus: 'DRAFT' | 'PENDING_APPROVAL' | 'APPROVED' | 'REJECTED' | 'REIMBURSED' | string;
+  reimbursementStatus: 'UNPAID' | 'SCHEDULED' | 'PAID' | string;
+  journalId?: string | null;
+}
+
+export interface FinAssetCategory {
+  id: string;
+  code: string;
+  name: string;
+  bookMethod: 'SLM' | 'WDV' | string;
+  defaultUsefulLifeYr: number;
+  defaultBookRatePct: number | string;
+  taxBlockName?: string | null;
+  defaultTaxRatePct: number | string;
+  assetAccountId?: string | null;
+  depExpenseAccountId?: string | null;
+  accumDepAccountId?: string | null;
+  isActive: boolean;
+}
+
+export interface FinFixedAsset {
+  id: string;
+  assetCode: string;
+  assetName: string;
+  categoryId: string;
+  category?: FinAssetCategory;
+  purchaseDate: string;
+  putToUseDate?: string | null;
+  purchaseCost: number | string;
+  salvageValue: number | string;
+  supplierId?: string | null;
+  supplier?: { id: string; supplierCode: string; supplierName: string } | null;
+  invoiceRef?: string | null;
+  usefulLifeYears: number;
+  depreciationMethod: 'SLM' | 'WDV' | string;
+  depreciationRatePct: number | string;
+  taxDepreciationRatePct: number | string;
+  accumulatedDepreciation: number | string;
+  taxAccumulatedDep: number | string;
+  currentBookValue: number | string;
+  currentTaxWdv: number | string;
+  branchId?: string | null;
+  branch?: { id: string; code: string; name: string } | null;
+  locationText?: string | null;
+  assignedEmployeeId?: string | null;
+  assignedEmployee?: { id: string; employeeNumber: string; firstName: string; lastName: string } | null;
+  status: 'ACTIVE' | 'FULLY_DEPRECIATED' | 'DISPOSED' | 'WRITTEN_OFF' | string;
+}
+
+export interface FinDepreciationEntry {
+  id: string;
+  assetId: string;
+  asset?: { id: string; assetCode: string; assetName: string; depreciationMethod: string };
+  depreciationDate: string;
+  fiscalYearCode: string;
+  periodCode: string;
+  bookDepreciationAmt: number | string;
+  taxDepreciationAmt: number | string;
+  closingBookValue: number | string;
+  closingTaxWdv: number | string;
+  journal?: { id: string; journalNumber: string; status: string } | null;
+}
+
+export interface FinAssetDisposal {
+  id: string;
+  assetId: string;
+  asset?: { id: string; assetCode: string; assetName: string; purchaseCost: number | string };
+  disposalType: string;
+  disposalDate: string;
+  proceedsAmount: number | string;
+  bookValueAtDisp: number | string;
+  gainOrLossAmount: number | string;
+  reason?: string | null;
+  status: string;
+  journal?: { id: string; journalNumber: string; status: string } | null;
+}
+
+export interface FinBudgetEntry {
+  id: string;
+  budgetId: string;
+  accountId: string;
+  account?: { id: string; code: string; name: string; classification: string };
+  periodNumber?: number | null;
+  allocatedAmt: number | string;
+  revisedAmt?: number | string | null;
+  notes?: string | null;
+}
+
+export interface FinBudget {
+  id: string;
+  budgetCode: string;
+  name: string;
+  budgetScope: 'ANNUAL' | 'MONTHLY' | 'DEPARTMENT' | 'BRANCH' | 'COST_CENTRE' | string;
+  budgetType: 'INCOME' | 'EXPENSE' | 'COMBINED' | string;
+  fiscalYearId: string;
+  fiscalYear?: { id: string; code: string; name: string };
+  branchId?: string | null;
+  branch?: { id: string; code: string; name: string } | null;
+  departmentId?: string | null;
+  department?: { id: string; code?: string | null; name: string } | null;
+  costCenterId?: string | null;
+  costCenter?: { id: string; code: string; name: string } | null;
+  totalAmount: number | string;
+  revisionNumber: number;
+  status: string;
+  notes?: string | null;
+  entries?: FinBudgetEntry[];
+}
+
+export interface FinApprovalWorkflowRule {
+  id: string;
+  entityType: string;
+  requireApproval: boolean;
+  thresholdAmount: number | string;
+  enforceMakerCheck: boolean;
+  approverRoleName: string;
+  isActive: boolean;
+}
+
+export interface FinApprovalRequest {
+  id: string;
+  entityType: string;
+  entityId: string;
+  documentNumber: string;
+  amount: number | string;
+  requestedBy: string;
+  requestedAt: string;
+  status: string;
+  reviewedBy?: string | null;
+  reviewedAt?: string | null;
+  remarks?: string | null;
 }
 
 export function formatInr(val?: number | string | null): string {
